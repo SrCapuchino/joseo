@@ -19,6 +19,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 ### Cambiado
 - El mix de una canción se lanza desde el menú de la propia canción.
 - Tres pestañas: Inicio, Biblioteca y Buscar. Las estadísticas están en Biblioteca.
+- Cuando una canción no se puede reproducir, el aviso lo dice así en vez de culpar a la conexión.
 - El historial de escucha viene activado, porque Inicio sale de él. No sale del dispositivo.
 - Me gusta, seguimientos y playlists se quedan en la app: no se envía nada a la cuenta de YouTube.
 - Cristal líquido activado de serie.
