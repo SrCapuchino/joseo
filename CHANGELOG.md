@@ -1,0 +1,149 @@
+# Registro de cambios
+
+Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en AAAA-MM-DD.
+
+## [Sin publicar]
+
+Musiquita pasa a ser un fork de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
+
+### Cambiado
+- Nombre, icono e identificador propios (`com.musiquita.player`): se instala junto a la Musiquita antigua y a SimpMusic.
+- Se compila la variante FOSS, sin Sentry ni estadísticas de uso.
+- Quitados la pantalla de «copia no oficial» y el aviso de actualizaciones al arrancar, que ofrecería el APK de SimpMusic.
+- Atribución a SimpMusic en la pantalla de créditos, como pide su licencia.
+
+### Eliminado
+- La app en React Native. Sigue completa en la rama `archivo/react-native`.
+
+## [Sin publicar en la app React Native]
+
+### Corregido
+- Compilación de Android: `react-native-image-colors` compila su Kotlin para JVM 17, como el resto, y Gradle dispone de 1 GB de metaspace (con 512 MB se agotaba en un build completo).
+
+### Cambiado
+- Los `build.gradle` propios usan la sintaxis que exigirá Gradle 10, y el JDK 17 se resuelve con el plugin foojay. Se aplica desde `plugins/withGradleFixes.js`, así que sobrevive a `expo prebuild`.
+
+## [0.4.2] — 2026-12-22
+
+### Añadido
+- *Fuente de audio → Probar NewPipe*: comprueba seis canciones con la conexión actual.
+- Logs de depuración: `adb logcat -s MusiquitaNP`.
+
+## [0.4.1] — 2026-12-22
+
+### Eliminado
+- Reproductor de vídeo de YouTube: la app vuelve a ser solo audio, con segundo plano.
+
+### Conocido
+- Con las pistas de audio de YouTube Music, NewPipeExtractor obtuvo 0 de 12 desde el PC por la verificación anti-bots. Falta comprobarlo en el móvil.
+
+## [0.4.0] — 2026-12-22
+
+Versión de prueba centrada solo en que suene la música.
+
+### Añadido
+- **NewPipeExtractor** v0.27.2 como fuente de audio principal (módulo nativo Kotlin en `modules/newpipe`).
+- **Respaldo automático** con el reproductor oficial de YouTube cuando el audio directo no está disponible. El vídeo se ve mientras suena y se pausa al salir de la app, como exige YouTube.
+
+### Cambiado
+- El catálogo ya no descarga el reproductor de YouTube al arrancar (crear la sesión: 649 → 124 ms en el PC).
+- Al cambiar de canción, la anterior se calla al momento.
+- Piped deja de ser un respaldo automático (encadenaba 7 servidores con esperas); se puede elegir a mano.
+
+### Eliminado
+- Resolución de audio por clientes InnerTube y su lista en Ajustes.
+- `README.md` y `AGENTS.md`.
+
+### Conocido
+- YouTube pide verificación anti-bots en muchas canciones: en una prueba desde el PC, NewPipeExtractor obtuvo audio completo en 1 de 12. El reproductor oficial inició las 12.
+- NewPipeExtractor es GPLv3: si se distribuye la app, su código tendría que publicarse bajo esa licencia.
+
+## [0.3.4] — 2026-10-27
+
+### Cambiado
+- Nueva compilación con los últimos cambios del usuario.
+
+## [0.3.3] — 2026-10-27
+
+### Cambiado
+- Nueva compilación con los últimos cambios del usuario.
+
+## [0.3.2] — 2026-10-27
+
+### Cambiado
+- Nueva compilación con los últimos cambios del usuario.
+
+## [0.3.1] — 2026-10-27
+
+### Cambiado
+- Nueva compilación con los últimos cambios del usuario (incluye `StreamResolver` probando primero `MusicRepository.getAudioStreams`).
+
+## [0.3.0] — 2026-10-27
+
+### Cambiado
+- Cambios del usuario en la resolución del audio (`MusicRepository.getAudioStream` y `StreamResolver`).
+
+## [0.2.0] — 2026-10-27
+
+### Añadido
+- **Fuente de audio configurable** (*Ajustes → Fuente de audio*): YouTube (InnerTube) o **tu propio servidor REST**.
+  - `BackendClient`: `GET /search?q=` y `GET /streams/:id`, con timeout de 10 s, reintentos con backoff exponencial (5xx/429/408/red), token Bearer opcional y parser tolerante a variantes del esquema.
+  - `pickBestStream`: elige automáticamente el flujo de mayor bitrate reproducible (o el de la calidad elegida), descartando WebM/Opus en iOS.
+  - Las pistas del servidor se marcan `source: 'backend'` y siempre se resuelven allí. Con «Mi servidor» como proveedor, también el catálogo de YouTube se pide al backend por id.
+  - Búsqueda: sección «En tu servidor» en paralelo a los resultados de YouTube.
+  - Botón «Probar conexión».
+- `usePlayerState()` / `usePlayerStatus()`: estado consolidado para la UI (`idle`/`buffering`/`playing`/`paused`/`error`, posición, duración, búfer, cola, shuffle, repetir y acciones).
+- Reintento ante cortes de red con espera progresiva (1,5 s → 4 s), y URL nueva del backend si la anterior caduca.
+- Contrato alternativo de backend: `GET /stream/:id → { streamUrl }` (se usa si `/streams/:id` responde 404).
+- **Nivel de animaciones** (*Apariencia → Animaciones y rendimiento*): Completas / Reducidas / Mínimas. Sustituye a «Reducir movimiento», que se migra solo.
+- **Calidad del cristal**: Alta / Equilibrada (blur más ligero) / Ahorro (sin blur real).
+
+- **Importar playlists** (*Biblioteca → ☁︎*):
+  - **YouTube Music / YouTube:** pega el enlace y se copia entera, recorriendo todas las páginas.
+  - **Spotify:** CSV de Exportify (API oficial de Spotify). **Tidal, Apple Music, Deezer…:** CSV de TuneMyMusic o Soundiiz. También vale texto pegado («Artista - Título», «Título by Artista»…).
+  - Emparejado automático con YouTube Music: puntúa título, artista y duración, normaliza "feat.", "Remastered"… y penaliza remixes, directos y covers no pedidos. En una prueba real acertó 9 de 9 canciones y descartó la inexistente, en unos 2 s.
+  - Revisión: estados lista / dudosa / no encontrada, cambiar la canción elegida, descartar, y nombre de la playlist.
+  - Respaldo: endpoint paginado del servidor propio `GET /playlist/:id?token=` (acepta `continuationToken`, `nextPageToken` o `nextpage`).
+
+### Rendimiento
+- La aurora animada se dibuja **detrás** del `BlurTargetView`: antes obligaba a recalcular el blur de la barra y del mini-reproductor en cada fotograma, aunque no se tocara nada. Además se pausa con el reproductor abierto y con la app en segundo plano.
+- Estado de reproducción en un store compartido (`playbackUiStore`) con un solo par de listeners nativos. Antes cada fila de canción abría los suyos. Las filas usan `useTrackPlayback(id)` y solo se re-renderiza la que cambia.
+- `freezeOnBlur` en pestañas y pantallas apiladas: lo que no está a la vista no se re-renderiza.
+- Biblioteca (me gusta, historial), playlists y cola con `FlatList` virtualizada y ventanas de render ajustadas. Estanterías del inicio memoizadas, con `getItemLayout`.
+- Imágenes con caché `memory-disk`. Sin transición de fundido con animaciones mínimas.
+- Los colores de la carátula solo se actualizan si cambian, así se evita re-renderizar el tema entero.
+
+### Corregido
+- «source error» al reproducir: la verificación pedía 2 bytes, que googlevideo sirve aunque luego bloquee la reproducción real. Ahora usa `HEAD` con rango abierto `bytes=0-`, igual que ExoPlayer.
+- Si ExoPlayer falla con un error de origen, se reintenta con el siguiente cliente InnerTube.
+- Mensaje claro cuando YouTube bloquea la canción por su protección anti-bots.
+- Nuevo orden de clientes por defecto (YTMUSIC, IOS, MWEB, ANDROID_VR…), con migración de los ajustes guardados.
+
+### Conocido
+- Desde octubre de 2026, YouTube exige un *PO token* (verificación anti-bots) para servir el audio completo de casi todas las pistas oficiales. En una muestra de 12 canciones populares, 0 sonaron de forma anónima. No se implementa la generación de ese token.
+
+## [0.1.0] — 2026-10-27
+
+Primera versión completa de la app.
+
+### Añadido
+- **Proyecto:** Expo SDK 58, React Native 0.88 (New Architecture), TypeScript estricto, Expo Router.
+- **Capa de datos (`MusicRepository`)** con youtubei.js 18: búsqueda con filtros (canciones, vídeos, álbumes, artistas, playlists), sugerencias en vivo, «quizá quisiste decir», inicio de YouTube Music con scroll infinito, álbum, artista (populares, discografía, similares), playlists con paginación, radio/automix y letras.
+- **Mappers independientes del idioma**: las secciones se clasifican por el tipo real de cada elemento, no por el título en inglés. Carátulas reescaladas a 1200 px.
+- **`StreamResolver`**: cascada de clientes InnerTube configurable, selección de formato solo audio (Opus/WebM o AAC/M4A según calidad), descifrado con intérprete JS propio, verificación con `Range: bytes=0-1`, caché hasta la caducidad de la URL.
+- **Motor de audio** (`@rntp/player` v5 / Media3): servicio en primer plano, notificación y pantalla de bloqueo, caché en disco LRU configurable, precarga de la siguiente pista, saltar silencios, velocidad, normalización de volumen por `loudnessDb`.
+- **`QueueController`**: cola en JS con ventana nativa `[actual, siguiente]`, shuffle que conserva la actual, repetir off/todo/una, radio infinita al final de la cola, reproducir a continuación / añadir a la cola / mover / quitar, reintento automático con URL nueva ante errores 403, salto de pistas no reproducibles, temporizador de apagado con fundido o al terminar la canción, reanudar la cola y la posición al abrir.
+- **Biblioteca local** (MMKV): me gusta, playlists propias (crear, renombrar, reordenar, borrar), guardados (álbumes/artistas/playlists), historial con contador de reproducciones, búsquedas recientes.
+- **UI Liquid Glass**: blur real en Android 12+ vía `BlurTargetView`, tinte, reflejo especular, borde de luz, sombra; fondo aurora animado; barra de pestañas con «gota» líquida; mini-reproductor con deslizamiento para saltar; hojas inferiores de cristal; toasts.
+- **Reproductor completo** con 4 diseños (inmersivo, clásico, minimal, vinilo giratorio), carátula con gesto para saltar, deslizar hacia abajo para cerrar, barra de progreso arrastrable con búfer, letras, códec/bitrate en vivo.
+- **Personalización**: tema oscuro/AMOLED/claro/sistema, acento dinámico de la carátula o paletas o color libre (hex), 4 estilos de fondo, 3 tipografías + sistema, tamaño de texto, redondez, densidad, forma de carátula, estilos de mini-reproductor y barra, orden y visibilidad de las secciones de inicio, háptica, reducir movimiento, 4 «estilos rápidos» de un toque.
+- Documentación: README, CHANGELOG, ROADMAP.
+- Script `npm run build:apk` → `builds/musiquita-<versión>.apk` (arm64-v8a por defecto, `ABIS=all` para todas).
+
+### Corregido
+- «Reanudar al abrir» desactivado ahora vacía la cola al arrancar.
+
+### Build (Windows)
+- CMake 3.31.6 del SDK (`cmake.dir` en `local.properties`): su ninja 1.12 soporta rutas largas; con el 3.22.1 los módulos C++ (nitro-modules, worklets) fallaban por MAX_PATH.
+- Config plugin `plugins/withKotlinJvmTargetValidation.js`: evita el error «Inconsistent JVM Target» de `react-native-image-colors` con JDK 21.
+- Bloqueados permisos que la app no usa: `SYSTEM_ALERT_WINDOW` y almacenamiento antiguo.

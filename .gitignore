@@ -49,3 +49,6 @@ sentry.properties
 # Conveyor output directory
 /output/
 /.openidea/
+
+# Musiquita: APK compilados
+/builds/

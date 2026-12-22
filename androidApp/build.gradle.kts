@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.maxrave.simpmusic"
+        applicationId = "com.musiquita.player"
         minSdk = 26
         targetSdk = 36
         versionCode =
@@ -87,6 +87,8 @@ android {
 
     buildTypes {
         release {
+            // Musiquita: firmado con la clave de depuración de este PC (uso personal).
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

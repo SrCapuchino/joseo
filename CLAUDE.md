@@ -1,8 +1,20 @@
 # CLAUDE.md - SimpMusic Project Guide for AI Agents
 
+## Musiquita (this fork)
+
+This repository is **Musiquita**, a personal fork of SimpMusic. Where this section and the rest of the file disagree, this section wins.
+
+- Branches: `main` is the fork; `upstream/dev` is SimpMusic; `archivo/react-native` and `master` hold the old React Native app.
+- Update from SimpMusic with `git fetch upstream dev && git merge upstream/dev`, then `git submodule update core`.
+- `core/` is a submodule of maxrave-dev/core. Commit changes to it inside `core` first, on branch `musiquita`, then commit the new pointer here. Those commits exist only on this PC until there is a fork of `core` to push to.
+- Build with `bash scripts/build-apk.sh`. Builds are allowed and expected: the user tests by installing the APK. Never launch an emulator or install over USB without asking.
+- Record each milestone in `CHANGELOG.md` (Spanish) and ideas in `ROADMAP.md`.
+- `applicationId` is `com.musiquita.player`; the Kotlin package stays `com.maxrave.simpmusic` so upstream merges stay clean.
+- Keep SimpMusic's license headers and its credit line, and mark changed files with a "Modified for Musiquita" comment.
+
 ## 🌐 Language Rule
 
-**Response language**: Always respond in **English**.
+**Response language**: Spanish (Spain). Code, identifiers and code comments stay in English.
 
 ## 📋 Project Overview
 

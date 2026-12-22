@@ -158,7 +158,7 @@ class MainActivity : AppCompatActivity() {
         // fetched lyrics, canvas and the AI translation once per leftover instance.
         if (!isFirstActivity) viewModel.countAppOpen()
         VersionManager.initialize()
-        checkForUpdate()
+        // Modified for Musiquita: no launch-time update check, it would offer SimpMusic's own APK.
         if (viewModel.recreateActivity.value || viewModel.isServiceRunning) {
             viewModel.activityRecreateDone()
         } else {
@@ -295,7 +295,8 @@ class MainActivity : AppCompatActivity() {
         }
         viewModel.getLocation()
 
-        if (!BuildConfig.DEBUG) viewModel.checkOfficialBuild(packageName, signingCertSha256())
+        // Modified for Musiquita: a renamed fork under GPLv3 section 7(c), so SimpMusic's
+        // official-build check does not apply to it.
         setContent {
             App(viewModel)
         }
@@ -349,12 +350,6 @@ class MainActivity : AppCompatActivity() {
         viewModel.isServiceRunning = true
         shouldUnbind = true
         Logger.d("Service", "Service started")
-    }
-
-    private fun checkForUpdate() {
-        if (viewModel.shouldCheckForUpdate()) {
-            viewModel.checkForUpdate()
-        }
     }
 
     private fun putString(

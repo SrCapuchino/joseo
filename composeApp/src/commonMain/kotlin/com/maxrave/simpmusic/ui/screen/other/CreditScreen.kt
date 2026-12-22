@@ -127,6 +127,14 @@ fun CreditScreen(
             fontSize = scaledSp(13),
         )
 
+        // Modified for Musiquita: attribution required by SimpMusic's GPLv3 section 7(b).
+        Text(
+            text = "Based on SimpMusic by maxrave-dev - https://github.com/maxrave-dev/SimpMusic",
+            style = typo().bodySmall,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 25.dp),
+        )
+
         // Developer - clickable, opens dev blog
         Text(
             text = stringResource(Res.string.maxrave_dev),
