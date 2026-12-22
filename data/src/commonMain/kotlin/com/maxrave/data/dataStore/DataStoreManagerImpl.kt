@@ -1183,7 +1183,8 @@ internal class DataStoreManagerImpl(
 
     override val nowPlayingStyle =
         settingsDataStore.data.map { preferences ->
-            preferences[NOW_PLAYING_STYLE] ?: DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY
+            // Modified for Joseo: our own player unless another was chosen
+            preferences[NOW_PLAYING_STYLE] ?: "JOSEO"
         }
 
     override suspend fun setNowPlayingStyle(style: String) {
