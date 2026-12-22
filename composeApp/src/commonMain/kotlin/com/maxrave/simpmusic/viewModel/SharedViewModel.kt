@@ -111,6 +111,9 @@ import com.maxrave.simpmusic.expect.getDownloadFolderPath
 import com.maxrave.simpmusic.expect.isOnUnmeteredNetwork
 import com.maxrave.simpmusic.expect.ui.toByteArray
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.theme.MUSIQUITA_AURORA_KEY
+import com.maxrave.simpmusic.ui.theme.MUSIQUITA_PALETTE_KEY
+import com.maxrave.simpmusic.ui.theme.MusiquitaPalette
 import com.maxrave.simpmusic.ui.theme.TEXT_SIZE_KEY
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.toTextSize
@@ -2547,6 +2550,21 @@ class SharedViewModel(
 
     // Drives the Mix for you tab: YouTube hands an anonymous session no mixes at all.
     fun getYouTubeLoggedIn() = dataStoreManager.loggedIn
+
+    // Added for Musiquita: palette and aurora background, on unless turned off.
+    fun getMusiquitaPalette(): Flow<MusiquitaPalette> = dataStoreManager.getString(MUSIQUITA_PALETTE_KEY).map { MusiquitaPalette.fromId(it) }
+
+    fun setMusiquitaPalette(palette: MusiquitaPalette) {
+        viewModelScope.launch { dataStoreManager.putString(MUSIQUITA_PALETTE_KEY, palette.id) }
+    }
+
+    fun getAuroraEnabled(): Flow<Boolean> = dataStoreManager.getString(MUSIQUITA_AURORA_KEY).map { it != DataStoreManager.FALSE }
+
+    fun setAuroraEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.putString(MUSIQUITA_AURORA_KEY, if (enabled) DataStoreManager.TRUE else DataStoreManager.FALSE)
+        }
+    }
 
     fun getThemeMode() = dataStoreManager.themeMode
 

@@ -6,8 +6,8 @@ Musiquita parte de SimpMusic. Aquí va solo lo que queremos añadir o cambiar no
 Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Auto, widgets, estadísticas y Wrapped, crossfade, radio a medida, copia de seguridad e importación desde Spotify y Apple Music con su conversor web.
 
 ## Interfaz
-- Estilo cristal de Musiquita activado de serie. SimpMusic lo trae como opción beta, solo en Android 13 o superior.
-- Fondo aurora, 18 paletas y nivel de animaciones.
+- ✅ Cristal activado de serie, 18 paletas y fondo aurora fijo.
+- Aurora animada (medir antes el rendimiento con el cristal) y nivel de animaciones.
 - Gota líquida en la barra inferior, estilos de barra de progreso y diseño Vinilo del reproductor.
 - Sustituir los iconos alternativos y los textos que aún dicen «SimpMusic» cuando se refieren a la app.
 - Temas exportables con código `MSQ1.` o QR, y tema al azar.

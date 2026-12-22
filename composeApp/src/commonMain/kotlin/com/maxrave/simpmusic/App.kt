@@ -131,6 +131,7 @@ import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
 import com.maxrave.simpmusic.ui.theme.AppTheme
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
+import com.maxrave.simpmusic.ui.theme.MusiquitaPalette
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.desktopPanelDark
 import com.maxrave.simpmusic.ui.theme.desktopWindowDark
@@ -228,6 +229,8 @@ fun App(
     val themeMode by viewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
     val themeColorSource by viewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by viewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
+    val palette by viewModel.getMusiquitaPalette().collectAsStateWithLifecycle(MusiquitaPalette.AURORA)
+    val auroraEnabled by viewModel.getAuroraEnabled().collectAsStateWithLifecycle(true)
     val isOfficialBuild by viewModel.isOfficialBuild.collectAsStateWithLifecycle()
     // MiniPlayer visibility: derived, never stored.
     //
@@ -613,6 +616,8 @@ fun App(
         titleMarquee = titleMarquee,
         systemFont = systemFont,
         textSize = textSize,
+        palette = palette,
+        auroraEnabled = auroraEnabled && getPlatform() == Platform.Android,
     ) {
         if (!isOfficialBuild) {
             UnofficialBuildScreen()

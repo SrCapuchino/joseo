@@ -6,7 +6,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 
 Musiquita pasa a ser un fork de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
+### Añadido
+- 18 paletas de Musiquita en *Ajustes → Color de tema → Paleta de Musiquita*, con vista previa al tocarlas.
+- Fondo aurora en Inicio, Buscar, Biblioteca y Mixes, con interruptor. No se usa en modo AMOLED.
+
 ### Cambiado
+- Cristal líquido activado de serie.
 - Nombre, icono e identificador propios (`com.musiquita.player`): se instala junto a la Musiquita antigua y a SimpMusic.
 - Se compila la variante FOSS, sin Sentry ni estadísticas de uso.
 - Quitados la pantalla de «copia no oficial» y el aviso de actualizaciones al arrancar, que ofrecería el APK de SimpMusic.

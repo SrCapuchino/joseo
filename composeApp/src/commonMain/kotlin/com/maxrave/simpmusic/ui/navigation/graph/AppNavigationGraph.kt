@@ -43,6 +43,9 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.WrappedDestination
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
+import com.maxrave.simpmusic.ui.theme.LocalAurora
+import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.auroraBackground
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.player.FullscreenDestination
@@ -55,13 +58,25 @@ import com.maxrave.simpmusic.ui.screen.library.MixForYouScreen
 import com.maxrave.simpmusic.ui.screen.other.SearchScreen
 import com.maxrave.simpmusic.ui.screen.player.FullscreenPlayer
 
+// Modified for Musiquita: [aurora] pages draw the aurora background when the theme has one.
 internal inline fun <reified T : Any> NavGraphBuilder.screen(
+    aurora: Boolean = false,
     crossinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable<T> { entry ->
         if (getPlatform() == Platform.Android) {
             // Predictive back scales the destination. Its background must move with it.
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            val page = MaterialTheme.colorScheme.background
+            val auroraColors = if (aurora) LocalAurora.current else null
+            Box(
+                Modifier.fillMaxSize().then(
+                    if (auroraColors != null) {
+                        Modifier.auroraBackground(auroraColors, page, LocalIsDarkTheme.current)
+                    } else {
+                        Modifier.background(page)
+                    },
+                ),
+            ) {
                 content(entry)
             }
         } else {
@@ -99,18 +114,18 @@ fun AppNavigationGraph(
         },
     ) {
         // Bottom bar destinations
-        screen<HomeDestination> {
+        screen<HomeDestination>(aurora = true) {
             HomeScreen(
                 onScrolling = onScrolling,
                 navController = navController,
             )
         }
-        screen<SearchDestination> {
+        screen<SearchDestination>(aurora = true) {
             SearchScreen(
                 navController = navController,
             )
         }
-        screen<LibraryDestination> {
+        screen<LibraryDestination>(aurora = true) {
             LibraryScreen(
                 innerPadding = innerPadding,
                 navController = navController,
@@ -118,7 +133,7 @@ fun AppNavigationGraph(
             )
         }
         // Only reachable as a tab while signed in to YouTube
-        screen<MixForYouDestination> {
+        screen<MixForYouDestination>(aurora = true) {
             MixForYouScreen(
                 innerPadding = innerPadding,
                 navController = navController,

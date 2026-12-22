@@ -35,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
@@ -168,6 +169,8 @@ private fun ColorScheme.withNeutralLightSurfaces(): ColorScheme =
         inverseOnSurface = Color(0xFFF1F1F1),
     )
 
+private val MusiquitaDarkPage = Color(0xFF07060B)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AppTheme(
@@ -178,6 +181,9 @@ fun AppTheme(
     titleMarquee: Boolean = true,
     systemFont: Boolean = false,
     textSize: TextSize = TextSize.DEFAULT,
+    // Modified for Musiquita: the default colour source is one of its palettes, with an aurora behind pages.
+    palette: MusiquitaPalette = MusiquitaPalette.AURORA,
+    auroraEnabled: Boolean = false,
     content:
         @Composable()
         () -> Unit,
@@ -194,9 +200,9 @@ fun AppTheme(
         }
     val seedColor =
         if (themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM) {
-            customThemeColor ?: seed
+            customThemeColor ?: palette.accent
         } else {
-            seed
+            palette.accent
         }
     // Light pins the neutrals to a neutral-grey ramp (the seed otherwise tints them warm/cream);
     // dark keeps the generated neutrals as they are.
@@ -208,7 +214,14 @@ fun AppTheme(
                 // AMOLED theme: MaterialKolor pins background/surface to #000 and onBackground/onSurface to #FFF.
                 isAmoled = isAmoled,
                 style = PaletteStyle.TonalSpot,
-                modifyColorScheme = { cs -> if (isDark) cs else cs.withNeutralLightSurfaces() },
+                modifyColorScheme = { cs ->
+                    when {
+                        !isDark -> cs.withNeutralLightSurfaces()
+                        isAmoled -> cs
+                        // Musiquita's page: near black with a trace of the accent.
+                        else -> lerp(MusiquitaDarkPage, seedColor, 0.04f).let { cs.copy(background = it, surface = it) }
+                    }
+                },
             )
     // Immersive screens stay dark even at light theme (see [ForceDarkContent]). Resolve their scheme
     // once here instead of letting every such subtree build a palette of its own.
@@ -221,6 +234,14 @@ fun AppTheme(
                 isDark = true,
                 style = PaletteStyle.TonalSpot,
             )
+        }
+    // AMOLED keeps its pure black pages.
+    val aurora =
+        when {
+            !auroraEnabled || isAmoled -> null
+            wallpaperScheme != null -> listOf(wallpaperScheme.primary, wallpaperScheme.tertiary, wallpaperScheme.secondary)
+            themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM -> auroraFrom(seedColor)
+            else -> palette.aurora
         }
     SystemBarAppearanceEffect(isDark)
     // Provided outside the theme: typo() below reads them while building the theme's typography.
@@ -239,6 +260,7 @@ fun AppTheme(
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalTitleMarquee provides titleMarquee,
                     LocalIsAmoled provides isAmoled,
+                    LocalAurora provides aurora,
                     content = content,
                 )
             },

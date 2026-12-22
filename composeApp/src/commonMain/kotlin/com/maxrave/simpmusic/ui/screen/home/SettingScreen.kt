@@ -206,6 +206,8 @@ import com.maxrave.simpmusic.ui.navigation.destination.login.LastfmLoginDestinat
 import com.maxrave.simpmusic.ui.navigation.destination.login.LoginDestination
 import com.maxrave.simpmusic.ui.navigation.destination.login.SpotifyLoginDestination
 import com.maxrave.simpmusic.ui.theme.md_theme_dark_primary
+import com.maxrave.simpmusic.ui.component.MusiquitaPaletteDialog
+import com.maxrave.simpmusic.ui.theme.MusiquitaPalette
 import com.maxrave.simpmusic.ui.theme.parseThemeColorHex
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.utils.VersionManager
@@ -579,6 +581,9 @@ import simpmusic.composeapp.generated.resources.such_as_music_video_lyrics_video
 import simpmusic.composeapp.generated.resources.sync_follow_to_youtube
 import simpmusic.composeapp.generated.resources.sync_follow_to_youtube_description
 import simpmusic.composeapp.generated.resources.theme
+import simpmusic.composeapp.generated.resources.aurora_background
+import simpmusic.composeapp.generated.resources.aurora_background_description
+import simpmusic.composeapp.generated.resources.musiquita_palette
 import simpmusic.composeapp.generated.resources.theme_color
 import simpmusic.composeapp.generated.resources.theme_color_custom
 import simpmusic.composeapp.generated.resources.theme_color_default
@@ -806,6 +811,9 @@ fun SettingScreen(
     val lyricsStyle by sharedViewModel.getLyricsStyle().collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
     val romanizationStored by sharedViewModel.getRomanizationLanguages().collectAsStateWithLifecycle("")
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
+    val palette by sharedViewModel.getMusiquitaPalette().collectAsStateWithLifecycle(MusiquitaPalette.AURORA)
+    val auroraEnabled by sharedViewModel.getAuroraEnabled().collectAsStateWithLifecycle(true)
+    var showPaletteDialog by rememberSaveable { mutableStateOf(false) }
     var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
     val discordLoggedIn by viewModel.discordLoggedIn.collectAsStateWithLifecycle()
     val loggedIn by viewModel.loggedIn.collectAsStateWithLifecycle()
@@ -1323,6 +1331,23 @@ fun SettingScreen(
                                 )
                             },
                         )
+                        // Added for Musiquita: palette and aurora background.
+                        if (themeColorSource == DataStoreManager.THEME_COLOR_DEFAULT) {
+                            SettingItem(
+                                title = stringResource(Res.string.musiquita_palette),
+                                subtitle = palette.label,
+                                smallSubtitle = true,
+                                onClick = { showPaletteDialog = true },
+                            )
+                        }
+                        if (getPlatform() == Platform.Android) {
+                            SettingItem(
+                                title = stringResource(Res.string.aurora_background),
+                                subtitle = stringResource(Res.string.aurora_background_description),
+                                smallSubtitle = true,
+                                switch = (auroraEnabled to { sharedViewModel.setAuroraEnabled(it) }),
+                            )
+                        }
                         if (themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM) {
                             SettingItem(
                                 title = stringResource(Res.string.custom_color),
@@ -3321,6 +3346,13 @@ fun SettingScreen(
         )
     }
     SettingBasicAlertHost(viewModel)
+    if (showPaletteDialog) {
+        MusiquitaPaletteDialog(
+            selected = palette,
+            onSelect = sharedViewModel::setMusiquitaPalette,
+            onDismiss = { showPaletteDialog = false },
+        )
+    }
     if (showColorPickerDialog) {
         // The primary colour of each music app, as its brand publishes it. Names are brand names and
         // are not translated.

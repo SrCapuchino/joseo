@@ -465,7 +465,10 @@
     <string name="romanization_japanese_dict_ready">Diccionario japonés descargado</string>
     <string name="romanization_japanese_dict_failed">No se pudo descargar el diccionario japonés. Comprueba tu conexión y selecciona el japonés de nuevo para volver a intentarlo.</string>
     <string name="theme_color">Color de tema</string>
-    <string name="theme_color_default">Predeterminado</string>
+    <string name="theme_color_default">Paleta de Musiquita</string>
+    <string name="musiquita_palette">Paleta</string>
+    <string name="aurora_background">Fondo aurora</string>
+    <string name="aurora_background_description">Resplandor de color detrás de Inicio, Buscar y Biblioteca</string>
     <string name="theme_color_wallpaper">Fondo de pantalla</string>
     <string name="theme_color_custom">Personalizado</string>
     <string name="custom_color">Color personalizado</string>
