@@ -19,6 +19,7 @@
 
 package com.maxrave.simpmusic.ui.screen.home
 
+import com.maxrave.simpmusic.ui.screen.player.content.joseo.NOW_PLAYING_STYLE_JOSEO
 import com.maxrave.simpmusic.ui.tips.FeatureTip
 import simpmusic.composeapp.generated.resources.android_auto_summary_none
 import simpmusic.composeapp.generated.resources.android_auto
@@ -519,6 +520,7 @@ import simpmusic.composeapp.generated.resources.not_available_while_casting
 import simpmusic.composeapp.generated.resources.now_playing_style
 import simpmusic.composeapp.generated.resources.now_playing_style_apple_music
 import simpmusic.composeapp.generated.resources.now_playing_style_soundcloud
+import simpmusic.composeapp.generated.resources.now_playing_style_joseo
 import simpmusic.composeapp.generated.resources.now_playing_style_m3_expressive
 import simpmusic.composeapp.generated.resources.now_playing_style_spotify
 import simpmusic.composeapp.generated.resources.ok
@@ -809,7 +811,7 @@ fun SettingScreen(
     val themeMode by sharedViewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
     val themeColorSource by sharedViewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by sharedViewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
-    val nowPlayingStyle by sharedViewModel.getNowPlayingStyle().collectAsStateWithLifecycle(DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
+    val nowPlayingStyle by sharedViewModel.getNowPlayingStyle().collectAsStateWithLifecycle(NOW_PLAYING_STYLE_JOSEO)
     val lyricsStyle by sharedViewModel.getLyricsStyle().collectAsStateWithLifecycle(DataStoreManager.LYRICS_STYLE_CLASSIC)
     val romanizationStored by sharedViewModel.getRomanizationLanguages().collectAsStateWithLifecycle("")
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
@@ -1062,6 +1064,8 @@ fun SettingScreen(
                         val requiresAndroid12 = " (" + stringResource(Res.string.requires_android_12) + ")"
                         val nowPlayingStyleLabels =
                             listOf(
+                                // Modified for Joseo
+                                NOW_PLAYING_STYLE_JOSEO to stringResource(Res.string.now_playing_style_joseo),
                                 DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY to stringResource(Res.string.now_playing_style_spotify),
                                 DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE to stringResource(Res.string.now_playing_style_m3_expressive),
                                 DataStoreManager.NOW_PLAYING_STYLE_APPLE_MUSIC to

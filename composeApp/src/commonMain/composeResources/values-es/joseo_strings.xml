@@ -28,4 +28,27 @@
     <string name="home_empty_title">Tu Inicio se llena con lo que escuchas</string>
     <string name="home_empty_description">Pon unas canciones, marca las que te gusten y sigue a tus artistas.</string>
     <string name="home_empty_action">Buscar música</string>
+    <string name="now_playing_style_joseo">Joseo</string>
+    <string name="player_artist">Ver artista</string>
+    <string name="player_close">Cerrar reproductor</string>
+    <string name="player_info">Información de la canción</string>
+    <string name="player_next">Canción siguiente</string>
+    <string name="player_previous">Canción anterior</string>
+    <string name="player_play">Reproducir</string>
+    <string name="player_pause">Pausar</string>
+    <string name="player_repeat">Repetir</string>
+    <string name="player_output">Salida</string>
+    <string name="player_playing_from">Sonando de</string>
+    <string name="player_playing_mix">Sonando el mix</string>
+    <string name="player_mix_starting">Preparando el mix…</string>
+    <string name="player_show_cover">Ver carátula</string>
+    <string name="player_lyrics_open">Ver letra</string>
+    <string name="player_lyrics_searching">Buscando letra…</string>
+    <string name="player_lyrics_none">Esta canción no tiene letra</string>
+    <string name="player_lyrics_find">Buscar o añadir letra</string>
+    <string name="player_lyrics_share">Compartir como foto</string>
+    <string name="player_lyrics_fullscreen">Letra a pantalla completa</string>
+    <string name="player_lyrics_vote">Valorar esta letra</string>
+    <string name="player_subtitles">Letra sobre el vídeo</string>
+    <string name="player_video_fullscreen">Vídeo a pantalla completa</string>
 </resources>

@@ -21,6 +21,8 @@
 
 package com.maxrave.simpmusic.ui.screen.player
 
+import com.maxrave.simpmusic.ui.screen.player.content.joseo.NOW_PLAYING_STYLE_JOSEO
+import com.maxrave.simpmusic.ui.screen.player.content.joseo.NowPlayingContentJoseo
 import com.maxrave.simpmusic.ui.tips.TipLayer
 import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import androidx.compose.animation.Animatable
@@ -231,7 +233,7 @@ fun NowPlayingScreenContent(
     // Which Now Playing style renders the content layer (Settings → Now Playing style).
     val nowPlayingStyle by sharedViewModel
         .getNowPlayingStyle()
-        .collectAsStateWithLifecycle(initialValue = DataStoreManager.NOW_PLAYING_STYLE_SPOTIFY)
+        .collectAsStateWithLifecycle(initialValue = NOW_PLAYING_STYLE_JOSEO) // Modified for Joseo
 
     // Artwork Pager state — Spotify-style horizontal swipe between queue tracks.
     // The pager wraps the Canvas + Thumbnail layers. Controller layout below stays fixed.
@@ -1024,6 +1026,9 @@ fun NowPlayingScreenContent(
     }
 
     when (nowPlayingStyle) {
+        // Modified for Joseo: our own player
+        NOW_PLAYING_STYLE_JOSEO -> NowPlayingContentJoseo(state = state, actions = actions)
+
         DataStoreManager.NOW_PLAYING_STYLE_M3_EXPRESSIVE ->
             NowPlayingContentM3Expressive(
                 state = state,

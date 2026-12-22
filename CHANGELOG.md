@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Reproductor propio**, en una sola pantalla y sin deslizar hacia abajo. Al tocar la carátula o *Letras*, la carátula se encoge a la esquina y aparece la letra; con *Cola* pasa lo mismo. Los controles no se mueven, y *Mix* y la salida de audio quedan a un toque. Compartir la letra como foto, ajustarla y verla a pantalla completa están encima de la letra. Los demás estilos siguen en *Ajustes → Estilo de Sonando Ahora*.
 - **Inicio propio**, hecho con lo que escuchas en la app y no con lo que manda YouTube: accesos a favoritos, descargas y playlists, *Volver a escuchar*, tus más escuchadas, favoritos olvidados, novedades de los artistas que sigues, álbumes para ti, playlists y artistas.
 - *Personalizar Inicio*: elegir qué secciones se ven y en qué orden.
 - **Carátulas de disco** en lugar de las miniaturas de los vídeos, buscadas en Deezer por título y artista, y portadas de álbum más nítidas. Se quita en *Ajustes → Carátulas de disco*.

@@ -121,6 +121,8 @@ internal fun AppleMusicQueueView(
     outputName: String?,
     onOpenOutput: () -> Unit,
     modifier: Modifier = Modifier,
+    // Modified for Joseo: only the list, for a page that has its own header and controls.
+    embedded: Boolean = false,
     dataStoreManager: DataStoreManager = koinInject(),
     musicServiceHandler: MediaPlayerHandler = koinInject(),
 ) {
@@ -167,20 +169,22 @@ internal fun AppleMusicQueueView(
         // statusBars + 20dp, not a bare status-bar offset: the grabber that
         // NowPlayingContentAppleMusic draws above the view Crossfade floats over this column, and
         // without the extra room the header's title slides underneath it.
-        Spacer(
-            modifier =
-                Modifier.height(
-                    with(localDensity) { WindowInsets.statusBars.getTop(localDensity).toDp() } + 20.dp,
-                ),
-        )
-        AppleMusicCompactHeader(state = state, actions = actions, typography = typography)
-        AppleMusicQueuePillsRow(
-            state = state,
-            actions = actions,
-            activePillContainer = activePillContainer,
-            activePillContent = activePillContent,
-            modifier = Modifier.padding(top = 4.dp, bottom = 20.dp),
-        )
+        if (!embedded) {
+            Spacer(
+                modifier =
+                    Modifier.height(
+                        with(localDensity) { WindowInsets.statusBars.getTop(localDensity).toDp() } + 20.dp,
+                    ),
+            )
+            AppleMusicCompactHeader(state = state, actions = actions, typography = typography)
+            AppleMusicQueuePillsRow(
+                state = state,
+                actions = actions,
+                activePillContainer = activePillContainer,
+                activePillContent = activePillContent,
+                modifier = Modifier.padding(top = 4.dp, bottom = 20.dp),
+            )
+        }
         AppleMusicContinuePlayingHeader(
             state = state,
             dataStoreManager = dataStoreManager,
@@ -315,6 +319,7 @@ internal fun AppleMusicQueueView(
             )
         }
 
+        if (embedded) return@Column
         AppleMusicBottomCluster(
             state = state,
             actions = actions,

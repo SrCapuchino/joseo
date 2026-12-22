@@ -28,4 +28,27 @@
     <string name="home_empty_title">Your Home fills up as you listen</string>
     <string name="home_empty_description">Play a few songs, like the ones you love and follow your artists.</string>
     <string name="home_empty_action">Find music</string>
+    <string name="now_playing_style_joseo">Joseo</string>
+    <string name="player_artist">See the artist</string>
+    <string name="player_close">Close player</string>
+    <string name="player_info">Song details</string>
+    <string name="player_next">Next song</string>
+    <string name="player_previous">Previous song</string>
+    <string name="player_play">Play</string>
+    <string name="player_pause">Pause</string>
+    <string name="player_repeat">Repeat</string>
+    <string name="player_output">Output</string>
+    <string name="player_playing_from">Playing from</string>
+    <string name="player_playing_mix">Playing the mix</string>
+    <string name="player_mix_starting">Starting the mix…</string>
+    <string name="player_show_cover">See the cover</string>
+    <string name="player_lyrics_open">See lyrics</string>
+    <string name="player_lyrics_searching">Looking for lyrics…</string>
+    <string name="player_lyrics_none">No lyrics for this song</string>
+    <string name="player_lyrics_find">Find or add lyrics</string>
+    <string name="player_lyrics_share">Share as a picture</string>
+    <string name="player_lyrics_fullscreen">Full-screen lyrics</string>
+    <string name="player_lyrics_vote">Rate these lyrics</string>
+    <string name="player_subtitles">Lyrics over the video</string>
+    <string name="player_video_fullscreen">Full-screen video</string>
 </resources>
