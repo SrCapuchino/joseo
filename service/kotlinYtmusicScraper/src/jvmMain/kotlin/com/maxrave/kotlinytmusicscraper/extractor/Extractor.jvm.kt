@@ -47,6 +47,10 @@ actual class Extractor {
 
     actual fun logIn(cookie: String?) {
         ServiceList.YouTube.tokens = cookie ?: ""
+        // Modified for Joseo: signed in, ask for songs with the login. The default client (visionos) sends
+        // none, so YouTube answers "sign in to confirm you're not a bot" to a user who already has
+        // (SimpMusic #2861, #2946). Drop this once upstream sends the login itself.
+        NewPipe.setYoutubePlayerClient(if (cookie.isNullOrEmpty()) "visionos" else "tv_samsung")
     }
 
     actual fun newPipePlayer(videoId: String): List<Pair<Int, String>> {
