@@ -1841,7 +1841,8 @@ internal class DataStoreManagerImpl(
     // restarted its DataStore collector at every progress tick.
     private val _enableLiquidGlass =
         settingsDataStore.data.map { preferences ->
-            preferences[LIQUID_GLASS] ?: FALSE
+            // Modified for Musiquita: glass is on unless turned off.
+            preferences[LIQUID_GLASS] ?: TRUE
         }
 
     override val enableLiquidGlass: Flow<String>
