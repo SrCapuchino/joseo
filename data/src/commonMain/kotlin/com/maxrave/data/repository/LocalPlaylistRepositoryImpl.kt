@@ -300,6 +300,21 @@ internal class LocalPlaylistRepositoryImpl(
         localDataSource.updateLocalPlaylistDownloadState(id = id, downloadState = downloadState)
     }
 
+    // Added for Musiquita: a copy that belongs to this app, with no YouTube playlist behind it.
+    override fun copyToLocalPlaylist(
+        title: String,
+        thumbnail: String?,
+        tracks: List<Track>,
+        successMessage: String,
+    ): Flow<LocalResource<String>> =
+        wrapMessageResource(successMessage = successMessage) {
+            tracks.forEach { localDataSource.insertSong(it.toSongEntity()) }
+            localDataSource.insertLocalPlaylistWithTracks(
+                LocalPlaylistEntity(title = title, thumbnail = thumbnail, tracks = tracks.toListVideoId()),
+                tracks.toListVideoId(),
+            )
+        }
+
     override fun syncYouTubePlaylistToLocalPlaylist(
         playlist: PlaylistState,
         tracks: List<Track>,

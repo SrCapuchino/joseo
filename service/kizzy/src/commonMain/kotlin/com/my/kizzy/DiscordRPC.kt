@@ -29,13 +29,12 @@ class DiscordRPC(
             details = song.title,
             state = song.artistName?.joinToString(", "),
             largeImage = song.thumbnails?.let { RpcImage.ExternalImage(it) },
-            smallImage = RpcImage.ExternalImage(APP_ICON),
+            smallImage = null,
             largeText = song.albumName,
             smallText = song.artistName?.firstOrNull(),
             buttons =
                 listOf(
-                    "Listen on SimpMusic" to "https://simpmusic.org/app/watch?v=${song.videoId}",
-                    "Visit SimpMusic" to "https://github.com/maxrave-dev/SimpMusic",
+                    "Listen on YouTube Music" to "https://music.youtube.com/watch?v=${song.videoId}",
                 ),
             type = Type.LISTENING,
             since = currentTime,
@@ -47,7 +46,7 @@ class DiscordRPC(
 
     companion object {
         private const val APPLICATION_ID = "1271273225120125040"
-        private const val APP_NAME: String = "SimpMusic"
+        private const val APP_NAME: String = "Joseo"
         private const val APP_ICON: String =
             "https://api.simpmusic.org/storage/v1/object/public/images/logo.png"
     }

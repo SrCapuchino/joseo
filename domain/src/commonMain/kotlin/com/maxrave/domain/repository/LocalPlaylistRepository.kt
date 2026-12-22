@@ -173,6 +173,14 @@ interface LocalPlaylistRepository {
         successMessage: String,
     ): Flow<LocalResource<String>>
 
+    /** Added for Musiquita: copies [tracks] into a new playlist of this app, with no link to YouTube. */
+    fun copyToLocalPlaylist(
+        title: String,
+        thumbnail: String?,
+        tracks: List<Track>,
+        successMessage: String,
+    ): Flow<LocalResource<String>>
+
     fun syncYouTubePlaylistToLocalPlaylist(
         playlist: PlaylistState,
         tracks: List<Track>,

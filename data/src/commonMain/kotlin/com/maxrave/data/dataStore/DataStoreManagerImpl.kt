@@ -429,7 +429,8 @@ internal class DataStoreManagerImpl(
 
     override val sendBackToGoogle =
         settingsDataStore.data.map { preferences ->
-            preferences[SEND_BACK_TO_GOOGLE] ?: FALSE
+            // Modified for Musiquita: listening is never reported to Google.
+            FALSE
         }
 
     override suspend fun setSendBackToGoogle(send: Boolean) {
@@ -971,7 +972,8 @@ internal class DataStoreManagerImpl(
 
     override val syncFollowToYouTube: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[SYNC_FOLLOW_TO_YOUTUBE] ?: FALSE
+            // Modified for Musiquita: follows stay in this app.
+            FALSE
         }
 
     override suspend fun setSyncFollowToYouTube(enabled: Boolean) {
@@ -2140,7 +2142,8 @@ internal class DataStoreManagerImpl(
 
     override val localTrackingEnabled: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[LOCAL_TRACKING_ENABLED] ?: FALSE
+            // Modified for Musiquita: on by default, Home is built from it. It never leaves the device.
+            preferences[LOCAL_TRACKING_ENABLED] ?: TRUE
         }
 
     override suspend fun setLocalTrackingEnabled(enabled: Boolean) {
@@ -2153,7 +2156,8 @@ internal class DataStoreManagerImpl(
 
     override val blogNotificationEnabled: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[BLOG_NOTIFICATION_ENABLED] ?: TRUE
+            // Modified for Musiquita: SimpMusic's blog is not announced here.
+            FALSE
         }
 
     override suspend fun setBlogNotificationEnabled(enabled: Boolean) {
