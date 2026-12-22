@@ -13,7 +13,7 @@ Musiquita pasa a ser un fork de [SimpMusic](https://github.com/maxrave-dev/SimpM
 - Atribución a SimpMusic en la pantalla de créditos, como pide su licencia.
 
 ### Eliminado
-- La app en React Native. Sigue completa en la rama `archivo/react-native`.
+- La app en React Native y sus APK. Sus ideas de diseño y funciones están en `docs/musiquita-diseno.md`.
 
 ## [Sin publicar en la app React Native]
 
