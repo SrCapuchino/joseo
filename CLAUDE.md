@@ -13,7 +13,7 @@ This repository is **Joseo** (called Musiquita until 2026-12-22), a personal for
 - `docs/diseno.md` holds the design and behaviour to port from the original app, with exact values.
 - Record each milestone in `CHANGELOG.md` (Spanish) and ideas in `ROADMAP.md`.
 - `applicationId` stays `com.musiquita.player` (changing it would install a second app and lose the user's data), and internal names (`Musiquita*` classes, settings keys) stay too.
-- **Playback stays exactly as SimpMusic ships it** (owner's rule, 2026-12-23): stream extraction, players, load policies and the playback handlers are theirs and are not edited here. A song that fails is fixed by updating from upstream. Ours are the interface, covers, lyrics screens and other features.
+- **Playback stays exactly as SimpMusic ships it** (owner's rule, 2026-12-23): stream extraction, players, load policies and the playback handlers are theirs and are not edited here. A song that fails is fixed by updating from upstream. One exception, approved by the owner: `Extractor.logIn` (Android and JVM) picks PipePipe's `tv_samsung` client while signed in, because the default one sends no login (SimpMusic #2861, #2946); remove it once upstream fixes that. Ours are the interface, covers, lyrics screens and other features.
 - Keep SimpMusic's license headers and its credit line, and mark changed files with a "Modified for Joseo" comment (older ones say Musiquita).
 - Removed on the user's request, do not bring back: YouTube's Home feed, music videos, Mix for you tab, comments, Listen Together, Wrapped, sending likes/follows/playlists to YouTube, SimpMusic's promos, blog and charts.
 

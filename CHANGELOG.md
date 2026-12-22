@@ -26,6 +26,9 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - Se compila la variante FOSS, sin Sentry ni estadísticas de uso. Identificador propio (`com.musiquita.player`).
 - SimpMusic solo aparece en los créditos, como pide su licencia, y donde se nombra un servicio suyo.
 
+### Corregido
+- Con la sesión de Google iniciada, las canciones se piden con esa sesión. SimpMusic las pide sin ella y YouTube puede rechazarlas por creer que eres un bot (sus avisos #2861 y #2946).
+
 ### Eliminado
 - El Inicio de YouTube Music, los vídeos musicales, la pestaña de mixes, los comentarios, Escuchar juntos, Wrapped y sus resúmenes, el Replay Mix, la tarjeta de gustos con IA y las listas de éxitos de SimpMusic.
 - Avisos, blog, donaciones, promociones y actualizaciones de SimpMusic.
