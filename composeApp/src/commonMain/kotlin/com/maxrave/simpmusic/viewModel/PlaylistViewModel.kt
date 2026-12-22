@@ -78,6 +78,8 @@ import simpmusic.composeapp.generated.resources.radio_not_available
 import simpmusic.composeapp.generated.resources.shuffle
 import simpmusic.composeapp.generated.resources.shuffle_not_available
 import simpmusic.composeapp.generated.resources.synced
+import simpmusic.composeapp.generated.resources.copied_to_my_playlists
+import simpmusic.composeapp.generated.resources.loading
 import simpmusic.composeapp.generated.resources.syncing
 import simpmusic.composeapp.generated.resources.view_count
 import com.maxrave.ktorext.network.AppNetwork
@@ -663,18 +665,19 @@ class PlaylistViewModel(
     fun saveToLocal(tracks: List<Track>) {
         viewModelScope.launch {
             val data = uiState.value.data ?: return@launch
+            // Modified for Musiquita: an independent copy, not a playlist linked to YouTube.
             localPlaylistRepository
-                .syncYouTubePlaylistToLocalPlaylist(
-                    data,
-                    tracks,
-                    getString(Res.string.synced),
-                    getString(Res.string.error),
+                .copyToLocalPlaylist(
+                    title = data.title,
+                    thumbnail = data.thumbnail,
+                    tracks = tracks,
+                    successMessage = getString(Res.string.copied_to_my_playlists),
                 ).collectLatestResource(
                     onSuccess = {
                         makeToast(it)
                     },
                     onLoading = {
-                        makeToast(getString(Res.string.syncing))
+                        makeToast(getString(Res.string.loading))
                     },
                     onError = {
                         makeToast(it)

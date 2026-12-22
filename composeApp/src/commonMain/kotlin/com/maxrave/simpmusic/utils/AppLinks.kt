@@ -43,9 +43,11 @@ fun isAppLinkAvailable(
 ): Boolean =
     when {
         appPath !in APP_LINK_PATHS -> false
+        // Modified for Musiquita: no Listen Together, no Wrapped.
+        appPath == LISTEN_TOGETHER_APP_PATH -> false
         appPath == "analytics" || appPath == "taste" -> localTrackingOn
         appPath == "recognize" -> getPlatform() == Platform.Android || getPlatform() == Platform.iOS
-        appPath == "library" && libraryTab == LibraryChipType.WRAPPED -> localTrackingOn
+        appPath == "library" && libraryTab == LibraryChipType.WRAPPED -> false
         appPath == "library" && libraryTab == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST -> youTubeLoggedIn
         else -> true
     }

@@ -810,10 +810,7 @@ internal fun AppleMusicDockButton(
 }
 
 /**
- * Lyrics · [Output | Listen Together | Comments] · Queue. The capsule holds the two
- * answers to "where is this playing": which speaker (the output sheet, which is also where Cast
- * lives now) and which people (Listen Together), with the comments sheet at its right end. Joined
- * by hairlines rather than gaps, so the segments read as one object.
+ * Lyrics · Output · Queue. Modified for Musiquita: no Listen Together and no comments.
  */
 @Composable
 internal fun AppleMusicActionRow(
@@ -823,23 +820,17 @@ internal fun AppleMusicActionRow(
     activeColor: Color,
     activeContentColor: Color,
     onOpenOutput: () -> Unit,
-    onOpenListenTogether: () -> Unit,
-    onOpenComments: () -> Unit,
     modifier: Modifier = Modifier,
 ) = LeftToRight {
-    // Straight off the repository, like ListenTogetherIconButton: one boolean off a StateFlow is all
-    // the capsule needs, and a ViewModel for it would be built every time the player opens.
-    val listenTogether = koinInject<ListenTogetherRepository>()
-    val room by listenTogether.room.collectAsStateWithLifecycle()
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         // At full width the row is 274dp, more than the landscape side panel holds on a narrow
         // tablet or Desktop window. There the segments give up width first, keeping 16dp spare, down
         // to 36dp (the glyph still clear of the capsule's rounded ends): the row fits down to 190dp.
         val segmentWidth =
-            ((maxWidth - DOCK_BUTTON_SIZE * 2 - 2.dp - 16.dp) / 3).coerceIn(36.dp, CAPSULE_SEGMENT_WIDTH)
+            (maxWidth - DOCK_BUTTON_SIZE * 2 - 16.dp).coerceIn(36.dp, CAPSULE_SEGMENT_WIDTH)
         // A quarter of the spare width at each end, the rest between. SpaceEvenly
         // over the full row pushed the two glyphs out to the gutters, away from the capsule.
-        val content = DOCK_BUTTON_SIZE * 2 + segmentWidth * 3 + 2.dp
+        val content = DOCK_BUTTON_SIZE * 2 + segmentWidth
         val edgeInset = ((maxWidth - content) / 4).coerceAtLeast(0.dp)
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = edgeInset),
@@ -873,34 +864,6 @@ internal fun AppleMusicActionRow(
                         width = segmentWidth,
                         highlighted = false,
                         onClick = onOpenOutput,
-                    )
-                }
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(Color.White.copy(alpha = 0.20f)),
-                )
-                AppleMusicCapsuleSegment(
-                    icon = SimpIcons.Groups,
-                    width = segmentWidth,
-                    highlighted = room.inRoom,
-                    onClick = onOpenListenTogether,
-                )
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .fillMaxHeight()
-                            .background(Color.White.copy(alpha = 0.20f)),
-                )
-                FeatureTip("player_comments") {
-                    AppleMusicCapsuleSegment(
-                        icon = SimpIcons.CommentOutline,
-                        width = segmentWidth,
-                        highlighted = false,
-                        onClick = onOpenComments,
                     )
                 }
             }
@@ -1060,8 +1023,6 @@ internal fun AppleMusicBottomCluster(
             activeColor = activePillContainer,
             activeContentColor = activePillContent,
             onOpenOutput = onOpenOutput,
-            onOpenListenTogether = actions.onOpenListenTogether,
-            onOpenComments = actions.onShowComments,
         )
         Spacer(modifier = Modifier.height(14.dp))
         // Crossfaded, since it changes on its own — a headset connecting renames the line under the

@@ -1,17 +1,20 @@
 # CLAUDE.md - SimpMusic Project Guide for AI Agents
 
-## Musiquita (this fork)
+## Joseo (this fork)
 
-This repository is **Musiquita**, a personal fork of SimpMusic. Where this section and the rest of the file disagree, this section wins.
+This repository is **Joseo** (called Musiquita until 2026-12-22), a personal fork of SimpMusic. Where this section and the rest of the file disagree, this section wins.
 
-- Branches: `main` is the fork; `upstream/dev` is SimpMusic.
-- Update from SimpMusic with `git fetch upstream dev && git merge upstream/dev`, then `git submodule update core`.
+- Branches: `main` is the fork; `upstream/dev` is SimpMusic. Update only with `bash scripts/actualizar-simpmusic.sh` (`ver` lists what is new, no argument merges their latest release, `dev` their tip): it merges on a branch of its own, never on `main`.
+- **Keep the fork easy to merge.** Put our code in new files, hook it into theirs with the smallest edit that works, and leave their unused screens in the tree instead of deleting them. Do not rename their packages, files or resources.
+- **Texts:** never edit `values*/strings.xml` by hand. It is upstream's file plus `scripts/marca.py` (brand and overrides), and an update regenerates it. Texts of our own go in `values*/joseo_strings.xml` (English and Spanish).
+- **Brand:** the user sees only Joseo. SimpMusic stays in the credits screen (GPLv3 section 7 requires it), in the license headers and where a service of theirs is named (SimpMusic Lyrics). Its name and logo may not be used for the app. Logo sources: `docs/logo/`.
 - `core/` is a submodule of maxrave-dev/core. Commit changes to it inside `core` first, on branch `musiquita`, then commit the new pointer here. Those commits exist only on this PC until there is a fork of `core` to push to.
 - Build with `bash scripts/build-apk.sh`. Builds are allowed and expected: the user tests by installing the APK. Never launch an emulator or install over USB without asking.
-- `docs/musiquita-diseno.md` holds the design and behaviour to port from the original app, with exact values.
+- `docs/diseno.md` holds the design and behaviour to port from the original app, with exact values.
 - Record each milestone in `CHANGELOG.md` (Spanish) and ideas in `ROADMAP.md`.
-- `applicationId` is `com.musiquita.player`; the Kotlin package stays `com.maxrave.simpmusic` so upstream merges stay clean.
-- Keep SimpMusic's license headers and its credit line, and mark changed files with a "Modified for Musiquita" comment.
+- `applicationId` stays `com.musiquita.player` (changing it would install a second app and lose the user's data), and internal names (`Musiquita*` classes, settings keys) stay too.
+- Keep SimpMusic's license headers and its credit line, and mark changed files with a "Modified for Joseo" comment (older ones say Musiquita).
+- Removed on the user's request, do not bring back: YouTube's Home feed, music videos, Mix for you tab, comments, Listen Together, Wrapped, sending likes/follows/playlists to YouTube, SimpMusic's promos, blog and charts.
 
 ## 🌐 Language Rule
 

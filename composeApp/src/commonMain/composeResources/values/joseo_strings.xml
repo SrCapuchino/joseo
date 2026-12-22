@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos que solo existen en Joseo. Los de SimpMusic los adapta scripts/marca.py. -->
+<resources>
+    <string name="musiquita_palette">Palette</string>
+    <string name="aurora_background">Aurora background</string>
+    <string name="aurora_background_description">Soft colour glow behind Home, Search and Library</string>
+    <string name="unlink_from_youtube">Unlink from YouTube</string>
+    <string name="copy_to_my_playlists">Copy to my playlists</string>
+    <string name="copied_to_my_playlists">Copied to your playlists</string>
+    <string name="bring_from_youtube">From YouTube Music</string>
+    <string name="bring_from_youtube_description">Copy one of your playlists into Joseo</string>
+    <string name="your_statistics">Your statistics</string>
+    <string name="album_covers">Album covers</string>
+    <string name="album_covers_description">Swaps video thumbnails for the real cover, found on Deezer by title and artist</string>
+    <string name="home_favorites">Favourites</string>
+    <string name="home_downloads">Downloads</string>
+    <string name="home_recent">Jump back in</string>
+    <string name="home_most_played">Your top songs lately</string>
+    <string name="home_forgotten">Forgotten favourites</string>
+    <string name="home_new_releases">New from your artists</string>
+    <string name="home_albums">Albums for you</string>
+    <string name="home_playlists">Your playlists</string>
+    <string name="home_artists">Your artists</string>
+    <string name="home_customize">Customise Home</string>
+    <string name="home_customize_description">Choose what you see and in which order</string>
+    <string name="home_move_up">Move up</string>
+    <string name="home_move_down">Move down</string>
+    <string name="home_empty_title">Your Home fills up as you listen</string>
+    <string name="home_empty_description">Play a few songs, like the ones you love and follow your artists.</string>
+    <string name="home_empty_action">Find music</string>
+</resources>

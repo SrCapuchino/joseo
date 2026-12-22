@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 
-// Added for Musiquita: its palettes and its aurora page background (docs/musiquita-diseno.md).
+// Added for Musiquita: its palettes and its aurora page background (docs/diseno.md).
 
 const val MUSIQUITA_PALETTE_KEY = "musiquita_palette"
 const val MUSIQUITA_AURORA_KEY = "musiquita_aurora"

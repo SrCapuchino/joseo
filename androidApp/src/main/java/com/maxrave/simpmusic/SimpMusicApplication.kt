@@ -67,6 +67,7 @@ import org.simpmusic.discord.configDiscord
 import org.simpmusic.lastfm.configLastfm
 import java.io.File
 import java.lang.reflect.Field
+import com.maxrave.simpmusic.utils.CoverArtInterceptor
 import com.maxrave.simpmusic.utils.SmallerArtworkInterceptor
 
 class SimpMusicApplication :
@@ -158,6 +159,8 @@ class SimpMusicApplication :
             ImageLoader
                 .Builder(context)
                 .components {
+                    // Added for Musiquita: album covers instead of video thumbnails.
+                    add(CoverArtInterceptor())
                     add(SmallerArtworkInterceptor())
                     add(NetworkFirstInterceptor { imageLoader })
                     add(

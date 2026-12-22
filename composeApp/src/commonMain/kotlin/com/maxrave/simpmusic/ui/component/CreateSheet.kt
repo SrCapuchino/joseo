@@ -66,16 +66,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.kyant.backdrop.highlight.Highlight
-import com.maxrave.domain.repository.ListenTogetherRepository
+import com.maxrave.common.LibraryChipType
+import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.ui.icon.Add
-import com.maxrave.simpmusic.ui.icon.Groups
+import com.maxrave.simpmusic.ui.icon.Download
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.Sensors
 import com.maxrave.simpmusic.ui.icon.Settings
 import com.maxrave.simpmusic.ui.icon.SimpIcons
-import com.maxrave.simpmusic.ui.navigation.destination.home.ListenTogetherDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.RadioBuilderDestination
+import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SharedViewModel
@@ -87,9 +88,8 @@ import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.create
 import simpmusic.composeapp.generated.resources.create_playlist_description
 import simpmusic.composeapp.generated.resources.create_radio_description
-import simpmusic.composeapp.generated.resources.create_room_description
-import simpmusic.composeapp.generated.resources.create_room_live
-import simpmusic.composeapp.generated.resources.listen_together
+import simpmusic.composeapp.generated.resources.bring_from_youtube
+import simpmusic.composeapp.generated.resources.bring_from_youtube_description
 import simpmusic.composeapp.generated.resources.local_playlist
 import simpmusic.composeapp.generated.resources.playlist_name
 import simpmusic.composeapp.generated.resources.playlist_name_cannot_be_empty
@@ -97,8 +97,8 @@ import simpmusic.composeapp.generated.resources.radio
 import simpmusic.composeapp.generated.resources.settings
 
 /**
- * The top-bar "+" (Spotify's Create): a local playlist, a radio built from picked artists, or a
- * Listen Together room.
+ * The top-bar "+" (Spotify's Create): a local playlist, a radio built from picked artists, or, signed
+ * in, copying playlists over from YouTube Music (Modified for Musiquita).
  *
  * With liquid glass on it is a glass pill, shared with Settings when [onSettings] is given, like the
  * like/search/more pill on the playlist screens; [backdrop] must be a sibling of this, never an
@@ -112,7 +112,7 @@ fun CreateActions(
     onSettings: (() -> Unit)? = null,
     sharedViewModel: SharedViewModel = koinInject(),
 ) {
-    val room by koinInject<ListenTogetherRepository>().room.collectAsStateWithLifecycle()
+    val youTubeLoggedIn by sharedViewModel.getYouTubeLoggedIn().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     var showCreate by remember { mutableStateOf(false) }
     var showPlaylistName by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onBackground
@@ -138,8 +138,6 @@ fun CreateActions(
                     Icon(SimpIcons.Add, contentDescription = stringResource(Res.string.create), tint = tint)
                 }
             }
-            // Listen Together moved into the sheet, so its live-room dot moved onto this button.
-            if (room.inRoom) LiveRoomDot()
         } }
     }
     val settingsButton: @Composable () -> Unit = {
@@ -176,7 +174,6 @@ fun CreateActions(
 
     if (showCreate) {
         CreateSheet(
-            liveRoom = room.inRoom,
             onDismiss = { showCreate = false },
             onPlaylist = {
                 showCreate = false
@@ -186,10 +183,17 @@ fun CreateActions(
                 showCreate = false
                 navController.navigate(RadioBuilderDestination)
             },
-            onListenTogether = {
-                showCreate = false
-                navController.navigate(ListenTogetherDestination)
-            },
+            // Modified for Musiquita: bringing playlists over from YouTube replaces Listen Together.
+            onBringFromYouTube =
+                if (youTubeLoggedIn == DataStoreManager.TRUE) {
+                    {
+                        showCreate = false
+                        sharedViewModel.requestLibraryTab(LibraryChipType.YOUTUBE_MUSIC_PLAYLIST)
+                        navController.navigate(LibraryDestination) { launchSingleTop = true }
+                    }
+                } else {
+                    null
+                },
         )
     }
     if (showPlaylistName) {
@@ -203,11 +207,10 @@ fun CreateActions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CreateSheet(
-    liveRoom: Boolean,
     onDismiss: () -> Unit,
     onPlaylist: () -> Unit,
     onRadio: () -> Unit,
-    onListenTogether: () -> Unit,
+    onBringFromYouTube: (() -> Unit)?,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -240,12 +243,14 @@ private fun CreateSheet(
                     subtitle = stringResource(Res.string.create_radio_description),
                     onClick = onRadio,
                 )
-                CreateRow(
-                    icon = SimpIcons.Groups,
-                    title = stringResource(Res.string.listen_together),
-                    subtitle = stringResource(if (liveRoom) Res.string.create_room_live else Res.string.create_room_description),
-                    onClick = onListenTogether,
-                )
+                if (onBringFromYouTube != null) {
+                    CreateRow(
+                        icon = SimpIcons.Download,
+                        title = stringResource(Res.string.bring_from_youtube),
+                        subtitle = stringResource(Res.string.bring_from_youtube_description),
+                        onClick = onBringFromYouTube,
+                    )
+                }
                 EndOfModalBottomSheet()
             }
         }

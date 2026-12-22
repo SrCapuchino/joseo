@@ -132,6 +132,7 @@ import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
 import com.maxrave.simpmusic.ui.theme.AppTheme
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.theme.MusiquitaPalette
+import com.maxrave.simpmusic.utils.CoverArt
 import com.maxrave.simpmusic.ui.theme.TextSize
 import com.maxrave.simpmusic.ui.theme.desktopPanelDark
 import com.maxrave.simpmusic.ui.theme.desktopWindowDark
@@ -219,18 +220,21 @@ fun App(
     val systemFont by viewModel.getSystemFont().collectAsStateWithLifecycle(false)
     val textSize by viewModel.getTextSize().collectAsStateWithLifecycle(TextSize.DEFAULT)
     // Analytics only makes sense with local tracking on, so its tab follows that setting.
-    val isLocalTrackingEnabled by viewModel.getLocalTrackingEnabled().collectAsStateWithLifecycle(DataStoreManager.FALSE)
-    val showAnalyticsTab = isLocalTrackingEnabled == TRUE
+    val isLocalTrackingEnabled by viewModel.getLocalTrackingEnabled().collectAsStateWithLifecycle(TRUE)
+    // Modified for Musiquita: three tabs only (Home, Search, Library). Statistics open from Library.
+    val showAnalyticsTab = false
     // Mix for you comes from the signed-in YouTube account, so its tab follows the session — the
     // same condition that used to hide the chip inside Library.
     val isYouTubeLoggedIn by viewModel.getYouTubeLoggedIn().collectAsStateWithLifecycle(DataStoreManager.FALSE)
-    val showMixForYouTab = isYouTubeLoggedIn == TRUE
+    val showMixForYouTab = false
 
     val themeMode by viewModel.getThemeMode().collectAsStateWithLifecycle(DataStoreManager.THEME_MODE_DARK)
     val themeColorSource by viewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by viewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
     val palette by viewModel.getMusiquitaPalette().collectAsStateWithLifecycle(MusiquitaPalette.AURORA)
     val auroraEnabled by viewModel.getAuroraEnabled().collectAsStateWithLifecycle(true)
+    val albumCovers by viewModel.getAlbumCoversEnabled().collectAsStateWithLifecycle(true)
+    LaunchedEffect(albumCovers) { CoverArt.enabled = albumCovers }
     val isOfficialBuild by viewModel.isOfficialBuild.collectAsStateWithLifecycle()
     // MiniPlayer visibility: derived, never stored.
     //
@@ -444,14 +448,8 @@ fun App(
                     // simpmusic://listen-together?code=ROOMCODE — a room's QR code, read by the phone's
                     // camera app. It only fills in the form: joining a room stays the user's tap.
                     LISTEN_TOGETHER_APP_PATH -> {
-                        val roomCode = normalizedRoomCode(data.getQueryParameter("code"))
-                        if (roomCode != null) {
-                            viewModel.requestListenTogetherRoom(roomCode)
-                            // Single top: already on Listen Together, that screen takes the request.
-                            navController.navigate(ListenTogetherDestination) { launchSingleTop = true }
-                        } else {
-                            viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
-                        }
+                        // Modified for Musiquita: Listen Together is not offered.
+                        viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
                     }
 
                     // simpmusic://recognize — the Quick Settings tile (Android only): Search with the
@@ -567,10 +565,10 @@ fun App(
             it.hasRoute(FullscreenDestination::class) || it.hasRoute(WrappedDestination::class)
         } == true
     }
-    LaunchedEffect(showAnalyticsTab) {
+    LaunchedEffect(isLocalTrackingEnabled) {
         // Turning tracking off removes the Analytics tab, so leaving the user standing on it would
         // strand them on a screen no tab points at anymore.
-        if (!showAnalyticsTab &&
+        if (isLocalTrackingEnabled != TRUE &&
             navBackStackEntry?.destination?.hierarchy?.any {
                 it.hasRoute(AnalyticsDestination::class)
             } == true

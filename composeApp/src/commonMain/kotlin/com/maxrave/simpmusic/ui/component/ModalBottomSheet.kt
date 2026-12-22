@@ -362,6 +362,8 @@ import simpmusic.composeapp.generated.resources.songs
 import simpmusic.composeapp.generated.resources.sort_by
 import simpmusic.composeapp.generated.resources.start_radio
 import simpmusic.composeapp.generated.resources.sync
+import simpmusic.composeapp.generated.resources.copy_to_my_playlists
+import simpmusic.composeapp.generated.resources.unlink_from_youtube
 import simpmusic.composeapp.generated.resources.sync_first
 import simpmusic.composeapp.generated.resources.synced
 import simpmusic.composeapp.generated.resources.title
@@ -1572,7 +1574,8 @@ fun NowPlayingBottomSheet(
         AddToPlaylistModalBottomSheet(
             isBottomSheetVisible = true,
             listLocalPlaylist = uiState.listLocalPlaylist,
-            listYouTubePlaylist = uiState.listYouTubePlaylist,
+            // Modified for Musiquita: only this app's playlists.
+            listYouTubePlaylist = emptyList(),
             onDismiss = { addToAPlaylist = false },
             onClick = {
                 viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToPlaylist(it.id))
@@ -1748,6 +1751,19 @@ fun NowPlayingBottomSheet(
                             viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.ToggleLike)
                         },
                     )
+                    // Modified for Musiquita: the song's mix is launched from here, near the top.
+                    ActionButton(
+                        icon = SimpIcons.Sensors,
+                        text = Res.string.start_radio,
+                    ) {
+                        viewModel.onUIEvent(
+                            NowPlayingBottomSheetUIEvent.StartRadio(
+                                videoId = uiState.songUIState.videoId,
+                                name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
+                            ),
+                        )
+                        hideModalBottomSheet()
+                    }
                     if (youTubeDislike != null) {
                         val disliked = youTubeDislike == YouTubeDislikeState.DISLIKED
                         ActionButton(
@@ -1861,18 +1877,6 @@ fun NowPlayingBottomSheet(
                             onNavigateToOtherScreen()
                             navController.navigate(AlbumDestination(browseId = id))
                         }
-                    }
-                    ActionButton(
-                        icon = SimpIcons.Sensors,
-                        text = Res.string.start_radio,
-                    ) {
-                        viewModel.onUIEvent(
-                            NowPlayingBottomSheetUIEvent.StartRadio(
-                                videoId = uiState.songUIState.videoId,
-                                name = "\"${uiState.songUIState.title}\" ${runBlocking { getString(Res.string.radio) }}",
-                            ),
-                        )
-                        hideModalBottomSheet()
                     }
                     Crossfade(targetState = changeLyricsSourcesEnable) {
                         if (it) {
@@ -3244,6 +3248,7 @@ fun PlaylistBottomSheet(
     playlistId: String,
     playlistName: String,
     isYourYouTubePlaylist: Boolean = false,
+    canCopyToApp: Boolean = false,
     onEditTitle: (newTitle: String) -> Unit = {},
     onSaveToLocal: () -> Unit = {},
     onAddToQueue: (() -> Unit)? = null,
@@ -3257,7 +3262,6 @@ fun PlaylistBottomSheet(
 ) {
     var shareImage by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
-    var isSavedToLocal by remember { mutableStateOf(false) }
     val modelBottomSheetState =
         rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val hideModalBottomSheet: () -> Unit =
@@ -3325,12 +3329,6 @@ fun PlaylistBottomSheet(
         }
     }
 
-    LaunchedEffect(true) {
-        localPlaylistRepository.getAllLocalPlaylists().collect {
-            isSavedToLocal = it.any { playlist -> playlist.youtubePlaylistId == playlistId }
-        }
-    }
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = modelBottomSheetState,
@@ -3385,20 +3383,12 @@ fun PlaylistBottomSheet(
                     ActionButton(icon = SimpIcons.Edit, text = Res.string.edit_title) {
                         showEditTitle = true
                     }
+                }
+                // Modified for Musiquita: any playlist can be copied into the app, with no link back.
+                if (canCopyToApp) {
                     ActionButton(
-                        icon =
-                            if (isSavedToLocal) {
-                                SimpIcons.SyncDisabled
-                            } else {
-                                SimpIcons.Sync
-                            },
-                        text =
-                            if (isSavedToLocal) {
-                                Res.string.saved_to_local_playlist
-                            } else {
-                                Res.string.save_to_local_playlist
-                            },
-                        enable = !isSavedToLocal,
+                        icon = SimpIcons.PlaylistAdd,
+                        text = Res.string.copy_to_my_playlists,
                     ) {
                         onSaveToLocal.invoke()
                         hideModalBottomSheet()
@@ -3583,41 +3573,18 @@ fun LocalPlaylistBottomSheet(
                     ) {
                         onAddToQueue()
                     }
-                    ActionButton(
-                        icon =
-                            if (ytPlaylistId != null) {
-                                SimpIcons.SyncDisabled
-                            } else {
-                                SimpIcons.Sync
-                            },
-                        text =
-                            if (ytPlaylistId != null) {
-                                Res.string.synced
-                            } else {
-                                Res.string.sync
-                            },
-                    ) {
-                        onSync()
-                    }
-                    ActionButton(
-                        icon = SimpIcons.Update,
-                        text = Res.string.update_playlist,
-                        enable = (ytPlaylistId != null),
-                    ) {
-                        onUpdatePlaylist()
+                    // Modified for Musiquita: YouTube only shows up to unlink a playlist that still is linked.
+                    if (ytPlaylistId != null) {
+                        ActionButton(
+                            icon = SimpIcons.SyncDisabled,
+                            text = Res.string.unlink_from_youtube,
+                        ) {
+                            onSync()
+                        }
                     }
                     ActionButton(icon = SimpIcons.Delete, text = Res.string.delete_playlist) {
                         onDelete()
                         hideModalBottomSheet()
-                    }
-                    val shareTitle = stringResource(Res.string.share_url)
-                    ActionButton(
-                        icon = SimpIcons.Share,
-                        text = if (ytPlaylistId != null) Res.string.share else Res.string.sync_first,
-                        enable = (ytPlaylistId != null),
-                    ) {
-                        val url = "https://music.youtube.com/playlist?list=${ytPlaylistId?.replaceFirst("VL", "")}"
-                        shareUrl(shareTitle, url)
                     }
                     if (shareCard != null) {
                         ActionButton(icon = SimpIcons.Photo, text = Res.string.share_as_image) {

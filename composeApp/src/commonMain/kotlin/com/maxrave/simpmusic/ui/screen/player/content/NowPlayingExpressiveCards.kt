@@ -372,7 +372,8 @@ internal fun ExpressiveArtworkCardPage(
                             Modifier
                                 .align(Alignment.Center)
                                 .then(
-                                    if (state.screenData.isVideo) {
+                                    // Modified for Musiquita: a square cover unless the video itself plays.
+                                    if (state.screenData.isVideo && state.shouldShowVideo) {
                                         Modifier
                                             .fillMaxWidth()
                                             .aspectRatio(16f / 9)

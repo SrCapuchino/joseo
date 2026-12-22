@@ -4,21 +4,31 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 
 ## [Sin publicar]
 
-Musiquita pasa a ser un fork de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
+La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
-- 18 paletas de Musiquita en *Ajustes → Color de tema → Paleta de Musiquita*, con vista previa al tocarlas.
-- Fondo aurora en Inicio, Buscar, Biblioteca y Mixes, con interruptor. No se usa en modo AMOLED.
+- **Inicio propio**, hecho con lo que escuchas en la app y no con lo que manda YouTube: accesos a favoritos, descargas y playlists, *Volver a escuchar*, tus más escuchadas, favoritos olvidados, novedades de los artistas que sigues, álbumes para ti, playlists y artistas.
+- *Personalizar Inicio*: elegir qué secciones se ven y en qué orden.
+- **Carátulas de disco** en lugar de las miniaturas de los vídeos, buscadas en Deezer por título y artista, y portadas de álbum más nítidas. Se quita en *Ajustes → Carátulas de disco*.
+- *Copiar a mis playlists* en las listas de YouTube Music: la copia es solo de la app.
+- Logo propio: la J del rayo, con otros cuatro iconos para elegir en Ajustes.
+- 18 paletas en *Ajustes → Color de tema → Paleta de Joseo*, con vista previa al tocarlas.
+- Fondo aurora en Inicio, Buscar y Biblioteca, con interruptor. No se usa en modo AMOLED.
+- `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
+- El mix de una canción se lanza desde el menú de la propia canción.
+- Tres pestañas: Inicio, Biblioteca y Buscar. Las estadísticas están en Biblioteca.
+- El historial de escucha viene activado, porque Inicio sale de él. No sale del dispositivo.
+- Me gusta, seguimientos y playlists se quedan en la app: no se envía nada a la cuenta de YouTube.
 - Cristal líquido activado de serie.
-- Nombre, icono e identificador propios (`com.musiquita.player`): se instala junto a la Musiquita antigua y a SimpMusic.
-- Se compila la variante FOSS, sin Sentry ni estadísticas de uso.
-- Quitados la pantalla de «copia no oficial» y el aviso de actualizaciones al arrancar, que ofrecería el APK de SimpMusic.
-- Atribución a SimpMusic en la pantalla de créditos, como pide su licencia.
+- Se compila la variante FOSS, sin Sentry ni estadísticas de uso. Identificador propio (`com.musiquita.player`).
+- SimpMusic solo aparece en los créditos, como pide su licencia, y donde se nombra un servicio suyo.
 
 ### Eliminado
-- La app en React Native y sus APK. Sus ideas de diseño y funciones están en `docs/musiquita-diseno.md`.
+- El Inicio de YouTube Music, los vídeos musicales, la pestaña de mixes, los comentarios, Escuchar juntos, Wrapped y sus resúmenes, el Replay Mix, la tarjeta de gustos con IA y las listas de éxitos de SimpMusic.
+- Avisos, blog, donaciones, promociones y actualizaciones de SimpMusic.
+- La app en React Native y sus APK. Sus ideas de diseño y funciones están en `docs/diseno.md`.
 
 ## [Sin publicar en la app React Native]
 

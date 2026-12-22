@@ -923,7 +923,8 @@ internal fun ColumnScope.ExpressivePlaybackControls(
 
 /**
  * Connected button group: seven 48dp-tall slots with 3dp gaps and rounded end caps —
- * Info | Output | Shuffle | Repeat | Add-to-playlist | Queue | Comments.
+ * Info | Output | Shuffle | Repeat | Add-to-playlist | Queue.
+ * Modified for Musiquita: no comments.
  */
 @Composable
 private fun ExpressiveConnectedGroup(
@@ -1035,27 +1036,13 @@ private fun ExpressiveConnectedGroup(
         }
         FeatureTip("player_queue", Modifier.weight(1f).fillMaxHeight()) {
             ExpressiveConnectedSlot(
-                shape = middle,
+                shape = endCap,
                 onClick = { actions.onShowQueue() },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Icon(
                     imageVector = SimpIcons.QueueMusic,
                     contentDescription = "",
-                    tint = colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
-        FeatureTip("player_comments", Modifier.weight(1f).fillMaxHeight()) {
-            ExpressiveConnectedSlot(
-                shape = endCap,
-                onClick = { actions.onShowComments() },
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                Icon(
-                    imageVector = SimpIcons.CommentOutline,
-                    contentDescription = stringResource(Res.string.comments),
                     tint = colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp),
                 )

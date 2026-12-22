@@ -581,6 +581,8 @@ import simpmusic.composeapp.generated.resources.such_as_music_video_lyrics_video
 import simpmusic.composeapp.generated.resources.sync_follow_to_youtube
 import simpmusic.composeapp.generated.resources.sync_follow_to_youtube_description
 import simpmusic.composeapp.generated.resources.theme
+import simpmusic.composeapp.generated.resources.album_covers
+import simpmusic.composeapp.generated.resources.album_covers_description
 import simpmusic.composeapp.generated.resources.aurora_background
 import simpmusic.composeapp.generated.resources.aurora_background_description
 import simpmusic.composeapp.generated.resources.musiquita_palette
@@ -813,6 +815,7 @@ fun SettingScreen(
     val japaneseDictionaryState by viewModel.japaneseDictionaryState.collectAsStateWithLifecycle()
     val palette by sharedViewModel.getMusiquitaPalette().collectAsStateWithLifecycle(MusiquitaPalette.AURORA)
     val auroraEnabled by sharedViewModel.getAuroraEnabled().collectAsStateWithLifecycle(true)
+    val albumCovers by sharedViewModel.getAlbumCoversEnabled().collectAsStateWithLifecycle(true)
     var showPaletteDialog by rememberSaveable { mutableStateOf(false) }
     var showColorPickerDialog by rememberSaveable { mutableStateOf(false) }
     val discordLoggedIn by viewModel.discordLoggedIn.collectAsStateWithLifecycle()
@@ -960,21 +963,6 @@ fun SettingScreen(
                     )
                     // First of all, so a user with a problem finds where to ask before anything else.
                     SettingGroup(title = stringResource(Res.string.help_and_feedback)) {
-                        SettingItem(
-                            title = stringResource(Res.string.help_discord),
-                            subtitle = stringResource(Res.string.help_discord_description),
-                            onClick = { uriHandler.openUri(HelpLinks.DISCORD) },
-                        )
-                        SettingItem(
-                            title = stringResource(Res.string.help_report_bug),
-                            subtitle = stringResource(Res.string.help_report_bug_description),
-                            onClick = { uriHandler.openUri(HelpLinks.GITHUB_ISSUES) },
-                        )
-                        SettingItem(
-                            title = stringResource(Res.string.help_reddit),
-                            subtitle = stringResource(Res.string.help_reddit_description),
-                            onClick = { uriHandler.openUri(HelpLinks.REDDIT) },
-                        )
                         SettingItem(
                             title = stringResource(Res.string.tips_turn_off),
                             subtitle = stringResource(Res.string.tips_turn_off_info),
@@ -1348,6 +1336,12 @@ fun SettingScreen(
                                 switch = (auroraEnabled to { sharedViewModel.setAuroraEnabled(it) }),
                             )
                         }
+                        SettingItem(
+                            title = stringResource(Res.string.album_covers),
+                            subtitle = stringResource(Res.string.album_covers_description),
+                            smallSubtitle = true,
+                            switch = (albumCovers to { sharedViewModel.setAlbumCoversEnabled(it) }),
+                        )
                         if (themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM) {
                             SettingItem(
                                 title = stringResource(Res.string.custom_color),
@@ -1617,27 +1611,6 @@ fun SettingScreen(
                             ).joinToString(", ").ifEmpty { stringResource(Res.string.blocked_none) },
                         smallSubtitle = true,
                         onClick = { showBlockedContent = true },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.sync_follow_to_youtube),
-                        subtitle = stringResource(Res.string.sync_follow_to_youtube_description),
-                        smallSubtitle = true,
-                        switch = (syncFollowToYouTube to { viewModel.setSyncFollowToYouTube(it) }),
-                        // Writing to someone's YouTube account needs a session, so the row is dead
-                        // while signed out. Clearing the stored flag is NOT done from here: the reset
-                        // belongs to the logout itself (SettingsViewModel.setUsedAccount /
-                        // logOutAllYouTube), which runs whether or not Settings is ever opened.
-                        isEnable = loggedIn == DataStoreManager.TRUE,
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.send_back_listening_data_to_google),
-                        subtitle =
-                            stringResource(
-                                Res.string
-                                    .upload_your_listening_history_to_youtube_music_server_it_will_make_yt_music_recommendation_system_better_working_only_if_logged_in,
-                            ),
-                        smallSubtitle = true,
-                        switch = (sendData to { viewModel.setSendBackToGoogle(it) }),
                     )
                     SettingItem(
                         title = stringResource(Res.string.play_explicit_content),
@@ -3207,11 +3180,6 @@ fun SettingScreen(
                             navController.navigate(CreditDestination)
                         },
                     )
-                    SettingItem(
-                        title = stringResource(Res.string.auto_check_for_update),
-                        subtitle = stringResource(Res.string.auto_check_for_update_description),
-                        switch = (autoCheckUpdate to { viewModel.setAutoCheckUpdate(it) }),
-                    )
                     // Only builds that can report have the switch: FOSS installs no sink.
                     if (Telemetry.isAvailable) {
                         SettingItem(
@@ -3220,83 +3188,6 @@ fun SettingScreen(
                             switch = (usageStatistics to { viewModel.setUsageStatistics(it) }),
                         )
                     }
-                    SettingItem(
-                        title = stringResource(Res.string.update_channel),
-                        subtitle =
-                            if (updateChannel == DataStoreManager.FDROID) {
-                                "F-Droid"
-                            } else {
-                                "SimpMusic GitHub Release"
-                            },
-                        onClick = {
-                            viewModel.setAlertData(
-                                SettingAlertState(
-                                    title = runBlocking { getString(Res.string.update_channel) },
-                                    selectOne =
-                                        SettingAlertState.SelectData(
-                                            listSelect =
-                                                listOf(
-                                                    (updateChannel == DataStoreManager.FDROID) to "F-Droid",
-                                                    (updateChannel == DataStoreManager.GITHUB) to "SimpMusic GitHub Release",
-                                                ),
-                                        ),
-                                    confirm =
-                                        runBlocking { getString(Res.string.change) } to { state ->
-                                            viewModel.setUpdateChannel(
-                                                when (state.selectOne?.getSelected()) {
-                                                    "F-Droid" -> DataStoreManager.FDROID
-                                                    "SimpMusic GitHub Release" -> DataStoreManager.GITHUB
-                                                    else -> DataStoreManager.GITHUB
-                                                },
-                                            )
-                                        },
-                                    dismiss = runBlocking { getString(Res.string.cancel) },
-                                ),
-                            )
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.check_for_update),
-                        subtitle = checkForUpdateSubtitle,
-                        onClick = {
-                            sharedViewModel.checkForUpdate()
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.author),
-                        subtitle = stringResource(Res.string.maxrave_dev),
-                        onClick = {
-                            uriHandler.openUri("https://github.com/maxrave-dev")
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.follow_me_on_x),
-                        subtitle = "@maxrave_dev",
-                        onClick = {
-                            uriHandler.openUri("https://x.com/maxrave_dev")
-                        },
-                    )
-                    SettingItem(
-                        title = stringResource(Res.string.developer_blog),
-                        subtitle = stringResource(Res.string.developer_blog_tagline),
-                        onClick = {
-                            uriHandler.openUri("https://www.simpmusic.org/blogs")
-                        },
-                    )
-                    if (getPlatform() == Platform.Android || getPlatform() == Platform.iOS) {
-                        SettingItem(
-                            title = stringResource(Res.string.blog_notification_title),
-                            subtitle = stringResource(Res.string.blog_notification_description),
-                            switch = (blogNotificationEnabled to { viewModel.setBlogNotificationEnabled(it) }),
-                        )
-                    }
-                    SettingItem(
-                        title = stringResource(Res.string.buy_me_a_coffee),
-                        subtitle = stringResource(Res.string.donation),
-                        onClick = {
-                            uriHandler.openUri("https://github.com/sponsors/maxrave-dev")
-                        },
-                    )
                     SettingItem(
                         title = stringResource(Res.string.third_party_libraries),
                         subtitle = stringResource(Res.string.description_and_licenses),

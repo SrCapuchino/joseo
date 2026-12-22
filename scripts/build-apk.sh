@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Musiquita: compila el APK release (arm64) y lo copia a builds/.
+# Joseo: compila el APK release (arm64) y lo copia a builds/.
 # Uso: bash scripts/build-apk.sh
 # Un solo proceso, 4 hilos y prioridad baja, para poder usar el PC mientras compila.
 set -euo pipefail
@@ -10,6 +10,6 @@ cd "$(dirname "$0")/.."
   -Pkotlin.compiler.execution.strategy=in-process \
   :androidApp:assembleRelease "$@"
 mkdir -p builds
-OUT="builds/musiquita-$(sed -n 's/^version-name = "\(.*\)"/\1/p' gradle/libs.versions.toml)-$(date +%Y%m%d-%H%M).apk"
+OUT="builds/joseo-$(sed -n 's/^version-name = "\(.*\)"/\1/p' gradle/libs.versions.toml)-$(date +%Y%m%d-%H%M).apk"
 cp androidApp/build/outputs/apk/release/androidApp-arm64-v8a-release.apk "$OUT"
 echo "APK listo: $OUT"

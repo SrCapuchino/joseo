@@ -108,6 +108,7 @@ import com.maxrave.simpmusic.ui.icon.QueueMusic
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.SkipNext
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
+import com.maxrave.simpmusic.utils.CoverArt
 import com.maxrave.simpmusic.ui.theme.LocalForceDarkText
 import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.typo
@@ -300,6 +301,8 @@ fun SongFullWidthItems(
                                 modifier = Modifier.fillMaxSize(),
                             )
                         } else if (index == null) {
+                            // Added for Musiquita: a row that is not stored yet still tells the cover lookup its name.
+                            if (track != null) CoverArt.hint(track.videoId, track.title, track.artists?.map { it.name }.orEmpty())
                             val thumb = track?.thumbnails?.lastOrNull()?.url ?: songEntity?.thumbnails
                             AsyncImage(
                                 model =
@@ -313,7 +316,7 @@ fun SongFullWidthItems(
                                 placeholder = rememberHolderPainter(),
                                 error = rememberHolderPainter(),
                                 contentDescription = null,
-                                contentScale = ContentScale.FillWidth,
+                                contentScale = ContentScale.Crop,
                                 modifier =
                                     Modifier
                                         .fillMaxSize()

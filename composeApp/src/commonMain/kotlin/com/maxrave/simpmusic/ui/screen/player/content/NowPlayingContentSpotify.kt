@@ -614,7 +614,7 @@ fun NowPlayingContentSpotify(
                                                             } else {
                                                                 Modifier
                                                                     .fillMaxWidth()
-                                                                    .aspectRatio(if (!state.screenData.isVideo) 1f else 16f / 9)
+                                                                    .aspectRatio(1f)
                                                             },
                                                         ).background(Color.Transparent)
                                                         .clip(
@@ -1129,26 +1129,7 @@ fun NowPlayingContentSpotify(
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
                                                 }
-                                                // Comments: YouTube Music's comment sheet for this track. The bubble
-                                                // fills its 20×20 live area, so its corners reach 13.3dp from the
-                                                // centre, past the 24dp circle the buttons beside it clip to: this
-                                                // one clips to 28dp in the same 24dp slot.
-                                                Box(modifier = Modifier.size(24.dp)) {
-                                                    FeatureTip("player_comments", Modifier.requiredSize(28.dp)) {
-                                                        IconButton(
-                                                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                                            onClick = {
-                                                                actions.onShowComments()
-                                                            },
-                                                        ) {
-                                                            Icon(
-                                                                imageVector = SimpIcons.CommentOutline,
-                                                                tint = Color.White,
-                                                                contentDescription = stringResource(Res.string.comments),
-                                                            )
-                                                        }
-                                                    }
-                                                }
+                                                // Modified for Musiquita: no comments button.
                                             }
 
                                             Row(

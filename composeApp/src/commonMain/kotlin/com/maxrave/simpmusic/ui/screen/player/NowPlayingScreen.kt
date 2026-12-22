@@ -659,7 +659,8 @@ fun NowPlayingScreenContent(
             youTubeLikePending = isYouTubeLikePending,
             castState = castState,
             shouldShowVideo = shouldShowVideo,
-            isUserLoggedIn = isUserLoggedIn,
+            // Modified for Musiquita: likes live in this app only, so the YouTube ones stay hidden.
+            isUserLoggedIn = false,
             artworkQueue = artworkQueue,
             currentOrderIndex = currentOrderIndex,
             artworkPagerState = artworkPagerState,
@@ -870,7 +871,8 @@ fun NowPlayingScreenContent(
             onDeleteLyrics = screenDataState.lyricsData?.let { shown -> { sharedViewModel.deleteLyrics(shown) } },
             youTubeDislike =
                 when {
-                    !isUserLoggedIn -> null
+                    // Modified for Musiquita: no YouTube ratings.
+                    true -> null
                     likeStatus == YouTubeLikeStatus.DISLIKE -> YouTubeDislikeState.DISLIKED
                     isDislikePending -> YouTubeDislikeState.DISLIKING
                     else -> YouTubeDislikeState.DISLIKE
@@ -976,7 +978,7 @@ fun NowPlayingScreenContent(
         AddToPlaylistModalBottomSheet(
             isBottomSheetVisible = true,
             listLocalPlaylist = uiState.listLocalPlaylist,
-            listYouTubePlaylist = uiState.listYouTubePlaylist,
+            listYouTubePlaylist = emptyList(),
             onDismiss = { showAddToPlaylistDirectly = false },
             onClick = { playlist ->
                 viewModel.onUIEvent(NowPlayingBottomSheetUIEvent.AddToPlaylist(playlist.id))

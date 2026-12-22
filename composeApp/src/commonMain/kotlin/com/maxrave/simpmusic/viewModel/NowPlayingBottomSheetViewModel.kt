@@ -101,22 +101,8 @@ class NowPlayingBottomSheetViewModel(
                         _uiState.update { it.copy(listLocalPlaylist = list) }
                     }
                 }
-            val listYouTubePlaylistJob =
-                launch {
-                    playlistRepository.getLibraryPlaylist().collect { data ->
-                        _uiState.update { state ->
-                            state.copy(
-                                listYouTubePlaylist =
-                                    data?.filter {
-                                        it.browseId != "VLLM"
-                                    } ?: emptyList(),
-                            )
-                        }
-                    }
-                }
             sleepTimerJob.join()
             listLocalPlaylistJob.join()
-            listYouTubePlaylistJob.join()
         }
     }
 
@@ -124,18 +110,6 @@ class NowPlayingBottomSheetViewModel(
         viewModelScope.launch {
             localPlaylistRepository.getAllLocalPlaylists().collectLatest { list ->
                 _uiState.update { it.copy(listLocalPlaylist = list) }
-            }
-        }
-        viewModelScope.launch {
-            playlistRepository.getLibraryPlaylist().collect { data ->
-                _uiState.update { state ->
-                    state.copy(
-                        listYouTubePlaylist =
-                            data?.filter {
-                                it.browseId != "VLLM"
-                            } ?: emptyList(),
-                    )
-                }
             }
         }
     }

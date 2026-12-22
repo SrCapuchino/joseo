@@ -47,6 +47,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
+import com.maxrave.simpmusic.ui.icon.Settings
+import com.maxrave.simpmusic.ui.icon.Insights
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -140,7 +145,9 @@ import simpmusic.composeapp.generated.resources.no_playlists_added
 import simpmusic.composeapp.generated.resources.no_playlists_downloaded
 import simpmusic.composeapp.generated.resources.simpmusic_charts
 import simpmusic.composeapp.generated.resources.wrapped
+import simpmusic.composeapp.generated.resources.settings
 import simpmusic.composeapp.generated.resources.your_library
+import simpmusic.composeapp.generated.resources.your_statistics
 import simpmusic.composeapp.generated.resources.your_playlists
 import simpmusic.composeapp.generated.resources.your_youtube_playlists
 
@@ -226,7 +233,7 @@ fun LibraryScreen(
             // Mix for you has its own nav tab now. The filter is persisted, so a build upgraded
             // while it was selected would land here with no chip to match — send it back to the
             // default. The enum value itself stays so older persisted values still parse.
-            LibraryChipType.YOUTUBE_MIX_FOR_YOU -> {
+            LibraryChipType.YOUTUBE_MIX_FOR_YOU, LibraryChipType.CHART, LibraryChipType.WRAPPED -> {
                 viewModel.setCurrentScreen(LibraryChipType.YOUR_LIBRARY)
             }
 
@@ -251,15 +258,6 @@ fun LibraryScreen(
                 viewModel.getFavoritePodcasts()
             }
 
-            LibraryChipType.CHART -> {
-                if (chartPlaylists.data.isNullOrEmpty()) {
-                    viewModel.getChartPlaylists()
-                }
-            }
-
-            LibraryChipType.WRAPPED -> {
-                viewModel.getMonthlyRecaps()
-            }
         }
     }
 
@@ -314,27 +312,9 @@ fun LibraryScreen(
                                 libraryOverview,
                                 cachedPreview,
                                 replayMix = replayMixPreview,
-                                showReplayMix = localTrackingEnabled,
+                                // Modified for Musiquita: mixes start from a song, not from here.
+                                showReplayMix = false,
                             )
-                        }
-
-                        // The reading is drawn from playback_event, so the card follows the same
-                        // setting the Wrapped chip and the Analytics tab do.
-                        if (localTrackingEnabled) {
-                            item(key = "taste") {
-                                val tasteState by tasteViewModel.uiState.collectAsStateWithLifecycle()
-                                if (tasteState != TasteUiState.Hidden) {
-                                    FeatureTip("library_taste") {
-                                        TasteCard(
-                                            state = tasteState,
-                                            onGenerate = tasteViewModel::generate,
-                                            onOpenSettings = { navController.navigate(SettingsDestination) },
-                                            onShare = { sharingTaste = it },
-                                            modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 8.dp),
-                                        )
-                                    }
-                                }
-                            }
                         }
 
                         if (!listCanvasSong.data.isNullOrEmpty()) {
@@ -520,10 +500,24 @@ fun LibraryScreen(
                     )
                 }
             },
-            // The Library bar had no actions slot at all — added for the Listen Together entry,
-            // which the design canvas puts on Home AND Library.
             actions = {
-                ListenTogetherIconButton { navController.navigate(ListenTogetherDestination) }
+                // Modified for Musiquita: statistics live here instead of in a tab.
+                if (localTrackingEnabled) {
+                    IconButton(onClick = { navController.navigate(AnalyticsDestination) }) {
+                        Icon(
+                            SimpIcons.Insights,
+                            contentDescription = stringResource(Res.string.your_statistics),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                }
+                IconButton(onClick = { navController.navigate(SettingsDestination) }) {
+                    Icon(
+                        SimpIcons.Settings,
+                        contentDescription = stringResource(Res.string.settings),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
             },
         )
         AnimatedVisibility(visible = selectionState.isActive) {
@@ -563,12 +557,12 @@ fun LibraryScreen(
                 if (type == LibraryChipType.YOUTUBE_MIX_FOR_YOU) {
                     return@forEach
                 }
-                if (type == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST && !loggedIn) {
+                // Modified for Musiquita: YouTube's playlists show only while the user is bringing some
+                // over (Create › From YouTube Music). No charts and no recaps.
+                if (type == LibraryChipType.YOUTUBE_MUSIC_PLAYLIST && (!loggedIn || currentFilter != type)) {
                     return@forEach
                 }
-                // Nothing to recap without the plays — gated exactly as the YouTube chip above
-                // is gated on being logged in.
-                if (type == LibraryChipType.WRAPPED && !localTrackingEnabled) {
+                if (type == LibraryChipType.WRAPPED || type == LibraryChipType.CHART) {
                     return@forEach
                 }
                 // Only the Wrapped chip carries a tooltip; any other id is not in FeatureTips and draws as is.

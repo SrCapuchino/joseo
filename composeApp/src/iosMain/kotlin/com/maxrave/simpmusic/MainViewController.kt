@@ -82,6 +82,7 @@ import simpmusic.composeapp.generated.resources.explicit_content_blocked
 import simpmusic.composeapp.generated.resources.time_out_check_internet_connection_or_change_piped_instance_in_settings
 import org.koin.core.context.loadKoinModules
 import platform.UIKit.UIDevice
+import com.maxrave.simpmusic.utils.CoverArtInterceptor
 import com.maxrave.simpmusic.utils.SmallerArtworkInterceptor
 
 private var initialized = false
@@ -203,6 +204,8 @@ fun MainViewController(): platform.UIKit.UIViewController {
             ImageLoader
                 .Builder(context)
                 .components {
+                    // Added for Musiquita: album covers instead of video thumbnails.
+                    add(CoverArtInterceptor())
                     add(SmallerArtworkInterceptor())
                     add(NetworkFirstInterceptor { imageLoader })
                     add(KtorNetworkFetcherFactory(HttpClient(getEngine())))

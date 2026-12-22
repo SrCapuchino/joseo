@@ -112,6 +112,7 @@ import com.maxrave.simpmusic.expect.isOnUnmeteredNetwork
 import com.maxrave.simpmusic.expect.ui.toByteArray
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.theme.MUSIQUITA_AURORA_KEY
+import com.maxrave.simpmusic.utils.MUSIQUITA_COVERS_KEY
 import com.maxrave.simpmusic.ui.theme.MUSIQUITA_PALETTE_KEY
 import com.maxrave.simpmusic.ui.theme.MusiquitaPalette
 import com.maxrave.simpmusic.ui.theme.TEXT_SIZE_KEY
@@ -2556,6 +2557,14 @@ class SharedViewModel(
 
     fun setMusiquitaPalette(palette: MusiquitaPalette) {
         viewModelScope.launch { dataStoreManager.putString(MUSIQUITA_PALETTE_KEY, palette.id) }
+    }
+
+    fun getAlbumCoversEnabled(): Flow<Boolean> = dataStoreManager.getString(MUSIQUITA_COVERS_KEY).map { it != DataStoreManager.FALSE }
+
+    fun setAlbumCoversEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStoreManager.putString(MUSIQUITA_COVERS_KEY, if (enabled) DataStoreManager.TRUE else DataStoreManager.FALSE)
+        }
     }
 
     fun getAuroraEnabled(): Flow<Boolean> = dataStoreManager.getString(MUSIQUITA_AURORA_KEY).map { it != DataStoreManager.FALSE }

@@ -47,13 +47,6 @@ class TrackWaveform(
     val isComplete: Boolean = false,
 )
 
-/** The first page of a track's YouTube comments, as the SoundCloud style reads it. */
-data class TrackComments(
-    val videoId: String = "",
-    val comments: List<YouTubeComment> = emptyList(),
-    val count: String? = null,
-)
-
 /**
  * What the SoundCloud Now Playing style draws beyond the shared contract, for the track on screen:
  * its waveform and its comments (the ones naming a moment float over the waveform).
@@ -67,19 +60,14 @@ class SoundCloudPlayerViewModel(
     private val _waveform = MutableStateFlow<TrackWaveform?>(null)
     val waveform: StateFlow<TrackWaveform?> = _waveform.asStateFlow()
 
-    private val _comments = MutableStateFlow(TrackComments())
-    val comments: StateFlow<TrackComments> = _comments.asStateFlow()
-
     private var waveformVideoId: String? = null
     private var waveformJob: Job? = null
-    private var commentsVideoId: String? = null
-    private var commentsJob: Job? = null
 
     /** Loads [videoId]'s waveform and comments. Reopening the player on the same track reuses them. */
     fun load(videoId: String) {
         if (videoId.isBlank()) return
         loadWaveform(videoId)
-        loadComments(videoId)
+        // Modified for Musiquita: comments are never fetched.
     }
 
     /**
@@ -129,25 +117,6 @@ class SoundCloudPlayerViewModel(
                     Logger.d(tag, "No waveform for $videoId yet, attempt ${attempt + 1} of ${WAVEFORM_ATTEMPT_DELAYS_MS.size}")
                 }
                 Logger.w(tag, "Gave up on a waveform for $videoId after ${WAVEFORM_ATTEMPT_DELAYS_MS.size} attempts")
-            }
-    }
-
-    private fun loadComments(videoId: String) {
-        if (videoId == commentsVideoId) return
-        commentsVideoId = videoId
-        commentsJob?.cancel()
-        _comments.value = TrackComments(videoId = videoId)
-        commentsJob =
-            viewModelScope.launch {
-                val result = songRepository.getComments(videoId).firstOrNull()
-                val page = (if (result is Resource.Success) result.data else null) ?: return@launch
-                _comments.value =
-                    TrackComments(
-                        videoId = videoId,
-                        // YouTube sometimes repeats a comment; CommentsViewModel drops the repeats too.
-                        comments = page.comments.distinctBy { it.id },
-                        count = page.header?.countShort ?: page.header?.countText,
-                    )
             }
     }
 

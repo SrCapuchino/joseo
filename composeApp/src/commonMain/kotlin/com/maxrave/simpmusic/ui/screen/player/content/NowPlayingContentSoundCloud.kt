@@ -291,7 +291,6 @@ private fun NowPlayingSoundCloudLayout(
     val backdrop = rememberBackdrop(colors.surface)
     val viewModel: SoundCloudPlayerViewModel = koinViewModel()
     val waveform by viewModel.waveform.collectAsStateWithLifecycle()
-    val trackComments by viewModel.comments.collectAsStateWithLifecycle()
     var showOutputSheet by rememberSaveable { mutableStateOf(false) }
     // The same condition the other styles show their inline video on.
     val showVideo = state.screenData.canvasData == null && state.screenData.isVideo && state.shouldShowVideo
@@ -393,14 +392,6 @@ private fun NowPlayingSoundCloudLayout(
                     }
                 }
         }
-
-    val timedComments = remember(trackComments) { trackComments.comments.mapNotNull { it.toTimedComment() } }
-    val shownComment by remember(timedComments) {
-        derivedStateOf {
-            val now = position()
-            timedComments.lastOrNull { now in it.positionMs until it.positionMs + COMMENT_SHOWN_MS }
-        }
-    }
 
     Column(
         modifier =
@@ -645,16 +636,6 @@ private fun NowPlayingSoundCloudLayout(
                         .padding(bottom = CARD_PADDING),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Height reserved whether or not a comment is up, so the waveform never moves.
-                Box(modifier = Modifier.height(COMMENT_ROW_HEIGHT), contentAlignment = Alignment.Center) {
-                    AnimatedContent(
-                        targetState = shownComment,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "soundCloudComment",
-                    ) { comment ->
-                        if (comment != null) TimedCommentBubble(comment)
-                    }
-                }
                 Spacer(modifier = Modifier.height(LYRIC_STRIP_SPACING))
                 // The Apple Music style's line of lyrics, lit as it is sung; a tap opens the lyrics page.
                 AppleMusicLyricStrip(
@@ -698,13 +679,6 @@ private fun NowPlayingSoundCloudLayout(
                     }
                 }
                 SoundCloudPlaybackStatus(state = state)
-                Spacer(modifier = Modifier.height(12.dp))
-                CommentBox(
-                    backdrop = backdrop,
-                    position = position,
-                    onWriteComment = actions.onWriteComment,
-                    modifier = Modifier.padding(horizontal = CARD_PADDING),
-                )
             }
         }
 
@@ -727,9 +701,6 @@ private fun NowPlayingSoundCloudLayout(
                     tint = if (state.controllerState.isLiked) colors.primary else colors.onSurface,
                     onClick = { actions.onUIEvent(UIEvent.ToggleLike) },
                 )
-                FeatureTip("player_comments") {
-                    RippleIconButton(imageVector = SimpIcons.CommentOutline, tint = colors.onSurface, onClick = actions.onShowComments)
-                }
                 RippleIconButton(
                     imageVector = SimpIcons.Shuffle,
                     tint = if (state.controllerState.isShuffle) colors.primary else colors.onSurface,
@@ -1071,59 +1042,6 @@ private fun CornerIconButton(
     RoundButton(backdrop = backdrop, icon = icon, size = 40.dp, iconSize = 24.dp, tint = tint, onClick = onClick)
 }
 
-/**
- * No running time on the box itself (owner's call): the time appears only once the draft opens,
- * captured at the tap, emoji included.
- */
-@Composable
-private fun CommentBox(
-    backdrop: PlatformBackdrop,
-    position: () -> Long,
-    onWriteComment: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) = LeftToRight {
-    val colors = MaterialTheme.colorScheme
-    val latestPosition by rememberUpdatedState(position)
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(COMMENT_BOX_HEIGHT)
-                .then(
-                    // Glass while the app's glass is on; static, since a press would bulge a pill this
-                    // wide (the tap still ripples).
-                    if (LocalLiquidGlassEnabled.current) {
-                        Modifier.liquidGlass(backdrop = backdrop, shape = CircleShape, interactive = false)
-                    } else {
-                        Modifier.clip(CircleShape).background(colors.surfaceContainerLowest.copy(alpha = 0.6f))
-                    },
-                ).clip(CircleShape)
-                .clickable { onWriteComment("${soundCloudCommentTimestamp(latestPosition())} ") }
-                .padding(start = 16.dp, end = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.comment_placeholder),
-            style = typo().bodyMedium,
-            color = colors.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        QUICK_REACTIONS.forEach { emoji ->
-            Text(
-                text = emoji,
-                style = typo().bodyMedium.copy(fontSize = scaledSp(18)),
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .clickable { onWriteComment("${soundCloudCommentTimestamp(latestPosition())} $emoji") }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-        }
-    }
-}
-
 /** YouTube-compatible timestamps, including hour-long tracks; captured again at the actual tap. */
 internal fun soundCloudCommentTimestamp(positionMs: Long): String {
     val totalSeconds = positionMs.coerceAtLeast(0L) / 1000L
@@ -1136,69 +1054,11 @@ internal fun soundCloudCommentTimestamp(positionMs: Long): String {
     }
 }
 
-@Composable
-private fun TimedCommentBubble(comment: TimedComment) {
-    Row(
-        modifier = Modifier.padding(horizontal = 24.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AsyncImage(
-            model = comment.authorAvatar,
-            contentDescription = null,
-            placeholder = rememberHolderPainter(),
-            error = rememberHolderPainter(),
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(28.dp).clip(CircleShape),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = comment.text,
-            style = typo().bodyMedium.copy(fontSize = scaledSp(13)),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier =
-                Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f))
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
-        )
-    }
-}
-
 /**
  * The top of the lyric line in the card's coordinates. The lower block (timed comments, lyric line,
  * waveform, comment box) sits on the card's bottom edge, and the line is the second thing in it.
  */
 private fun DrawScope.lyricLineY(lowerBlockHeight: Int): Float = size.height - lowerBlockHeight + (COMMENT_ROW_HEIGHT + LYRIC_STRIP_SPACING).toPx()
-
-/** A comment placed at the first moment its text names. */
-private data class TimedComment(
-    val id: String,
-    val positionMs: Long,
-    val authorAvatar: String?,
-    val text: String,
-)
-
-/**
- * The comment at the first "m:ss" or "h:mm:ss" its text names — the same rule descriptions use for
- * their seek links — or null when it names none. A moment past the end of the track simply never
- * comes up.
- */
-private fun YouTubeComment.toTimedComment(): TimedComment? {
-    val match = TIMESTAMP_REGEX.find(text) ?: return null
-    val (first, second, third) = match.destructured
-    val a = first.toLongOrNull() ?: return null
-    val b = second.toLongOrNull()?.takeIf { it < 60 } ?: return null
-    val seconds =
-        if (third.isEmpty()) {
-            a * 60 + b
-        } else {
-            val c = third.toLongOrNull()?.takeIf { it < 60 } ?: return null
-            a * 3600 + b * 60 + c
-        }
-    return TimedComment(id = id, positionMs = seconds * 1000, authorAvatar = authorAvatar, text = text)
-}
 
 /** 48000 → "48K", 1234 → "1.2K", 1500000 → "1.5M". */
 private fun Int.toCompactCount(): String =
@@ -1227,7 +1087,8 @@ private const val ARTIST_MAX_LINES = 2
 private val LABEL_LINE_HEIGHT = 1.75.em
 private val LABEL_LINE_GAP = 3.dp
 private val LABEL_PADDING_X = 6.dp
-private val COMMENT_ROW_HEIGHT = 32.dp
+// Modified for Musiquita: no comments, so no row is kept for them.
+private val COMMENT_ROW_HEIGHT = 0.dp
 private val LYRIC_STRIP_SPACING = 4.dp
 
 // The lower card, from the bottom up to the line of lyrics, sits on a blurred copy of the cover under
@@ -1238,7 +1099,6 @@ private val LOWER_BLUR = 32.dp
 private const val LOWER_SCRIM_AT_LINE = 0.6f
 private const val LOWER_SCRIM_AT_BOTTOM = 0.85f
 private val COMMENT_BOX_HEIGHT = 40.dp
-private val QUICK_REACTIONS = listOf("🔥", "👏", "🥹")
 private val ACTION_ROW_HEIGHT = 64.dp
 private const val COVER_FADE_MS = 400
 

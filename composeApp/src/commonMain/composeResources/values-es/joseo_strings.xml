@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos que solo existen en Joseo. Los de SimpMusic los adapta scripts/marca.py. -->
+<resources>
+    <string name="musiquita_palette">Paleta</string>
+    <string name="aurora_background">Fondo aurora</string>
+    <string name="aurora_background_description">Resplandor de color detrás de Inicio, Buscar y Biblioteca</string>
+    <string name="unlink_from_youtube">Desvincular de YouTube</string>
+    <string name="copy_to_my_playlists">Copiar a mis playlists</string>
+    <string name="copied_to_my_playlists">Copiada a tus playlists</string>
+    <string name="bring_from_youtube">Desde YouTube Music</string>
+    <string name="bring_from_youtube_description">Copia una de tus listas a Joseo</string>
+    <string name="your_statistics">Tus estadísticas</string>
+    <string name="album_covers">Carátulas de disco</string>
+    <string name="album_covers_description">Cambia las miniaturas de vídeo por la portada real, que busca en Deezer por título y artista</string>
+    <string name="home_favorites">Favoritos</string>
+    <string name="home_downloads">Descargas</string>
+    <string name="home_recent">Sigue escuchando</string>
+    <string name="home_most_played">Lo que más escuchas</string>
+    <string name="home_forgotten">Favoritos olvidados</string>
+    <string name="home_new_releases">Novedades de tus artistas</string>
+    <string name="home_albums">Álbumes para ti</string>
+    <string name="home_playlists">Tus playlists</string>
+    <string name="home_artists">Tus artistas</string>
+    <string name="home_customize">Personalizar Inicio</string>
+    <string name="home_customize_description">Elige qué ves y en qué orden</string>
+    <string name="home_move_up">Subir</string>
+    <string name="home_move_down">Bajar</string>
+    <string name="home_empty_title">Tu Inicio se llena con lo que escuchas</string>
+    <string name="home_empty_description">Pon unas canciones, marca las que te gusten y sigue a tus artistas.</string>
+    <string name="home_empty_action">Buscar música</string>
+</resources>

@@ -393,8 +393,8 @@ fun AnalyticsScreen(
             // Declared outside `item` on purpose: an item that renders nothing is still an item,
             // and the list's 32dp SECTION_GAP would leave a hole where no banner is shown. The two
             // banners share ONE item so they sit 12dp apart as a pair, not a section gap apart.
-            val wrappedReady = wrappedState as? WrappedUiState.Ready
-            if (receiptReady || wrappedReady != null) {
+            // Modified for Musiquita: no Wrapped.
+            if (receiptReady) {
                 item {
                     Column(
                         modifier =
@@ -408,12 +408,6 @@ fun AnalyticsScreen(
                                 uiState = uiState,
                                 accountName = accountName,
                                 onClick = { showReceipt = true },
-                            )
-                        }
-                        wrappedReady?.let { ready ->
-                            WrappedEntryCard(
-                                wrapped = ready.wrapped,
-                                onClick = { navController.navigate(WrappedDestination) },
                             )
                         }
                     }
