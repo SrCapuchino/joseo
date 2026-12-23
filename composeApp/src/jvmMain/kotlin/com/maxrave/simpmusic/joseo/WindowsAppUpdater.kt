@@ -44,6 +44,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +53,7 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import kotlin.system.exitProcess
+import kotlin.time.Duration.Companion.hours
 
 private const val TAG = "AppUpdate"
 
@@ -65,16 +67,33 @@ internal class WindowsAppUpdater(
 ) : AppUpdater {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val client by lazy { HttpClient(getEngine()) }
-    private val folder = File(getHomeFolderPath(listOf(".simpmusic", "update")))
     private var job: Job? = null
     private var checkedThisRun = false
+
+    /** The newest build the user put off, not offered again until the next launch. */
+    private var putOff = 0L
 
     private val _step = MutableStateFlow<UpdateStep>(UpdateStep.Idle)
     override val step: StateFlow<UpdateStep> = _step.asStateFlow()
 
     override fun check(byHand: Boolean) {
-        if (job?.isActive == true || (!byHand && checkedThisRun)) return
-        checkedThisRun = true
+        if (!byHand && checkedThisRun) return
+        if (!checkedThisRun) {
+            checkedThisRun = true
+            // Closing the window leaves Joseo by the clock, so one run can last for days.
+            scope.launch {
+                while (true) {
+                    delay(LOOK_AGAIN_AFTER)
+                    val now = _step.value
+                    if (now is UpdateStep.Idle || now is UpdateStep.UpToDate || (now is UpdateStep.Failed && now.release == null)) look(byHand = false)
+                }
+            }
+        }
+        look(byHand)
+    }
+
+    private fun look(byHand: Boolean) {
+        if (job?.isActive == true) return
         job =
             scope.launch {
                 if (byHand) _step.value = UpdateStep.Checking
@@ -92,6 +111,9 @@ internal class WindowsAppUpdater(
                             folder.deleteRecursively()
                             _step.value = if (byHand) UpdateStep.UpToDate else UpdateStep.Idle
                         }
+                        !byHand && release.build <= putOff -> _step.value = UpdateStep.Idle
+                        // Installed by hand while this copy was open: opening it again is all that is left.
+                        installedBuild(program) >= release.build -> _step.value = UpdateStep.Ready(release)
                         installerOf(release).isIntact(release) -> _step.value = UpdateStep.Ready(release)
                         // Fetched quietly, so the only thing left to ask is whether to install it.
                         else -> fetch(release, quiet = !byHand)
@@ -112,6 +134,11 @@ internal class WindowsAppUpdater(
 
     override fun dismiss() {
         job?.cancel()
+        when (val now = _step.value) {
+            is UpdateStep.Ready -> putOff = now.release.build
+            is UpdateStep.Failed -> putOff = now.release?.build ?: putOff
+            else -> Unit
+        }
         _step.value = UpdateStep.Idle
     }
 
@@ -159,17 +186,13 @@ internal class WindowsAppUpdater(
         job =
             scope.launch {
                 try {
-                    if (!installerOf(release).isIntact(release)) throw IOException("The download is gone or changed")
-                    val script = File(folder, "update.cmd").apply { writeText(updateScript(installerOf(release).name)) }
-                    // ".\\" because Windows can be told not to look for programs in the current folder.
-                    ProcessBuilder("cmd.exe", "/c", ".\\${script.name}")
-                        .directory(folder)
-                        // Passed aside: a script is read in the console's own alphabet, which breaks names like "Íñigo".
-                        .apply { environment()["JOSEO_PROGRAM"] = program }
-                        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                        .redirectError(ProcessBuilder.Redirect.DISCARD)
-                        .start()
-                    exitProcess(0)
+                    val installer = installerOf(release)
+                    if (installedBuild(program) >= release.build) {
+                        quitAndOpenAgain(program, installer = null)
+                    } else {
+                        if (!installer.isIntact(release)) throw IOException("The download is gone or changed")
+                        quitAndOpenAgain(program, installer.name)
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -182,12 +205,45 @@ internal class WindowsAppUpdater(
     private fun installerOf(release: AppRelease) = File(folder, "joseo-${release.build}.msi")
 }
 
+private val LOOK_AGAIN_AFTER = 3.hours
+
+private val folder by lazy { File(getHomeFolderPath(listOf(".simpmusic", "update"))) }
+
+/**
+ * The build now on disk, read from the launcher's own settings. An installer run while Joseo is open
+ * replaces the files and leaves the old copy running. Zero when it cannot be read.
+ */
+internal fun installedBuild(program: String): Long =
+    runCatching {
+        val launcher = File(program)
+        val settings = File(launcher.absoluteFile.parentFile, "app/${launcher.nameWithoutExtension}.cfg").readText()
+        Regex("""-Djoseo\.build=(\d+)""").find(settings)?.groupValues?.get(1)?.toLong()
+    }.getOrNull() ?: 0L
+
+/** Leaves a script waiting for this copy to close: it installs [installer], if any, and opens Joseo again. */
+internal fun quitAndOpenAgain(
+    program: String,
+    installer: String?,
+) {
+    folder.mkdirs()
+    val script = File(folder, "update.cmd").apply { writeText(updateScript(installer)) }
+    // ".\\" because Windows can be told not to look for programs in the current folder.
+    ProcessBuilder("cmd.exe", "/c", ".\\${script.name}")
+        .directory(folder)
+        // Passed aside: a script is read in the console's own alphabet, which breaks names like "Íñigo".
+        .apply { environment()["JOSEO_PROGRAM"] = program }
+        .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+        .redirectError(ProcessBuilder.Redirect.DISCARD)
+        .start()
+    exitProcess(0)
+}
+
 /** `ping` is the pause that works without a console window; `/passive` shows a progress bar and asks nothing. */
-internal fun updateScript(installer: String): String =
-    listOf(
+internal fun updateScript(installer: String?): String =
+    listOfNotNull(
         "@echo off",
         "ping -n 4 127.0.0.1 >nul",
-        "start \"\" /wait msiexec.exe /i \"$installer\" /passive /norestart",
+        installer?.let { "start \"\" /wait msiexec.exe /i \"$it\" /passive /norestart" },
         "start \"\" \"%JOSEO_PROGRAM%\"",
     ).joinToString("\r\n", postfix = "\r\n")
 

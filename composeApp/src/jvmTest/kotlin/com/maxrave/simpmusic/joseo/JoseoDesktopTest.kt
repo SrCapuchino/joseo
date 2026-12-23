@@ -122,6 +122,18 @@ class JoseoDesktopTest {
         folder.deleteRecursively()
     }
 
+    @Test
+    fun aNewerCopyOnDiskIsNoticed() {
+        val folder = createTempDirectory("joseo ñ").toFile()
+        val program = File(folder, "Joseo.exe").path
+        assertEquals(0L, installedBuild(program))
+        File(folder, "app").mkdirs()
+        File(folder, "app/Joseo.cfg").writeText("[JavaOptions]\r\njava-options=-Djpackage.app-version=1.2.3\r\njava-options=-Djoseo.build=29967442\r\n")
+        assertEquals(29967442L, installedBuild(program))
+        assertTrue("msiexec" !in updateScript(null) && "JOSEO_PROGRAM" in updateScript(null))
+        folder.deleteRecursively()
+    }
+
     /** The real script, with a stand-in for msiexec and for the program it opens again. */
     @Test
     fun theUpdateInstallsAndOpensTheProgramAgain() {

@@ -58,6 +58,20 @@ object JoseoDesktop {
             }
         }
 
+    /**
+     * Opening Joseo while it waits by the clock only shows its window, so after an installer run by hand
+     * the old copy kept coming back. When the one on disk is newer, this one gives way to it.
+     */
+    suspend fun giveWayToNewerCopy() =
+        withContext(Dispatchers.IO) {
+            if (program == null || build <= 0) return@withContext
+            val onDisk = installedBuild(program)
+            if (onDisk <= build) return@withContext
+            Logger.i("AppUpdate", "Running $build, installed $onDisk: opening the installed one")
+            runCatching { quitAndOpenAgain(program, installer = null) }
+                .onFailure { Logger.w("AppUpdate", "Cannot open the installed copy: ${it::class.simpleName}") }
+        }
+
     /** A double click on a playlist file, written as a link so it takes the same way as one. */
     fun fileLink(args: Array<String>): String? =
         args.map { it.trim('"') }.firstOrNull { it.endsWith(EXTENSION, ignoreCase = true) && File(it).isFile }?.let { File(it).toURI().toString() }

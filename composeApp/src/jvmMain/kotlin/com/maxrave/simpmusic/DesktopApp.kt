@@ -400,6 +400,8 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
             // flow, but its deep link was kept: deliver it now.
             DesktopDeepLinkHandler.consumePendingUri()
             DesktopRestoreSignal.requests.collect {
+                // Added for Joseo: does not return when a newer copy was installed meanwhile.
+                JoseoDesktop.giveWayToNewerCopy()
                 isVisible = true
                 windowState.isMinimized = false
                 DesktopDeepLinkHandler.consumePendingUri()
