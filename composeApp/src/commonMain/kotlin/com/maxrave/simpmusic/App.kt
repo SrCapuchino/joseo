@@ -122,6 +122,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.home.NotificationDestinat
 import com.maxrave.simpmusic.ui.navigation.destination.home.WrappedDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
+import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
@@ -1022,6 +1023,10 @@ fun App(
                         joseoSearch.search(song)
                         navController.navigate(SearchDestination) { launchSingleTop = true }
                     },
+                    onSeeLikes = {
+                        navController.navigate(LibraryDynamicPlaylistDestination(LibraryDynamicPlaylistType.Favorite.toStringParams())) { launchSingleTop = true }
+                    },
+                    onSignIn = { navController.navigate(LoginDestination) { launchSingleTop = true } },
                 )
                 if (showYouTubeSessionExpiredDialog) {
                     AlertDialog(

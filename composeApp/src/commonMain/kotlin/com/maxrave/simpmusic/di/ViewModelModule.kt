@@ -120,7 +120,7 @@ val viewModelModule =
         viewModel { RecognitionHistoryViewModel(get()) }
         viewModel { FindLyricsViewModel(get(), get()) }
         // Added for Musiquita.
-        single { PlaylistImporter(get()) }
+        single { PlaylistImporter(get(), get()) }
         single { SongPreparer(get(), get(), get(), get()) }
         single { SongMix(get(), get()) }
         single { Sala(get(), get(), get(), get(), get(), get(), get(), get(), ::sayNews) }

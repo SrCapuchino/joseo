@@ -51,10 +51,10 @@
     <string name="player_lyrics_vote">Rate these lyrics</string>
     <string name="player_subtitles">Lyrics over the video</string>
     <string name="player_video_fullscreen">Full-screen video</string>
-    <string name="import_playlist">Import a playlist</string>
-    <string name="import_playlist_description">From Spotify, Deezer, Apple Music or a file</string>
+    <string name="import_playlist">Import music</string>
+    <string name="import_playlist_description">Your YouTube Music likes, or playlists from Spotify, Deezer, Apple Music or a file</string>
     <string name="import_field">Paste the playlist link</string>
-    <string name="import_help">The playlist has to be public. For your Liked Songs, or Spotify playlists of more than 100 songs, export them to CSV at exportify.net and choose the file here. You can also paste one song per line: Artist - Title.</string>
+    <string name="import_help">The playlist has to be public. For your Spotify Liked Songs, or its playlists of more than 100 songs, export them to CSV at exportify.net and choose the file here. You can also paste one song per line: Artist - Title.</string>
     <string name="import_file">Choose a file</string>
     <string name="import_next">Next</string>
     <string name="import_go">Import</string>
@@ -206,4 +206,15 @@
     <string name="room_style_reggae">Reggae</string>
     <string name="room_style_jazz">Jazz</string>
     <string name="room_style_metal">Metal</string>
+    <string name="likes_bring">My YouTube Music likes</string>
+    <string name="likes_bring_description">Straight to your favorites, without making a playlist</string>
+    <string name="likes_reading">Reading your likes: %1$d</string>
+    <string name="likes_done">%1$d new songs in your favorites</string>
+    <string name="likes_done_some">%1$d new songs in your favorites. Another %2$d were already there</string>
+    <string name="likes_up_to_date">Nothing missing: your %1$d likes were already in your favorites</string>
+    <string name="likes_partial">YouTube stopped answering. There are %1$d new songs in your favorites; try again to bring the rest</string>
+    <string name="likes_signed_out">Sign in with the account you use on YouTube Music and come back here</string>
+    <string name="likes_nothing">Your account shows no likes. If you do have them on YouTube Music, sign out of Joseo and sign in again</string>
+    <string name="likes_no_connection">Your likes could not be read. Check your connection and that you are still signed in to Google</string>
+    <string name="likes_see">See favorites</string>
 </resources>

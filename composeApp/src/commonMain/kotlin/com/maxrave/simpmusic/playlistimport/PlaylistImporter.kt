@@ -26,6 +26,8 @@ import com.maxrave.domain.data.model.importdata.LinkImportData
 import com.maxrave.domain.data.model.importdata.LinkImportPlaylist
 import com.maxrave.domain.data.model.importdata.LinkImportSong
 import com.maxrave.domain.repository.ImportProgress
+import com.maxrave.domain.repository.AccountLikes
+import com.maxrave.domain.repository.AccountLikesRepository
 import com.maxrave.domain.repository.ImportRepository
 import com.maxrave.ktorext.getEngine
 import com.maxrave.logger.Logger
@@ -98,6 +100,13 @@ internal sealed interface ImportStep {
     data class Failed(
         val problem: ImportProblem,
     ) : ImportStep
+
+    /** The account's liked songs, on their way to Favorites. */
+    data class Likes(
+        val state: AccountLikes,
+    ) : ImportStep {
+        val running get() = state is AccountLikes.Reading
+    }
 }
 
 /**
@@ -109,6 +118,7 @@ internal sealed interface ImportStep {
  */
 class PlaylistImporter(
     private val importRepository: ImportRepository,
+    private val accountLikes: AccountLikesRepository,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val client by lazy { HttpClient(getEngine()) }
@@ -120,6 +130,10 @@ class PlaylistImporter(
     private val _step = MutableStateFlow<ImportStep>(ImportStep.Asking)
     internal val step: StateFlow<ImportStep> = _step.asStateFlow()
 
+    /** Something that goes on with the page closed. */
+    private val working: Boolean
+        get() = _step.value.let { it is ImportStep.Searching || (it as? ImportStep.Likes)?.running == true }
+
     fun open() {
         _visible.value = true
     }
@@ -128,21 +142,21 @@ class PlaylistImporter(
     fun openShared(text: String): Boolean {
         if (PlaylistLink.find(text) == null) return false
         // One already running is worth more than the new one: the page shows it instead.
-        if (_step.value !is ImportStep.Searching) read(text, "")
+        if (!working) read(text, "")
         _visible.value = true
         return true
     }
 
     /** Opens on a file another app handed over; [load] reads it. */
     fun openFile(load: suspend () -> String) {
-        if (_step.value !is ImportStep.Searching) read("", load)
+        if (!working) read("", load)
         _visible.value = true
     }
 
     /** Hides the page. A search under way goes on; anything else starts over next time. */
     fun hide() {
         _visible.value = false
-        if (_step.value !is ImportStep.Searching) reset()
+        if (!working) reset()
     }
 
     fun reset() {
@@ -186,6 +200,12 @@ class PlaylistImporter(
                         ImportStep.Failed(ImportProblem.NO_CONNECTION)
                     }
             }
+    }
+
+    /** Likes every song the user likes on YouTube Music. No playlist is made. */
+    internal fun bringLikes() {
+        job?.cancel()
+        job = scope.launch { accountLikes.bring().collect { _step.value = ImportStep.Likes(it) } }
     }
 
     internal fun fail(problem: ImportProblem) {

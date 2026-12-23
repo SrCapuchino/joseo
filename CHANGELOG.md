@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Traer los me gusta de YouTube Music** (+ → *Importar música*): con la sesión iniciada, pasan directos a favoritos, sin crear una playlist y en el mismo orden. Se puede repetir cuando se quiera: añade los que falten y no quita ninguno.
 - **Salas** (+ → *Sala*): uno la abre, los demás entran con el código, un enlace o un QR, y suena lo mismo a la vez en todos los móviles. Cualquiera pone canciones desde cualquier pantalla, y se ve quién ha pedido cada una. Cuando nadie pide nada, se rellena con los gustos de todos, y se puede elegir ambiente (alegre, tranquilo…) y estilos (house, reguetón…). Usa el servidor público de Metrolist, por el que pasan el nombre de cada uno y las canciones de la sala, incluidas las que se mandan de los gustos.
 - **Deslizar una canción**: a la derecha suena después de la actual, a la izquierda me gusta. Se ve el color y el icono de lo que va a pasar, y el móvil vibra al llegar al punto.
 - Plan de la versión de PC, en `docs/escritorio.md`.

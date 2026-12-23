@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.eygraber.uri.toKmpUri
 import com.maxrave.domain.data.model.importdata.ImportSong
+import com.maxrave.domain.repository.AccountLikes
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.expect.ui.filePickerResult
 import com.maxrave.simpmusic.ui.component.EndOfModalBottomSheet
@@ -87,6 +89,7 @@ import com.maxrave.simpmusic.ui.component.SheetSurface
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.CheckCircle
 import com.maxrave.simpmusic.ui.icon.Error
+import com.maxrave.simpmusic.ui.icon.Favorite
 import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
@@ -129,6 +132,18 @@ import simpmusic.composeapp.generated.resources.import_songs
 import simpmusic.composeapp.generated.resources.import_unnamed
 import simpmusic.composeapp.generated.resources.import_unsearched
 import simpmusic.composeapp.generated.resources.import_waiting
+import simpmusic.composeapp.generated.resources.likes_bring
+import simpmusic.composeapp.generated.resources.likes_bring_description
+import simpmusic.composeapp.generated.resources.likes_done
+import simpmusic.composeapp.generated.resources.likes_done_some
+import simpmusic.composeapp.generated.resources.likes_no_connection
+import simpmusic.composeapp.generated.resources.likes_nothing
+import simpmusic.composeapp.generated.resources.likes_partial
+import simpmusic.composeapp.generated.resources.likes_reading
+import simpmusic.composeapp.generated.resources.likes_see
+import simpmusic.composeapp.generated.resources.likes_signed_out
+import simpmusic.composeapp.generated.resources.likes_up_to_date
+import simpmusic.composeapp.generated.resources.log_in_to_YouTube
 import simpmusic.composeapp.generated.resources.playlist_name
 import simpmusic.composeapp.generated.resources.retry
 import simpmusic.composeapp.generated.resources.save
@@ -139,23 +154,46 @@ fun PlaylistImportHost(
     importer: PlaylistImporter,
     onSeePlaylists: () -> Unit,
     onSearch: (String) -> Unit,
+    onSeeLikes: () -> Unit,
+    onSignIn: () -> Unit,
 ) {
     val visible by importer.visible.collectAsStateWithLifecycle()
     val step by importer.step.collectAsStateWithLifecycle()
     LaunchedEffect(step) {
-        val done = step as? ImportStep.Done ?: return@LaunchedEffect
         // Finished with the page closed: say so, without opening it over whatever the user is doing.
         if (importer.visible.value) return@LaunchedEffect
+        val message =
+            when (val end = step) {
+                is ImportStep.Done -> doneMessage(end)
+                is ImportStep.Likes -> likesMessage(end.state)
+                else -> null
+            } ?: return@LaunchedEffect
         showToast(
-            message = doneMessage(done),
+            message = message,
             duration = ToastDuration.Long,
             gravity = ToastGravity.Bottom,
         )
     }
     if (visible) {
-        ImportPlaylistSheet(step, importer, onSeePlaylists, onSearch)
+        ImportPlaylistSheet(step, importer, onSeePlaylists, onSearch, onSeeLikes, onSignIn)
     }
 }
+
+/** Null while it is still reading. */
+private suspend fun likesMessage(state: AccountLikes): String? =
+    when (state) {
+        is AccountLikes.Reading -> null
+        is AccountLikes.Done ->
+            when {
+                !state.whole -> getString(Res.string.likes_partial, state.added)
+                state.added == 0 -> getString(Res.string.likes_up_to_date, state.already)
+                state.already == 0 -> getString(Res.string.likes_done, state.added)
+                else -> getString(Res.string.likes_done_some, state.added, state.already)
+            }
+        AccountLikes.SignedOut -> getString(Res.string.likes_signed_out)
+        AccountLikes.Nothing -> getString(Res.string.likes_nothing)
+        AccountLikes.NoConnection -> getString(Res.string.likes_no_connection)
+    }
 
 private suspend fun doneMessage(done: ImportStep.Done): String {
     val total = done.found + done.missing.size + done.unsearched
@@ -175,6 +213,8 @@ private fun ImportPlaylistSheet(
     importer: PlaylistImporter,
     onSeePlaylists: () -> Unit,
     onSearch: (String) -> Unit,
+    onSeeLikes: () -> Unit,
+    onSignIn: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -218,6 +258,14 @@ private fun ImportPlaylistSheet(
                         },
                         onSearch = onSearch,
                         onClose = close,
+                        onSeeLikes = {
+                            importer.hide()
+                            onSeeLikes()
+                        },
+                        onSignIn = {
+                            importer.hide()
+                            onSignIn()
+                        },
                     )
                 }
                 EndOfModalBottomSheet()
@@ -233,6 +281,8 @@ internal fun ImportStepContent(
     onSeePlaylists: () -> Unit,
     onSearch: (String) -> Unit,
     onClose: () -> Unit,
+    onSeeLikes: () -> Unit = {},
+    onSignIn: () -> Unit = {},
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         when (step) {
@@ -247,6 +297,7 @@ internal fun ImportStepContent(
             is ImportStep.Searching -> Searching(step, importer, onClose)
             is ImportStep.Done -> Done(step, importer, onSeePlaylists, onSearch)
             is ImportStep.Failed -> Failed(step, importer)
+            is ImportStep.Likes -> Likes(step.state, importer, onClose, onSeeLikes, onSignIn)
         }
     }
 }
@@ -272,6 +323,7 @@ private fun ColumnScope.Asking(importer: PlaylistImporter) {
                 importer.read(content, unnamed)
             }
         }
+    LikesRow(importer::bringLikes)
     OutlinedTextField(
         value = text,
         onValueChange = { typed ->
@@ -293,6 +345,78 @@ private fun ColumnScope.Asking(importer: PlaylistImporter) {
     Buttons {
         FilledTonalButton(onClick = { picker.launch() }) { ButtonText(stringResource(Res.string.import_file)) }
         Button(onClick = { importer.read(text, unnamed) }, enabled = text.isNotBlank()) { ButtonText(stringResource(Res.string.import_next)) }
+    }
+}
+
+/** The one source that needs neither a link nor a file. */
+@Composable
+private fun LikesRow(onClick: () -> Unit) {
+    Row(
+        modifier =
+            Modifier
+                .padding(bottom = 16.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(SimpIcons.Favorite, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(text = stringResource(Res.string.likes_bring), style = typo().labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(
+                text = stringResource(Res.string.likes_bring_description),
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Likes(
+    state: AccountLikes,
+    importer: PlaylistImporter,
+    onClose: () -> Unit,
+    onSeeLikes: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    if (state is AccountLikes.Reading) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 14.dp)) {
+            CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+            Spacer(Modifier.width(16.dp))
+            Text(text = stringResource(Res.string.likes_reading, state.songs), style = typo().bodyLarge)
+        }
+        Text(
+            text = stringResource(Res.string.import_background),
+            style = typo().bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Buttons {
+            TextButton(onClick = importer::reset) { ButtonText(stringResource(Res.string.cancel)) }
+            Button(onClick = onClose) { ButtonText("OK") }
+        }
+        return
+    }
+    var message by remember(state) { mutableStateOf("") }
+    LaunchedEffect(state) { message = likesMessage(state).orEmpty() }
+    val done = state is AccountLikes.Done
+    Verdict(
+        icon = if (done) SimpIcons.CheckCircle else SimpIcons.Error,
+        text = message,
+        tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+    )
+    Buttons {
+        when (state) {
+            is AccountLikes.Done -> {
+                if (!state.whole) TextButton(onClick = importer::bringLikes) { ButtonText(stringResource(Res.string.retry)) }
+                Button(onClick = onSeeLikes) { ButtonText(stringResource(Res.string.likes_see)) }
+            }
+            AccountLikes.SignedOut -> Button(onClick = onSignIn) { ButtonText(stringResource(Res.string.log_in_to_YouTube)) }
+            else -> Button(onClick = importer::bringLikes) { ButtonText(stringResource(Res.string.retry)) }
+        }
     }
 }
 
