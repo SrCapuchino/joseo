@@ -86,6 +86,8 @@ data class ListenTogetherState(
      * different one track later.
      */
     val queue: List<TrackInfo> = emptyList(),
+    // Added for Joseo.
+    val queueTitle: String = "",
     /** Non-empty while the room is held at the buffer barrier. */
     val waitingFor: List<String> = emptyList(),
     /** Server time the last transport command was captured at; 0 when unknown. */
@@ -120,7 +122,9 @@ data class ListenTogetherState(
  */
 class ListenTogetherSession(
     private val client: ListenTogetherClient,
-    dispatcher: CoroutineContext = Dispatchers.Default,
+    // Modified for Joseo: one at a time. Every command is a launch of its own, and on several threads a
+    // PLAY could reach the server before the change_track it belongs to.
+    dispatcher: CoroutineContext = Dispatchers.Default.limitedParallelism(1),
 ) : CoroutineScope {
     override val coroutineContext: CoroutineContext = SupervisorJob() + dispatcher
 
@@ -363,6 +367,26 @@ class ListenTogetherSession(
                 }
             }
 
+            // Added for Joseo: back after the network dropped. The room may have changed hands meanwhile.
+            MessageTypes.RECONNECTED -> {
+                val p = payload as? ReconnectedPayload ?: return
+                val room = p.state ?: return
+                _state.update {
+                    it.copy(
+                        roomCode = room.roomCode.ifBlank { p.roomCode },
+                        selfUserId = p.userId.ifBlank { it.selfUserId },
+                        isHost = room.hostId == p.userId.ifBlank { it.selfUserId },
+                        members = room.users.map { u -> u.toMember() },
+                        queue = room.queue,
+                        currentTrack = room.currentTrack,
+                        isPlaying = room.isPlaying,
+                        position = room.position,
+                        lastActionServerTime = room.lastUpdate,
+                    )
+                }
+                launch { client.send(MessageTypes.REQUEST_SYNC, null) }
+            }
+
             MessageTypes.JOIN_REJECTED ->
                 _state.update {
                     it.copy(
@@ -452,6 +476,8 @@ class ListenTogetherSession(
                         // Only replace the queue when the server actually sent one — sync_state
                         // with an empty queue means "nothing to say", not "the queue is empty".
                         queue = p.queue.ifEmpty { it.queue },
+                        // This position is already live: correcting it again would count the time twice.
+                        lastActionServerTime = 0L,
                     )
                 }
             }
@@ -467,9 +493,13 @@ class ListenTogetherSession(
                                 PlaybackActions.PLAY -> true
                                 else -> it.isPlaying
                             },
-                        position = if (p.action == PlaybackActions.SYNC_QUEUE) it.position else p.position,
-                        queue = p.queue.ifEmpty { it.queue },
-                        lastActionServerTime = p.capturedAtServerTime,
+                        // Modified for Joseo: the server sends the live position and its own clock with
+                        // every action, a queue change included; keeping the old position made a
+                        // guest jump back to where the last play or seek had been.
+                        position = p.position,
+                        queue = if (p.action in QUEUE_ACTIONS) p.queue else p.queue.ifEmpty { it.queue },
+                        queueTitle = p.queueTitle.ifEmpty { it.queueTitle },
+                        lastActionServerTime = p.serverTime,
                     )
                 }
             }
@@ -513,6 +543,9 @@ class ListenTogetherSession(
      */
     private var pendingUsername: String = ""
 }
+
+/** Actions whose empty queue means the queue is empty. */
+private val QUEUE_ACTIONS = setOf(PlaybackActions.SYNC_QUEUE)
 
 private fun UserInfo.toMember() =
     RoomMember(

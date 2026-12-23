@@ -61,6 +61,17 @@ data class RoomTrack(
     val album: String = "",
     val durationMs: Long = 0L,
     val thumbnail: String = "",
+    // Added for Joseo: who asked for it, or a mark of ours (see RoomQueueInfo).
+    val suggestedBy: String = "",
+)
+
+/**
+ * Added for Joseo: what the host says about its queue besides the songs. [title] travels as the queue's
+ * title and [askedBy] (song id to name) with each song, so every member sees who added what.
+ */
+data class RoomQueueInfo(
+    val title: String = "",
+    val askedBy: Map<String, String> = emptyMap(),
 )
 
 data class RoomSuggestion(
@@ -79,6 +90,7 @@ data class ListenTogetherRoom(
     val suggestions: List<RoomSuggestion> = emptyList(),
     val currentTrack: RoomTrack? = null,
     val queue: List<RoomTrack> = emptyList(),
+    val queueTitle: String = "",
     val isPlaying: Boolean = false,
     val position: Long = 0L,
     /** Non-empty while the room is held at the buffer barrier. */

@@ -20,6 +20,7 @@
 package com.maxrave.domain.repository
 
 import com.maxrave.domain.data.model.listentogether.ListenTogetherRoom
+import com.maxrave.domain.data.model.listentogether.RoomQueueInfo
 import com.maxrave.domain.data.model.listentogether.RoomTrack
 import kotlinx.coroutines.flow.StateFlow
 
@@ -69,6 +70,9 @@ interface ListenTogetherRepository {
 
     /** Re-syncs a guest with the room after it has driven its own transport. */
     fun requestSync()
+
+    /** Added for Joseo: what the host publishes along with its queue. */
+    var queueInfo: RoomQueueInfo
 
     fun clearError()
 }

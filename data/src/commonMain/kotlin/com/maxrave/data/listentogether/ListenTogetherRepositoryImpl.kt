@@ -23,6 +23,7 @@ import com.maxrave.domain.data.model.listentogether.ListenTogetherRoom
 import com.maxrave.domain.data.model.listentogether.RoomConnection
 import com.maxrave.domain.data.model.listentogether.RoomJoinRequest
 import com.maxrave.domain.data.model.listentogether.RoomMember
+import com.maxrave.domain.data.model.listentogether.RoomQueueInfo
 import com.maxrave.domain.data.model.listentogether.RoomSuggestion
 import com.maxrave.domain.data.model.listentogether.RoomTrack
 import com.maxrave.domain.repository.ListenTogetherRepository
@@ -118,6 +119,10 @@ class ListenTogetherRepositoryImpl(
         session.suggestTrack(track.toProtocol())
     }
 
+    // Added for Joseo: a flow, so the bridge publishes again when it changes.
+    internal val queueInfoFlow = MutableStateFlow(RoomQueueInfo())
+    override var queueInfo: RoomQueueInfo by queueInfoFlow::value
+
     override fun requestSync() {
         session.requestSync()
     }
@@ -136,6 +141,7 @@ private fun ListenTogetherState.toDomain() =
         suggestions = suggestions.map { it.toDomain() },
         currentTrack = currentTrack?.toDomain(),
         queue = queue.map { it.toDomain() },
+        queueTitle = queueTitle,
         isPlaying = isPlaying,
         position = position,
         waitingFor = waitingFor,
@@ -177,6 +183,7 @@ private fun TrackInfo.toDomain() =
         album = album,
         durationMs = duration,
         thumbnail = thumbnail,
+        suggestedBy = suggestedBy,
     )
 
 private fun RoomTrack.toProtocol() =
@@ -187,4 +194,5 @@ private fun RoomTrack.toProtocol() =
         album = album,
         duration = durationMs,
         thumbnail = thumbnail,
+        suggestedBy = suggestedBy,
     )

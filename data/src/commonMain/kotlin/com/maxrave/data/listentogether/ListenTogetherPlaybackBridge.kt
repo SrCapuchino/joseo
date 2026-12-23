@@ -22,10 +22,17 @@ package com.maxrave.data.listentogether
 import com.maxrave.common.MERGING_DATA_TYPE
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.listentogether.RoomTrack
+import com.maxrave.domain.data.model.searchResult.songs.Artist
+import com.maxrave.domain.data.model.searchResult.songs.Thumbnail
 import com.maxrave.domain.data.player.GenericMediaItem
 import com.maxrave.domain.data.player.GenericMediaMetadata
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
+import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
+import com.maxrave.domain.mediaservice.handler.playingId
+import com.maxrave.domain.mediaservice.handler.songId
+import com.maxrave.domain.mediaservice.handler.syncUpcoming
+import com.maxrave.domain.mediaservice.handler.upcomingTracks
 import com.maxrave.domain.mediaservice.handler.SimpleMediaState
 import com.maxrave.domain.repository.ListenTogetherRepository
 import com.maxrave.logger.Logger
@@ -33,6 +40,8 @@ import kotlin.math.abs
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.delay
@@ -101,6 +110,10 @@ class ListenTogetherPlaybackBridge(
      */
     private var lastRoomPlaying = false
 
+    /** Added for Joseo: this guest pressed pause, so songs added to the room must not start it again. */
+    private var pausedByGuest = false
+    private var lastResumeSyncAt = -RESUME_SYNC_EVERY_MS
+
     /** Idempotent: callers cannot know whether something else already started it. */
     fun start() {
         if (started) return
@@ -109,6 +122,7 @@ class ListenTogetherPlaybackBridge(
         scope.launch { suppressCrossfadeWhileInRoom() }
         scope.launch { watchRoomForGuests() }
         scope.launch { resyncGuestOnResume() }
+        scope.launch { bringStrayGuestBack() }
         scope.launch { publishCurrentStateOnJoin() }
         scope.launch { publishStateWhenSomeoneArrives() }
         scope.launch { publishQueueAsHost() }
@@ -130,6 +144,9 @@ class ListenTogetherPlaybackBridge(
             .distinctUntilChanged()
             .collect { inRoom ->
                 withContext(Dispatchers.Main) { handler.player.crossfadeSuppressed = inRoom }
+                pausedByGuest = false
+                lastAppliedTrackId = null
+                lastAppliedQueueIds = emptyList()
                 if (!inRoom) {
                     lastRoomPlaying = false
                 } else if (!repository.room.value.isHost) {
@@ -161,9 +178,17 @@ class ListenTogetherPlaybackBridge(
                 val room = repository.room.value
                 if (!room.inRoom || room.isHost || applyingRemote) return@collect
                 if (!locallyPlaying) {
+                    // Added for Joseo: their own pause, not the room's nor a song still loading.
+                    if (room.isPlaying && !handler.player.playWhenReady) pausedByGuest = true
                     Logger.i(TAG, "Guest paused locally — leaving the room running")
                     return@collect
                 }
+                pausedByGuest = false
+                // Modified for Joseo: a seek makes the player load, and coming back from that is not
+                // the user pressing play. On a slow connection it would ask, seek and load for ever.
+                val now = PROCESS_START.elapsedNow().inWholeMilliseconds
+                if (now - lastResumeSyncAt < RESUME_SYNC_EVERY_MS) return@collect
+                lastResumeSyncAt = now
                 Logger.i(TAG, "Guest resumed — asking the server where the room is")
                 repository.requestSync()
             }
@@ -202,6 +227,7 @@ class ListenTogetherPlaybackBridge(
                     // with the track unchanged, and is applied normally.
                     val playing = if (trackChanged && !isPlaying) lastRoomPlaying else isPlaying
                     lastRoomPlaying = playing
+                    val playsHere = playing && !pausedByGuest
                     if (trackChanged && track != null) {
                         val sameTrack = track.id == lastAppliedTrackId
                         lastAppliedTrackId = track.id
@@ -221,9 +247,9 @@ class ListenTogetherPlaybackBridge(
                                 position <= 0L -> 0L
                                 else -> session.positionAt(position, playing)
                             }
-                        playTrack(track, keepPosition = startAt, playWhenReady = playing)
+                        playTrack(track, keepPosition = startAt, playWhenReady = playsHere)
                     }
-                    applyTransport(playing, position)
+                    applyTransport(playsHere, position)
                 } catch (e: Exception) {
                     Logger.e(TAG, "Failed to apply remote state: ${e.message}")
                 } finally {
@@ -293,6 +319,26 @@ class ListenTogetherPlaybackBridge(
         // Dispatchers.Main is mandatory, not tidiness: Media3 throws if the player is touched off
         // the main thread, and the bridge runs on the service scope (Default).
         withContext(Dispatchers.Main) {
+            // Modified for Joseo: the player usually has the song already, playing or next in line.
+            // Loading everything again would cut the sound every time somebody adds a song.
+            val upcoming = ordered.drop(1).map { it.toTrack() }
+            if (handler.playingId() == info.id) {
+                handler.syncUpcoming(upcoming)
+                return@withContext
+            }
+            val ahead = handler.upcomingTracks()
+            val next = ahead.indexOfFirst { it.videoId == info.id }
+            if (next >= 0) {
+                val shown = handler.queueData.value?.data?.listTracks.orEmpty().size - ahead.size + next
+                handler.playMediaItemInMediaSource(shown)
+                handler.player.playWhenReady = playWhenReady
+                withTimeoutOrNull(PLAY_SETTLE_TIMEOUT_MS) { handler.nowPlaying.first { it?.songId() == info.id } }
+                handler.syncUpcoming(upcoming)
+                return@withContext
+            }
+            handler.setQueueData(
+                QueueData.Data(listTracks = ordered.map { it.toTrack() }, firstPlayedTrack = info.toTrack(), playlistType = PlaylistType.PLAYLIST),
+            )
             handler.clearMediaItems()
             handler.addMediaItem(ordered.first().toRoomMediaItem(), playWhenReady = playWhenReady)
             val rest = ordered.drop(1)
@@ -323,6 +369,51 @@ class ListenTogetherPlaybackBridge(
                 ),
             customCacheKey = id,
         )
+
+    /** Added for Joseo: what the app's own queue screen shows of a room track. */
+    private fun RoomTrack.toTrack(): Track =
+        Track(
+            album = null,
+            artists = artist.split(", ").filter { it.isNotBlank() }.map { Artist(null, it) }.ifEmpty { listOf(Artist(null, "Joseo")) },
+            duration = null,
+            durationSeconds = (durationMs / 1000).toInt().takeIf { it > 0 },
+            isAvailable = true,
+            isExplicit = false,
+            likeStatus = null,
+            // Square, so the app reads it as a song and not as a video.
+            thumbnails = thumbnail.ifBlank { null }?.let { listOf(Thumbnail(544, it, 544)) },
+            title = title,
+            videoId = id,
+            videoType = null,
+            category = null,
+            feedbackTokens = null,
+            resultType = null,
+        )
+
+    /**
+     * Added for Joseo: brings a guest back when its player went somewhere else, with the skip button of
+     * the notification or by reaching the end a moment early and going on.
+     */
+    private suspend fun bringStrayGuestBack() {
+        handler.nowPlaying
+            .map { it?.songId() }
+            .distinctUntilChanged()
+            .collectLatest { mine ->
+                delay(STRAY_AFTER_MS)
+                val room = repository.room.value
+                val theirs = room.currentTrack ?: return@collectLatest
+                if (mine == null || !room.inRoom || room.isHost || theirs.id == mine || applyingRemote) return@collectLatest
+                Logger.i(TAG, "Guest is on $mine, the room on ${theirs.id}: going back")
+                lastAppliedTrackId = null
+                applyingRemote = true
+                try {
+                    playTrack(theirs, playWhenReady = room.isPlaying && handler.player.playWhenReady)
+                } finally {
+                    applyingRemote = false
+                }
+                repository.requestSync()
+            }
+    }
 
     // ─────────────────────────── host: publish what we do ───────────────────────────
 
@@ -360,35 +451,46 @@ class ListenTogetherPlaybackBridge(
     /** Republishes the queue whenever the host's own queue changes. */
     private suspend fun publishQueueAsHost() {
         handler.queueData
-            .map { (it as? QueueData.Data)?.listTracks?.map { t -> t.videoId }.orEmpty() }
+            .map { it?.data?.listTracks?.map { t -> t.videoId }.orEmpty() }
+            .combine((repository as ListenTogetherRepositoryImpl).queueInfoFlow, ::Pair)
             .distinctUntilChanged()
-            .collect { ids ->
+            // A change of queue arrives as several edits; the room only needs how it ends.
+            .collectLatest {
+                delay(QUEUE_SETTLE_MS)
                 val state = repository.room.value
-                if (!state.inRoom || !state.isHost || applyingRemote || ids.isEmpty()) return@collect
+                if (!state.inRoom || !state.isHost || applyingRemote) return@collectLatest
                 publishQueue()
             }
     }
 
     private fun publishQueue() {
-        val data = handler.queueData.value as? QueueData.Data ?: return
-        val tracks = data.listTracks.map { it.toTrackInfo() }
-        if (tracks.isEmpty()) return
-        session.sendQueue(tracks, data.playlistName.orEmpty())
+        val tracks = upcomingInfo()
+        session.sendQueue(tracks, repository.queueInfo.title)
         Logger.i(TAG, "Published queue of ${tracks.size} track(s)")
     }
+
+    /**
+     * Modified for Joseo: only what is still to come. The queue used to be read through a cast that
+     * never succeeded (`QueueData` is not a `QueueData.Data`), so guests got no queue at all; sending
+     * it whole would have them play the host's history after the current song.
+     */
+    private fun upcomingInfo(): List<TrackInfo> =
+        handler
+            .upcomingTracks()
+            .take(MAX_SHARED_QUEUE)
+            .map { it.toTrackInfo() }
 
     private fun publishSnapshot() {
         val item = handler.nowPlaying.value ?: return
         if (item.mediaId.isBlank()) return
-        lastPublishedTrackId = item.mediaId
-        val data = handler.queueData.value as? QueueData.Data
+        lastPublishedTrackId = item.songId()
         session.sendPlaybackAction(
             action = PlaybackActions.CHANGE_TRACK,
-            trackId = item.mediaId,
+            trackId = item.songId(),
             position = handler.player.currentPosition,
             trackInfo = item.toTrackInfo(),
-            queue = data?.listTracks.orEmpty().map { it.toTrackInfo() },
-            queueTitle = data?.playlistName.orEmpty(),
+            queue = upcomingInfo(),
+            queueTitle = repository.queueInfo.title,
         )
         // A second command, because change_track alone does not say whether it is running —
         // the server explicitly sets IsPlaying=false on a track change.
@@ -408,17 +510,16 @@ class ListenTogetherPlaybackBridge(
             .collect { item ->
                 val state = repository.room.value
                 if (!state.inRoom || !state.isHost || applyingRemote) return@collect
-                if (item.mediaId == lastPublishedTrackId) return@collect
-                lastPublishedTrackId = item.mediaId
+                if (item.songId() == lastPublishedTrackId) return@collect
+                lastPublishedTrackId = item.songId()
                 Logger.i(TAG, "Host publishing track change: ${item.mediaId}")
-                val data = handler.queueData.value as? QueueData.Data
                 session.sendPlaybackAction(
                     action = PlaybackActions.CHANGE_TRACK,
-                    trackId = item.mediaId,
+                    trackId = item.songId(),
                     position = 0L,
                     trackInfo = item.toTrackInfo(),
-                    queue = data?.listTracks.orEmpty().map { it.toTrackInfo() },
-                    queueTitle = data?.playlistName.orEmpty(),
+                    queue = upcomingInfo(),
+                    queueTitle = repository.queueInfo.title,
                 )
                 // change_track alone leaves the room paused: the server sets IsPlaying=false on
                 // every track change. The host's own controlState does NOT change when one playing
@@ -560,17 +661,19 @@ class ListenTogetherPlaybackBridge(
             album = album?.name.orEmpty(),
             duration = (durationSeconds?.toLong() ?: 0L) * 1000L,
             thumbnail = thumbnails?.lastOrNull()?.url.orEmpty(),
+            suggestedBy = repository.queueInfo.askedBy[videoId].orEmpty(),
         )
 
     /** The room carries a videoId plus display metadata; the guest resolves its own stream. */
     private fun GenericMediaItem.toTrackInfo(): TrackInfo =
         TrackInfo(
-            id = mediaId,
+            id = songId(),
             title = metadata.title.orEmpty(),
             artist = metadata.artist.orEmpty(),
             album = metadata.albumTitle.orEmpty(),
             duration = handler.player.duration.coerceAtLeast(0L),
             thumbnail = metadata.artworkUri.orEmpty(),
+            suggestedBy = repository.queueInfo.askedBy[songId()].orEmpty(),
         )
 
     private companion object {
@@ -589,5 +692,11 @@ class ListenTogetherPlaybackBridge(
          */
         const val SEEK_DETECT_MS = 2_500L
         const val READY_BUFFER_PERCENT = 5
+
+        // Added for Joseo.
+        const val QUEUE_SETTLE_MS = 250L
+        const val STRAY_AFTER_MS = 6_000L
+        const val RESUME_SYNC_EVERY_MS = 8_000L
+        const val MAX_SHARED_QUEUE = 60
     }
 }
