@@ -26,6 +26,11 @@ import com.maxrave.common.Config.SERVICE_SCOPE
 import com.maxrave.data.io.fileDir
 import com.maxrave.data.io.fileSystem
 import com.maxrave.data.librarycopy.LibraryCopyRepositoryImpl
+import com.maxrave.data.repository.AccountLikesRepositoryImpl
+import com.maxrave.data.repository.likesReader
+import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.kotlinytmusicscraper.YouTube
+import kotlinx.coroutines.flow.first
 import com.maxrave.data.repository.AccountRepositoryImpl
 import com.maxrave.data.repository.AlbumRepositoryImpl
 import com.maxrave.data.repository.AnalyticsRepositoryImpl
@@ -64,6 +69,7 @@ import com.maxrave.domain.repository.DiscordRepository
 import com.maxrave.domain.repository.EqualizerRepository
 import com.maxrave.domain.repository.HomeRepository
 import com.maxrave.domain.repository.ImportRepository
+import com.maxrave.domain.repository.AccountLikesRepository
 import com.maxrave.domain.repository.LibraryCopyRepository
 import com.maxrave.domain.repository.LocalPlaylistRepository
 import com.maxrave.domain.repository.LyricsCanvasRepository
@@ -127,6 +133,12 @@ val repositoryModule =
 
         single<ImportRepository>(createdAtStart = true) {
             ImportRepositoryImpl(get(), get())
+        }
+
+        // Added for Joseo
+        single<AccountLikesRepository> {
+            val settings: DataStoreManager = get()
+            AccountLikesRepositoryImpl(get(), { settings.loggedIn.first() == DataStoreManager.TRUE }, get<YouTube>().likesReader())
         }
 
         // Added for Joseo
