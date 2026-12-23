@@ -153,6 +153,9 @@ class MpvPlayerAdapter(
             }
         }
 
+        // Modified for Joseo
+        OwnVolume.start(coroutineScope, dataStoreManager)
+
         // Load crossfade settings
         coroutineScope.launch {
             dataStoreManager.crossfadeEnabled.collect { enabled ->

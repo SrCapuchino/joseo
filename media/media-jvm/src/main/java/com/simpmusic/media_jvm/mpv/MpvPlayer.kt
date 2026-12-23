@@ -562,6 +562,10 @@ class MpvPlayer private constructor(
                 // to the software volume — which would then multiply against the mixer level the
                 // previous track left behind. Re-apply now that the real target is reachable.
                 applyVolume()
+                // Modified for Joseo: after our own level is in, so nothing is ever louder on the way.
+                if (OwnVolume.active && OwnVolume.shouldGiveBack(audioDevice())) {
+                    setPropertyDouble("ao-volume", 100.0, logFailure = false)
+                }
             }
 
             MpvEventId.SEEK -> listener?.seeking(this)
@@ -779,6 +783,11 @@ class MpvPlayer private constructor(
      */
     private fun applyVolume() =
         synchronized(volumeLock) {
+            // Modified for Joseo: see OwnVolume.
+            if (OwnVolume.active) {
+                setPropertyDouble("volume", OwnVolume.percent(masterPercent, sleepPercent, fadePercent))
+                return@synchronized
+            }
             val master = masterPercent * sleepPercent / 100.0
             if (setPropertyDouble("ao-volume", master, logFailure = false) >= 0) {
                 setPropertyDouble("volume", fadePercent.toDouble())

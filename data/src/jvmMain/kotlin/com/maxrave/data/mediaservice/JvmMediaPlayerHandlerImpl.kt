@@ -572,7 +572,7 @@ class JvmMediaPlayerHandlerImpl(
                         },
                 )
         }
-        player.volume = runBlocking { dataStoreManager.playerVolume.first() }
+        player.volume = runBlocking { dataStoreManager.playerVolumeOnBar() }
         mayBeRestoreQueue()
         nypc?.setListener(
             object : NowPlayingListener {
