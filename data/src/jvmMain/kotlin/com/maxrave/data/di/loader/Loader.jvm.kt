@@ -20,6 +20,10 @@
 package com.maxrave.data.di.loader
 
 import com.simpmusic.media_jvm.di.loadDesktopPlayerModule
+import java.io.File
+import com.maxrave.domain.repository.GoogleLoginWindow
+import com.maxrave.data.io.getHomeFolderPath
+import com.maxrave.data.browserlogin.ChromiumLoginWindow
 import com.maxrave.data.browserlogin.BrowserLoginRepositoryImpl
 import com.maxrave.data.librarysync.LibrarySyncHostRepositoryImpl
 import com.maxrave.data.librarysync.SyncApplier
@@ -49,6 +53,8 @@ actual fun loadLoginSyncModule() {
             single<LibrarySyncHostRepository> { LibrarySyncHostRepositoryImpl(get(), get(), get(), get(), get(), get()) }
             single<LibrarySyncRepository> { get<LibrarySyncHostRepository>() }
             single<BrowserLoginRepository> { BrowserLoginRepositoryImpl() }
+            // Added for Joseo
+            single<GoogleLoginWindow> { ChromiumLoginWindow(File(getHomeFolderPath(listOf(".simpmusic")), "login-window")) }
         },
     )
 }
