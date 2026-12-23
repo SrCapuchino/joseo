@@ -30,7 +30,6 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
-- **Las canciones que tardaban arrancan antes**: si la primera forma de pedir una canción falla o pasa de 2,5 segundos, empieza otra a la vez y gana la que llegue antes. Además se prepara la canción más probable de cada página: el mejor resultado de Buscar, o la primera de un álbum o playlist.
 - **El mix de la canción que suena está en la pestaña *Cola***. Deja sonando la canción y llena la cola con parecidas.
 - **La primera canción arranca antes**: el descifrado de YouTube se prepara al abrir la app, en segundo plano. No cambia cómo se reproducen las canciones.
 - La copia de seguridad automática en *Descargas/Joseo* viene activada, ya no necesita conexión, y Ajustes avisa de que lleva la sesión dentro.
@@ -46,6 +45,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - SimpMusic solo aparece en los créditos, como pide su licencia, y donde se nombra un servicio suyo.
 
 ### Corregido
+- Se deshace el cambio de carga de la versión del 23/12 a las 13:18 (pedir la canción de varias formas a la vez y prepararla antes de tocarla): dejó canciones sin sonar.
 - El botón *Mix* del reproductor no hacía nada.
 - Escuchar juntos: los invitados nunca recibían la cola del anfitrión, y podían volver atrás en la canción cuando esta cambiaba.
 - Cargar una canción ya no puede estropear la petición de la siguiente mientras se prepara.

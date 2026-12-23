@@ -83,7 +83,6 @@ import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.extension.now
 import com.maxrave.domain.utils.connectArtists
-import com.maxrave.simpmusic.queue.PrepareSong
 import com.maxrave.simpmusic.sala.SalaBanner
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
@@ -250,7 +249,6 @@ fun MusiquitaHomeScreen(
                         HomeSection.RECENT -> {
                             if (state.recent.isNotEmpty()) {
                                 item(key = section.id) {
-                                    PrepareSong(state.recent.first().videoId)
                                     SongShelf(section, state.recent, openMenu, viewModel::play)
                                 }
                             }

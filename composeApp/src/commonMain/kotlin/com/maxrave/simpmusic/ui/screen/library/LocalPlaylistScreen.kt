@@ -19,7 +19,6 @@
 
 package com.maxrave.simpmusic.ui.screen.library
 
-import com.maxrave.simpmusic.queue.PrepareSong
 import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
 import simpmusic.composeapp.generated.resources.list_pause
 import simpmusic.composeapp.generated.resources.list_play
@@ -338,7 +337,6 @@ fun LocalPlaylistScreen(
     }
 
     val trackPagingItems: LazyPagingItems<Pair<SongEntity, PairSongLocalPlaylist>> = viewModel.tracksPagingState.collectAsLazyPagingItems()
-    PrepareSong(if (trackPagingItems.itemCount > 0) trackPagingItems.peek(0)?.first?.videoId else null)
     LaunchedEffect(Unit) {
         snapshotFlow {
             trackPagingItems.loadState

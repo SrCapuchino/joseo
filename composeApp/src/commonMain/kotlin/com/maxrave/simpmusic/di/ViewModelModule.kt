@@ -66,7 +66,6 @@ import com.maxrave.simpmusic.viewModel.MediaQualityViewModel
 import com.maxrave.simpmusic.librarycopy.AppOpenTasks
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.queue.SongMix
-import com.maxrave.simpmusic.queue.SongPreparer
 import com.maxrave.simpmusic.queue.SongSwipeActions
 import com.maxrave.simpmusic.sala.Sala
 import com.maxrave.simpmusic.sala.sayNews
@@ -121,7 +120,6 @@ val viewModelModule =
         viewModel { FindLyricsViewModel(get(), get()) }
         // Added for Musiquita.
         single { PlaylistImporter(get(), get()) }
-        single { SongPreparer(get(), get(), get(), get()) }
         single { SongMix(get(), get()) }
         single { Sala(get(), get(), get(), get(), get(), get(), get(), get(), ::sayNews) }
         single { SongSwipeActions(get(), get(), get()) }

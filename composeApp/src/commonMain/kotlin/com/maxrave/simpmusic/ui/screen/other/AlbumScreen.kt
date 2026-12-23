@@ -19,7 +19,6 @@
 
 package com.maxrave.simpmusic.ui.screen.other
 
-import com.maxrave.simpmusic.queue.PrepareSong
 import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
@@ -181,7 +180,6 @@ fun AlbumScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    PrepareSong(uiState.listTrack.firstOrNull()?.videoId)
 
     // Modified for Joseo: Pause shows only while it sounds, and Play resumes this album instead of restarting it.
     val controller by sharedViewModel.controllerState.collectAsStateWithLifecycle()
