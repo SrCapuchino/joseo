@@ -78,6 +78,7 @@ import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.expect.ui.SongRecognitionSheet
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
+import com.maxrave.simpmusic.sala.SalaBanner
 import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
 import com.maxrave.simpmusic.extension.toAppDeepLinkOrNull
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
@@ -411,6 +412,7 @@ fun JoseoSearchScreen(
                 windowInsets = WindowInsets(0),
                 content = {},
             )
+            SalaBanner(navController)
             AnimatedVisibility(visible = page == SearchPage.RESULTS) {
                 FeatureTip("search_filters") {
                     Row(

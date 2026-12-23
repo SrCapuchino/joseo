@@ -83,6 +83,8 @@ import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.extension.now
 import com.maxrave.domain.utils.connectArtists
+import com.maxrave.simpmusic.queue.PrepareSong
+import com.maxrave.simpmusic.sala.SalaBanner
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.ui.component.joseo.glassCard
@@ -230,6 +232,7 @@ fun MusiquitaHomeScreen(
                     .hazeSource(hazeState),
             contentPadding = PaddingValues(top = with(LocalDensity.current) { headerHeight.toDp() } + 8.dp),
         ) {
+            item(key = "room") { SalaBanner(navController) }
             if (state.loaded && state.isEmpty) {
                 item(key = "empty") { EmptyHome(onSearch = { navController.navigate(SearchDestination) }) }
             } else if (state.loaded) {
@@ -247,6 +250,7 @@ fun MusiquitaHomeScreen(
                         HomeSection.RECENT -> {
                             if (state.recent.isNotEmpty()) {
                                 item(key = section.id) {
+                                    PrepareSong(state.recent.first().videoId)
                                     SongShelf(section, state.recent, openMenu, viewModel::play)
                                 }
                             }

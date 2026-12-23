@@ -20,6 +20,8 @@ BRAND = re.compile(r"SimpMusic(?! ?(?:[Ll]yrics|Charts?))")
 # Textos suyos que aquí dicen otra cosa.
 OVERRIDES = {
     "values": {
+        "lt_scan_not_a_room": "That QR code is not from a room",
+        "lt_scan_unreadable": "There is no room QR code in that image",
         "your_playlists": "Your playlists",
         "start_radio": "Mix from this song",
         "theme_color_default": "Joseo palette",
@@ -35,6 +37,8 @@ OVERRIDES = {
         "app_icon_pixel": "Black and white bolt",
     },
     "values-es": {
+        "lt_scan_not_a_room": "Ese código QR no es de una sala",
+        "lt_scan_unreadable": "En esa imagen no hay ningún código QR de una sala",
         "your_playlists": "Tus playlists",
         "start_radio": "Mix de esta canción",
         "theme_color_default": "Paleta de Joseo",

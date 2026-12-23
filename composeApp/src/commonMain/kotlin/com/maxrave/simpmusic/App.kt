@@ -154,6 +154,7 @@ import androidx.navigation.toRoute
 import com.maxrave.simpmusic.utils.isAppLinkAvailable
 import com.maxrave.simpmusic.utils.libraryTabOf
 import com.maxrave.simpmusic.utils.normalizedRoomCode
+import com.maxrave.simpmusic.utils.normalizedRoomCode
 import com.maxrave.simpmusic.viewModel.JoseoSearchViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.mikepenz.markdown.m3.Markdown
@@ -460,8 +461,9 @@ fun App(
                     // simpmusic://listen-together?code=ROOMCODE — a room's QR code, read by the phone's
                     // camera app. It only fills in the form: joining a room stays the user's tap.
                     LISTEN_TOGETHER_APP_PATH -> {
-                        // Modified for Musiquita: Listen Together is not offered.
-                        viewModel.makeToast(getString(Res.string.this_link_is_not_supported))
+                        // Modified for Joseo: our rooms (sala/).
+                        viewModel.inviteToRoom(normalizedRoomCode(data.getQueryParameter("code")))
+                        navController.navigate(ListenTogetherDestination) { launchSingleTop = true }
                     }
 
                     // simpmusic://recognize — the Quick Settings tile (Android only): Search with the

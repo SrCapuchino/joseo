@@ -204,6 +204,10 @@ kotlin {
         commonTest.dependencies {
             implementation(libs.kotlin.test)
         }
+        // Added for Joseo: SalaLiveTest puts two rooms clients side by side.
+        jvmTest.dependencies {
+            implementation(projects.listenTogether)
+        }
         jvmMain.dependencies {
             implementation(libs.commons.io)
             // Was in commonMain; androidx ui-tooling-preview ships no iOS variant.

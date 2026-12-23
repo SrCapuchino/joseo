@@ -65,6 +65,11 @@ import org.koin.dsl.module
 import com.maxrave.simpmusic.viewModel.MediaQualityViewModel
 import com.maxrave.simpmusic.librarycopy.AppOpenTasks
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
+import com.maxrave.simpmusic.queue.SongMix
+import com.maxrave.simpmusic.queue.SongPreparer
+import com.maxrave.simpmusic.queue.SongSwipeActions
+import com.maxrave.simpmusic.sala.Sala
+import com.maxrave.simpmusic.sala.sayNews
 import com.maxrave.simpmusic.viewModel.JoseoSearchViewModel
 import com.maxrave.simpmusic.viewModel.MusiquitaHomeViewModel
 
@@ -116,6 +121,10 @@ val viewModelModule =
         viewModel { FindLyricsViewModel(get(), get()) }
         // Added for Musiquita.
         single { PlaylistImporter(get()) }
+        single { SongPreparer(get(), get(), get(), get()) }
+        single { SongMix(get(), get()) }
+        single { Sala(get(), get(), get(), get(), get(), get(), get(), get(), ::sayNews) }
+        single { SongSwipeActions(get(), get(), get()) }
         single { AppOpenTasks(get(), get()) }
         single { JoseoSearchViewModel(get(), get(), get(), get(), get(), get(), get()) }
         viewModel { MusiquitaHomeViewModel(get(), get(), get(), get(), get(), get()) }

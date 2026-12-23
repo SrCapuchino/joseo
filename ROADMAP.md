@@ -13,6 +13,8 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 - ✅ Cristal con borde de luz y reflejo en toda la interfaz.
 - Aurora animada (medir antes el rendimiento con el cristal) y nivel de animaciones.
 - ✅ Primera canción más rápida: el descifrado se prepara al abrir la app.
+- ✅ Carga más rápida: si una forma de pedir la canción falla o tarda, arranca otra a la vez, y se prepara la canción más probable de cada página.
+- ✅ Deslizar una canción: a la derecha suena después, a la izquierda me gusta.
 - Gota líquida en la barra inferior, estilos de barra de progreso y diseño Vinilo del reproductor.
 - Temas exportables con código `MSQ1.` o QR, y tema al azar.
 
@@ -26,9 +28,14 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 ## Copias
 - ✅ Automática en *Descargas/Joseo* y, sin la sesión, en la cuenta de Google. Falta incluir el historial, del que sale Inicio.
 
+## Salas
+- ✅ Escuchar a la vez con un código: cola entre todos, relleno con los gustos de cada uno, ambientes y estilos.
+- Votar canciones, y elegir qué aparatos suenan (el PC de altavoz y los móviles solo para pedir).
+- Servidor propio, si el de Metrolist falla o se queda corto.
+
 ## Modo DJ
 - Bloques de favoritas, descubrimientos y «hace tiempo que no la escuchas», sobre la radio y el crossfade que ya existen.
 - Locuciones entre bloques con la voz del sistema.
 
 ## Escritorio
-- La versión de Windows, macOS y Linux ya existe en el código y comparte interfaz. Falta adaptar la barra lateral, probar el reproductor y empaquetarla como Joseo.
+- Plan por fases en [docs/escritorio.md](docs/escritorio.md): que arranque, salas entre móvil y PC, interfaz de escritorio, e instalador con actualización.

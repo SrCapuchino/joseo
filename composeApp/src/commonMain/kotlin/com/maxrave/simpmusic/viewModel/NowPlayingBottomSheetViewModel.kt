@@ -267,12 +267,15 @@ class NowPlayingBottomSheetViewModel(
 
                 is NowPlayingBottomSheetUIEvent.PlayNext -> {
                     val songEntity = songRepository.getSongById(songUIState.videoId).singleOrNull() ?: return@launch
+                    // Added for Joseo: in a room it goes to everyone's queue.
+                    if (sala.active) return@launch sala.add(listOf(songEntity.toTrack()))
                     mediaPlayerHandler.playNext(songEntity.toTrack())
                     makeToast(getString(Res.string.play_next))
                 }
 
                 is NowPlayingBottomSheetUIEvent.AddToQueue -> {
                     val songEntity = songRepository.getSongById(songUIState.videoId).singleOrNull() ?: return@launch
+                    if (sala.active) return@launch sala.add(listOf(songEntity.toTrack()))
                     mediaPlayerHandler.loadMoreCatalog(arrayListOf(songEntity.toTrack()), isAddToQueue = true)
                     makeToast(getString(Res.string.added_to_queue))
                 }

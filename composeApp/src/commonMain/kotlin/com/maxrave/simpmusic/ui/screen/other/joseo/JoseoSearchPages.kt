@@ -71,6 +71,7 @@ import com.maxrave.domain.data.type.SearchResultType
 import com.maxrave.domain.utils.connectArtists
 import com.maxrave.domain.utils.toSongEntity
 import com.maxrave.domain.utils.toTrack
+import com.maxrave.simpmusic.queue.PrepareSong
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.ui.component.ArtistFullWidthItems
@@ -434,6 +435,7 @@ private fun BestResult(
     actions: SearchActions,
 ) {
     val song = (result as? SongsResult)?.toTrack()
+    PrepareSong(song?.videoId)
     Column(Modifier.padding(horizontal = SHELF_EDGE)) {
         Text(
             text = stringResource(Res.string.search_top),

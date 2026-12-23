@@ -15,6 +15,7 @@ A partir de ahí se actualiza sola: al abrirla mira si hay versión nueva, y bas
 - Inicio, Buscar, Biblioteca y reproductor propios, con cristal y fondo aurora.
 - Carátulas de disco en lugar de miniaturas de vídeo.
 - Importar playlists de Spotify, Deezer, Apple Music, CSV o texto.
+- Salas para escuchar a la vez con un código, con cola entre todos. Usan el servidor público de Metrolist.
 - Enviar playlists de un Joseo a otro con un archivo.
 - Me gusta, artistas seguidos y playlists no van a YouTube: se quedan en el móvil y en la copia de seguridad de Android, si la tienes activada.
 

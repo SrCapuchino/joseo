@@ -874,8 +874,8 @@
     <string name="lt_scan_qr">Escanear código QR</string>
     <string name="lt_scan_qr_image">Leer código QR de una imagen</string>
     <string name="lt_scan_hint">Apunta la cámara al código QR de la sala</string>
-    <string name="lt_scan_not_a_room">Ese código QR no es una sala de Listen Together</string>
-    <string name="lt_scan_unreadable">No se encontró ningún código QR de Listen Together en esa imagen</string>
+    <string name="lt_scan_not_a_room">Ese código QR no es de una sala</string>
+    <string name="lt_scan_unreadable">En esa imagen no hay ningún código QR de una sala</string>
     <string name="lt_scan_camera_needed">Joseo usa la cámara solo para escanear el código QR de la sala.</string>
     <string name="lt_scan_camera_blocked">El acceso a la cámara está desactivado para Joseo. Actívalo en Ajustes para escanear el código.</string>
     <string name="lt_already_in_room">Sal de esta sala antes de unirte a otra</string>

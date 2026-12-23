@@ -22,6 +22,7 @@ package com.maxrave.simpmusic.viewModel.base
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.maxrave.common.Config
+import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.streams.YouTubeWatchEndpoint
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
@@ -30,8 +31,10 @@ import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.repository.SongRepository
 import com.maxrave.domain.utils.Resource
 import com.maxrave.domain.utils.isRadioQueueId
+import com.maxrave.domain.utils.toTrack
 import com.maxrave.logger.LogLevel
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.sala.Sala
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -137,7 +140,11 @@ abstract class BaseViewModel :
     /**
      * Communicate with SimpleMediaServiceHandler to load media item
      */
+    // Added for Joseo: in a room a tapped song goes to everyone's queue instead of replacing it.
+    protected val sala: Sala by inject<Sala>()
+
     fun setQueueData(queueData: QueueData.Data) {
+        if (sala.active) return
         mediaPlayerHandler.reset()
         mediaPlayerHandler.setQueueData(queueData)
     }
@@ -147,6 +154,10 @@ abstract class BaseViewModel :
         type: String,
         index: Int? = null,
     ) {
+        if (sala.active && type != Config.RECOVER_TRACK_QUEUE) {
+            sala.add(listOfNotNull((anyTrack as? Track) ?: (anyTrack as? SongEntity)?.toTrack()))
+            return
+        }
         viewModelScope.launch {
             mediaPlayerHandler.loadMediaItem(
                 anyTrack = anyTrack,

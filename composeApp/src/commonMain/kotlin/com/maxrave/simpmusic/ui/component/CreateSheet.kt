@@ -72,10 +72,12 @@ import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.ui.icon.Add
 import com.maxrave.simpmusic.ui.icon.Download
+import com.maxrave.simpmusic.ui.icon.Groups
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.Sensors
 import com.maxrave.simpmusic.ui.icon.Settings
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.navigation.destination.home.ListenTogetherDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.RadioBuilderDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
@@ -97,6 +99,8 @@ import simpmusic.composeapp.generated.resources.local_playlist
 import simpmusic.composeapp.generated.resources.playlist_name
 import simpmusic.composeapp.generated.resources.playlist_name_cannot_be_empty
 import simpmusic.composeapp.generated.resources.radio
+import simpmusic.composeapp.generated.resources.room
+import simpmusic.composeapp.generated.resources.room_create_description
 import simpmusic.composeapp.generated.resources.settings
 
 /**
@@ -187,6 +191,10 @@ fun CreateActions(
                 showCreate = false
                 navController.navigate(RadioBuilderDestination)
             },
+            onRoom = {
+                showCreate = false
+                navController.navigate(ListenTogetherDestination) { launchSingleTop = true }
+            },
             // Modified for Musiquita: bringing playlists over from YouTube replaces Listen Together.
             onImport = {
                 showCreate = false
@@ -218,6 +226,7 @@ private fun CreateSheet(
     onDismiss: () -> Unit,
     onPlaylist: () -> Unit,
     onRadio: () -> Unit,
+    onRoom: () -> Unit,
     onImport: () -> Unit,
     onBringFromYouTube: (() -> Unit)?,
 ) {
@@ -251,6 +260,12 @@ private fun CreateSheet(
                     title = stringResource(Res.string.radio),
                     subtitle = stringResource(Res.string.create_radio_description),
                     onClick = onRadio,
+                )
+                CreateRow(
+                    icon = SimpIcons.Groups,
+                    title = stringResource(Res.string.room),
+                    subtitle = stringResource(Res.string.room_create_description),
+                    onClick = onRoom,
                 )
                 CreateRow(
                     icon = SimpIcons.Download,

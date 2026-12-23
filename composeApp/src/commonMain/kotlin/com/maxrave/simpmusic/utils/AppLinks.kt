@@ -43,8 +43,7 @@ fun isAppLinkAvailable(
 ): Boolean =
     when {
         appPath !in APP_LINK_PATHS -> false
-        // Modified for Musiquita: no Listen Together, no Wrapped.
-        appPath == LISTEN_TOGETHER_APP_PATH -> false
+        // Modified for Joseo: no Wrapped. A listen-together link opens our rooms.
         appPath == "analytics" || appPath == "taste" -> localTrackingOn
         appPath == "recognize" -> getPlatform() == Platform.Android || getPlatform() == Platform.iOS
         appPath == "library" && libraryTab == LibraryChipType.WRAPPED -> false

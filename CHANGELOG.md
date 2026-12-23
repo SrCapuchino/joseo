@@ -7,6 +7,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Salas** (+ → *Sala*): uno la abre, los demás entran con el código, un enlace o un QR, y suena lo mismo a la vez en todos los móviles. Cualquiera pone canciones desde cualquier pantalla, y se ve quién ha pedido cada una. Cuando nadie pide nada, se rellena con los gustos de todos, y se puede elegir ambiente (alegre, tranquilo…) y estilos (house, reguetón…). Usa el servidor público de Metrolist, por el que pasan el nombre de cada uno y las canciones de la sala, incluidas las que se mandan de los gustos.
+- **Deslizar una canción**: a la derecha suena después de la actual, a la izquierda me gusta. Se ve el color y el icono de lo que va a pasar, y el móvil vibra al llegar al punto.
+- Plan de la versión de PC, en `docs/escritorio.md`.
 - **Enviar una playlist a otro Joseo**: menú **⋮** de la playlist → *Enviar a otro Joseo*. Es un archivo `.joseo` que se manda por WhatsApp o por donde sea. Al abrirlo se ven las canciones y se guarda sin buscar nada, porque lleva las canciones exactas. Si ya la tenías, añade las que falten. No lleva nada de quien la envía.
 - **Copia en tu cuenta de Google**: playlists, me gusta, artistas seguidos y álbumes guardados, sin la sesión ni los ajustes. La sube Android con su copia de seguridad, y al instalar Joseo en otro móvil ofrece recuperarla. En *Ajustes → Respaldo* se ve cuándo se hizo y se puede hacer al momento.
 - **Se actualiza sola**: al abrirse mira si hay versión nueva en GitHub, la descarga con wifi y solo queda pulsar *Actualizar*. También en *Ajustes → Buscar actualizaciones*.
@@ -15,7 +18,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - Botón de reproducir en la barra superior de álbumes y playlists, a mano cuando la lista ya se ha desplazado.
 - **Volver a importar una playlist la completa**: añade al final las canciones que falten, sin repetir las que ya están ni crear otra lista.
 - **Importar playlists** de Spotify, Deezer y Apple Music con su enlace (+ → *Importar playlist*, o compartiéndola con Joseo desde la otra app), de un CSV de Exportify, TuneMyMusic o Soundiiz, o pegando una canción por línea. Dice qué canciones no ha encontrado. Busca unas 100 por minuto y espera si YouTube pide una pausa.
-- **Reproductor propio**, en una sola pantalla y sin deslizar hacia abajo. Al tocar la carátula o *Letras*, la carátula se encoge a la esquina y aparece la letra; con *Cola* pasa lo mismo. Los controles no se mueven, y *Mix* y la salida de audio quedan a un toque. Compartir la letra como foto, ajustarla y verla a pantalla completa están encima de la letra. Los demás estilos siguen en *Ajustes → Estilo de Sonando Ahora*.
+- **Reproductor propio**, en una sola pantalla y sin deslizar hacia abajo. Al tocar la carátula o *Letras*, la carátula se encoge a la esquina y aparece la letra; con *Cola* pasa lo mismo. Los controles no se mueven, y la salida de audio queda a un toque. Compartir la letra como foto, ajustarla y verla a pantalla completa están encima de la letra. Los demás estilos siguen en *Ajustes → Estilo de Sonando Ahora*.
 - **Inicio propio**, hecho con lo que escuchas en la app y no con lo que manda YouTube: accesos a favoritos, descargas y playlists, *Volver a escuchar*, tus más escuchadas, favoritos olvidados, novedades de los artistas que sigues, álbumes para ti, playlists y artistas.
 - *Personalizar Inicio*: elegir qué secciones se ven y en qué orden.
 - **Carátulas de disco** en lugar de las miniaturas de los vídeos, buscadas en Deezer por título y artista, y portadas de álbum más nítidas. Se quita en *Ajustes → Carátulas de disco*.
@@ -26,6 +29,8 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
+- **Las canciones que tardaban arrancan antes**: si la primera forma de pedir una canción falla o pasa de 2,5 segundos, empieza otra a la vez y gana la que llegue antes. Además se prepara la canción más probable de cada página: el mejor resultado de Buscar, o la primera de un álbum o playlist.
+- **El mix de la canción que suena está en la pestaña *Cola***. Deja sonando la canción y llena la cola con parecidas.
 - **La primera canción arranca antes**: el descifrado de YouTube se prepara al abrir la app, en segundo plano. No cambia cómo se reproducen las canciones.
 - La copia de seguridad automática en *Descargas/Joseo* viene activada, ya no necesita conexión, y Ajustes avisa de que lleva la sesión dentro.
 - **El cristal se nota**: borde de luz en todo el contorno y reflejo en barra, botones, filtros, hojas, tarjetas y reproductor. Se tiñe menos de negro, y el fondo aurora tiene más color, también detrás de la barra inferior.
@@ -40,6 +45,8 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - SimpMusic solo aparece en los créditos, como pide su licencia, y donde se nombra un servicio suyo.
 
 ### Corregido
+- El botón *Mix* del reproductor no hacía nada.
+- Escuchar juntos: los invitados nunca recibían la cola del anfitrión, y podían volver atrás en la canción cuando esta cambiaba.
 - Cargar una canción ya no puede estropear la petición de la siguiente mientras se prepara.
 - Si YouTube rechaza una canción pedida con la sesión, se vuelve a pedir como lo hace SimpMusic, sin ella.
 - Con la sesión de Google iniciada, las canciones se piden con esa sesión. SimpMusic las pide sin ella y YouTube puede rechazarlas por creer que eres un bot (sus avisos #2861 y #2946).

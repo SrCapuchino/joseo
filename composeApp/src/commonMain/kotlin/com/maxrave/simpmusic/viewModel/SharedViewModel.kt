@@ -1440,12 +1440,15 @@ class SharedViewModel(
         }
     }
 
+    /** Added for Joseo: a room's code, from its QR or link. */
+    fun inviteToRoom(code: String?) = sala.invite(code)
+
     fun loadSharedMediaItem(videoId: String) {
         viewModelScope.launch {
             val localSong = songRepository.getSongById(videoId).firstOrNull()
             if (localSong != null) {
                 val track = localSong.toTrack()
-                mediaPlayerHandler.setQueueData(
+                setQueueData(
                     QueueData.Data(
                         listTracks = arrayListOf(track),
                         firstPlayedTrack = track,
@@ -1461,7 +1464,7 @@ class SharedViewModel(
                     val track = response.data
                     when (response) {
                         is Resource.Success if (track != null) -> {
-                            mediaPlayerHandler.setQueueData(
+                            setQueueData(
                                 QueueData.Data(
                                     listTracks = arrayListOf(track),
                                     firstPlayedTrack = track,
@@ -1489,6 +1492,8 @@ class SharedViewModel(
         type: String,
         index: Int? = null,
     ) {
+        // Added for Joseo: see BaseViewModel.setQueueData.
+        if (sala.active && type != RECOVER_TRACK_QUEUE) return sala.add(listOf(track))
         viewModelScope.launch {
             mediaPlayerHandler.clearMediaItems()
             mediaPlayerHandler.onSongChosen(track.videoId)
@@ -1551,6 +1556,8 @@ class SharedViewModel(
 
     fun onUIEvent(uiEvent: UIEvent) =
         viewModelScope.launch {
+            // Added for Joseo.
+            if (sala.handles(uiEvent)) return@launch
             when (uiEvent) {
                 UIEvent.Backward -> {
                     mediaPlayerHandler.onPlayerEvent(
@@ -2447,6 +2454,8 @@ class SharedViewModel(
     }
 
     fun addListToQueue(listTrack: ArrayList<Track>) {
+        // Added for Joseo.
+        if (sala.active) return sala.add(listTrack)
         viewModelScope.launch {
             // A radio, a mix or an Endless queue has no end to append to, so a single song (the swipe
             // on a song row) goes right after the current one instead.

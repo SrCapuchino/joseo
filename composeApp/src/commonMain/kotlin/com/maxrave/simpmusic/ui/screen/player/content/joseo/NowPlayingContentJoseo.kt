@@ -55,6 +55,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.getPlatform
@@ -93,16 +95,17 @@ import com.maxrave.simpmusic.ui.screen.player.content.AppleMusicArtworkBackdrop
 import com.maxrave.simpmusic.ui.screen.player.content.applemusic.rememberAppleMusicTypography
 import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.typo
-import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetUIEvent
-import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetViewModel
+import com.maxrave.simpmusic.queue.SongMix
+import com.maxrave.simpmusic.sala.Sala
+import com.maxrave.simpmusic.sala.SalaPlayerQueue
+import com.maxrave.simpmusic.sala.SalaState
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.add_to_a_playlist
 import simpmusic.composeapp.generated.resources.lyrics
-import simpmusic.composeapp.generated.resources.mix
 import simpmusic.composeapp.generated.resources.more
 import simpmusic.composeapp.generated.resources.now_playing
 import simpmusic.composeapp.generated.resources.player_close
@@ -110,6 +113,9 @@ import simpmusic.composeapp.generated.resources.player_info
 import simpmusic.composeapp.generated.resources.player_lyrics_none
 import simpmusic.composeapp.generated.resources.player_lyrics_open
 import simpmusic.composeapp.generated.resources.player_lyrics_searching
+import simpmusic.composeapp.generated.resources.player_mix_failed
+import simpmusic.composeapp.generated.resources.player_mix_hint
+import simpmusic.composeapp.generated.resources.player_mix_ready
 import simpmusic.composeapp.generated.resources.player_mix_starting
 import simpmusic.composeapp.generated.resources.player_output
 import simpmusic.composeapp.generated.resources.player_playing_from
@@ -117,6 +123,7 @@ import simpmusic.composeapp.generated.resources.player_playing_mix
 import simpmusic.composeapp.generated.resources.player_show_cover
 import simpmusic.composeapp.generated.resources.queue
 import simpmusic.composeapp.generated.resources.radio
+import simpmusic.composeapp.generated.resources.start_radio
 
 /** What `now_playing_style` stores for this player, the one Joseo opens with. */
 const val NOW_PLAYING_STYLE_JOSEO = "JOSEO"
@@ -139,7 +146,10 @@ fun NowPlayingContentJoseo(
     actions: NowPlayingContentActions,
 ) {
     val sharedViewModel: SharedViewModel = koinInject()
-    val sheetViewModel: NowPlayingBottomSheetViewModel = koinViewModel()
+    val songMix: SongMix = koinInject()
+    val room by koinInject<Sala>().state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var mixing by remember { mutableStateOf(false) }
     var tab by rememberSaveable {
         // Someone who was reading lyrics finds them open again; a queue is only a visit.
         mutableStateOf(if (sharedViewModel.lastPlayerViewTab.value == JoseoPlayerTab.LYRICS.name) JoseoPlayerTab.LYRICS else JoseoPlayerTab.COVER)
@@ -152,15 +162,24 @@ fun NowPlayingContentJoseo(
     PlatformBackHandler(enabled = tab != JoseoPlayerTab.COVER) { tab = JoseoPlayerTab.COVER }
 
     val radio = stringResource(Res.string.radio)
-    val mixStarting = stringResource(Res.string.player_mix_starting)
+    val mixReady = stringResource(Res.string.player_mix_ready)
+    val mixFailed = stringResource(Res.string.player_mix_failed)
     val startMix = {
-        state.videoId?.let { id ->
-            sharedViewModel.makeToast(mixStarting)
-            sheetViewModel.onUIEvent(NowPlayingBottomSheetUIEvent.StartRadio(videoId = id, name = "\"${state.screenData.nowPlayingTitle}\" $radio"))
+        if (!mixing) {
+            mixing = true
+            scope.launch {
+                val done =
+                    try {
+                        songMix.fromPlaying { "\"$it\" $radio" }
+                    } finally {
+                        mixing = false
+                    }
+                sharedViewModel.makeToast(if (done) mixReady else mixFailed)
+            }
         }
         Unit
     }
-    JoseoPlayerPage(state = state, actions = actions, tab = tab, onSelectTab = { tab = it }, onStartMix = startMix)
+    JoseoPlayerPage(state = state, actions = actions, tab = tab, onSelectTab = { tab = it }, onStartMix = startMix, mixing = mixing, room = room)
 }
 
 /** The page itself, with no view model behind it. */
@@ -171,6 +190,8 @@ internal fun JoseoPlayerPage(
     tab: JoseoPlayerTab,
     onSelectTab: (JoseoPlayerTab) -> Unit,
     onStartMix: () -> Unit,
+    mixing: Boolean = false,
+    room: SalaState = SalaState(),
     // Desktop's player capsule carries the transport for every style.
     showTransport: Boolean = getPlatform() != Platform.Desktop,
 ) {
@@ -183,6 +204,7 @@ internal fun JoseoPlayerPage(
         }
     var showOutputs by rememberSaveable { mutableStateOf(false) }
 
+    val queueTop = @Composable { MixButton(mixing, onStartMix) }
     val toggleTab = { picked: JoseoPlayerTab -> onSelectTab(if (tab == picked) JoseoPlayerTab.COVER else picked) }
 
     val bottom = @Composable { modifier: Modifier ->
@@ -198,7 +220,6 @@ internal fun JoseoPlayerPage(
                 JoseoActionButton(SimpIcons.QueueMusic, stringResource(Res.string.queue), colors, tab == JoseoPlayerTab.QUEUE, isTab = true) {
                     toggleTab(JoseoPlayerTab.QUEUE)
                 }
-                JoseoActionButton(SimpIcons.Sensors, stringResource(Res.string.mix), colors, onClick = onStartMix)
                 JoseoActionButton(SimpIcons.Headphones, stringResource(Res.string.player_output), colors) { showOutputs = true }
             }
         }
@@ -210,7 +231,7 @@ internal fun JoseoPlayerPage(
             val wide = maxWidth > maxHeight && maxWidth >= 560.dp
             if (wide) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    JoseoStage(state, actions, typography, colors, tab, onSelectTab, showTitle = false, modifier = Modifier.weight(1f).fillMaxHeight())
+                    JoseoStage(state, actions, typography, colors, tab, onSelectTab, queueTop, room, showTitle = false, modifier = Modifier.weight(1f).fillMaxHeight())
                     Column(
                         modifier =
                             Modifier
@@ -227,7 +248,7 @@ internal fun JoseoPlayerPage(
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
                     JoseoTopBar(state, actions, Modifier.padding(horizontal = 8.dp))
-                    JoseoStage(state, actions, typography, colors, tab, onSelectTab, showTitle = true, modifier = Modifier.weight(1f).fillMaxWidth())
+                    JoseoStage(state, actions, typography, colors, tab, onSelectTab, queueTop, room, showTitle = true, modifier = Modifier.weight(1f).fillMaxWidth())
                     bottom(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 8.dp, bottom = 12.dp))
                 }
             }
@@ -300,6 +321,8 @@ private fun JoseoStage(
     colors: JoseoPlayerColors,
     tab: JoseoPlayerTab,
     onSelectTab: (JoseoPlayerTab) -> Unit,
+    queueTop: @Composable () -> Unit,
+    room: SalaState,
     showTitle: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -349,20 +372,27 @@ private fun JoseoStage(
                     JoseoLikeButton(state, actions)
                 }
                 Crossfade(targetState = panel, animationSpec = tween(200), label = "joseoPanel", modifier = Modifier.weight(1f).fillMaxWidth()) { shown ->
-                    if (shown == JoseoPlayerTab.QUEUE) {
-                        AppleMusicQueueView(
-                            state = state,
-                            actions = actions,
-                            typography = typography,
-                            viewState = AppleMusicView.QUEUE,
-                            onSelectView = {},
-                            activePillContainer = colors.accent,
-                            activePillContent = colors.onAccent,
-                            deviceVolumeController = null,
-                            outputName = null,
-                            onOpenOutput = {},
-                            embedded = true,
-                        )
+                    if (shown == JoseoPlayerTab.QUEUE && room.active) {
+                        SalaPlayerQueue(room)
+                    } else if (shown == JoseoPlayerTab.QUEUE) {
+                        Column(Modifier.fillMaxSize()) {
+                            queueTop()
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                AppleMusicQueueView(
+                                    state = state,
+                                    actions = actions,
+                                    typography = typography,
+                                    viewState = AppleMusicView.QUEUE,
+                                    onSelectView = {},
+                                    activePillContainer = colors.accent,
+                                    activePillContent = colors.onAccent,
+                                    deviceVolumeController = null,
+                                    outputName = null,
+                                    onOpenOutput = {},
+                                    embedded = true,
+                                )
+                            }
+                        }
                     } else {
                         JoseoLyricsPanel(state, actions)
                     }
@@ -403,6 +433,41 @@ private fun JoseoStage(
                     .height(coverSize)
                     .shrinkToCorner(shrink, smallScale, stageWidth.value, coverTop.value + coverSize.value / 2f),
         )
+    }
+}
+
+/** On top of the queue, since the queue is what it changes. */
+@Composable
+private fun MixButton(
+    mixing: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .padding(horizontal = PANEL_GUTTER, vertical = 6.dp)
+                .fillMaxWidth()
+                .playerGlass(RoundedCornerShape(18.dp))
+                .clickable(enabled = !mixing, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(SimpIcons.Sensors, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = stringResource(if (mixing) Res.string.player_mix_starting else Res.string.start_radio),
+                style = typo().labelMedium.copy(color = Color.White),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(Res.string.player_mix_hint),
+                style = typo().bodySmall.copy(color = JoseoSecondaryText),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
