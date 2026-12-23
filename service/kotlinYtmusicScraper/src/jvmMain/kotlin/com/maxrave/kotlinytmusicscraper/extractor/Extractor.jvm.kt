@@ -34,6 +34,10 @@ private const val TAG = "Extractor"
 private const val LOCAL_TIER = "local"
 private const val REMOTE_TIER = "pipepipe.dev"
 
+// Modified for Joseo: PipePipe's clients. The first is the one SimpMusic always uses; see logIn.
+private const val STOCK_CLIENT = "visionos"
+private const val SIGNED_IN_CLIENT = "tv_samsung"
+
 actual class Extractor {
     private var newPipeDownloader = NewPipeDownloaderImpl(proxy = null)
     private var braveNewPipeDownloader = BraveNewPipeDownloaderImpl(proxy = null)
@@ -50,7 +54,7 @@ actual class Extractor {
         // Modified for Joseo: signed in, ask for songs with the login. The default client (visionos) sends
         // none, so YouTube answers "sign in to confirm you're not a bot" to a user who already has
         // (SimpMusic #2861, #2946). Drop this once upstream sends the login itself.
-        NewPipe.setYoutubePlayerClient(if (cookie.isNullOrEmpty()) "visionos" else "tv_samsung")
+        NewPipe.setYoutubePlayerClient(if (cookie.isNullOrEmpty()) STOCK_CLIENT else SIGNED_IN_CLIENT)
     }
 
     actual fun newPipePlayer(videoId: String): List<Pair<Int, String>> {
@@ -79,8 +83,24 @@ actual class Extractor {
         YoutubeApiDecoder.setLocalDecoder(null)
         pipePipeStreams(videoId, REMOTE_TIER)?.let { return it }
 
+        // Modified for Joseo: a song refused with the login is asked for once more the way SimpMusic
+        // asks for all of them, so signing in never leaves a song with fewer chances than before.
+        stockClientStreams(videoId)?.let { return it }
+
         // Tier 3 — a different extractor entirely.
         return braveStreams(videoId)
+    }
+
+    private fun stockClientStreams(videoId: String): List<Pair<Int, String>>? {
+        if (NewPipe.getYoutubePlayerClient() != SIGNED_IN_CLIENT) return null
+        NewPipe.setYoutubePlayerClient(STOCK_CLIENT)
+        YoutubeApiDecoder.setLocalDecoder(faradayDecoder)
+        return try {
+            pipePipeStreams(videoId, LOCAL_TIER)?.also { ExtractSource.record(videoId, "PipePipe · $LOCAL_TIER · no login") }
+        } finally {
+            // Signing out meanwhile leaves no login, and then the stock client is the right one to keep.
+            if (ServiceList.YouTube.tokens.isNotEmpty()) NewPipe.setYoutubePlayerClient(SIGNED_IN_CLIENT)
+        }
     }
 
     actual fun liveHlsUrl(videoId: String): String? {
