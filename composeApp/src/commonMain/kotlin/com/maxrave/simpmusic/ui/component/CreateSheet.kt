@@ -69,6 +69,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.maxrave.common.LibraryChipType
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.ui.icon.Add
 import com.maxrave.simpmusic.ui.icon.Download
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
@@ -90,6 +91,8 @@ import simpmusic.composeapp.generated.resources.create_playlist_description
 import simpmusic.composeapp.generated.resources.create_radio_description
 import simpmusic.composeapp.generated.resources.bring_from_youtube
 import simpmusic.composeapp.generated.resources.bring_from_youtube_description
+import simpmusic.composeapp.generated.resources.import_playlist
+import simpmusic.composeapp.generated.resources.import_playlist_description
 import simpmusic.composeapp.generated.resources.local_playlist
 import simpmusic.composeapp.generated.resources.playlist_name
 import simpmusic.composeapp.generated.resources.playlist_name_cannot_be_empty
@@ -111,6 +114,7 @@ fun CreateActions(
     navController: NavController,
     onSettings: (() -> Unit)? = null,
     sharedViewModel: SharedViewModel = koinInject(),
+    playlistImporter: PlaylistImporter = koinInject(),
 ) {
     val youTubeLoggedIn by sharedViewModel.getYouTubeLoggedIn().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     var showCreate by remember { mutableStateOf(false) }
@@ -184,6 +188,10 @@ fun CreateActions(
                 navController.navigate(RadioBuilderDestination)
             },
             // Modified for Musiquita: bringing playlists over from YouTube replaces Listen Together.
+            onImport = {
+                showCreate = false
+                playlistImporter.open()
+            },
             onBringFromYouTube =
                 if (youTubeLoggedIn == DataStoreManager.TRUE) {
                     {
@@ -210,6 +218,7 @@ private fun CreateSheet(
     onDismiss: () -> Unit,
     onPlaylist: () -> Unit,
     onRadio: () -> Unit,
+    onImport: () -> Unit,
     onBringFromYouTube: (() -> Unit)?,
 ) {
     ModalBottomSheet(
@@ -242,6 +251,12 @@ private fun CreateSheet(
                     title = stringResource(Res.string.radio),
                     subtitle = stringResource(Res.string.create_radio_description),
                     onClick = onRadio,
+                )
+                CreateRow(
+                    icon = SimpIcons.Download,
+                    title = stringResource(Res.string.import_playlist),
+                    subtitle = stringResource(Res.string.import_playlist_description),
+                    onClick = onImport,
                 )
                 if (onBringFromYouTube != null) {
                     CreateRow(

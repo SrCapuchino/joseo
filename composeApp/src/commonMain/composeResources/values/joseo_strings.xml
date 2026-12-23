@@ -51,4 +51,27 @@
     <string name="player_lyrics_vote">Rate these lyrics</string>
     <string name="player_subtitles">Lyrics over the video</string>
     <string name="player_video_fullscreen">Full-screen video</string>
+    <string name="import_playlist">Import a playlist</string>
+    <string name="import_playlist_description">From Spotify, Deezer, Apple Music or a file</string>
+    <string name="import_field">Paste the playlist link</string>
+    <string name="import_help">The playlist has to be public. For your Liked Songs, or Spotify playlists of more than 100 songs, export them to CSV at exportify.net and choose the file here. You can also paste one song per line: Artist - Title.</string>
+    <string name="import_file">Choose a file</string>
+    <string name="import_next">Next</string>
+    <string name="import_go">Import</string>
+    <string name="import_reading">Reading the playlist…</string>
+    <string name="import_unnamed">Imported playlist</string>
+    <string name="import_songs">%1$d songs</string>
+    <string name="import_partial">Only the first %1$d songs can be read from the link. To bring them all, export the playlist to CSV and choose the file.</string>
+    <string name="import_searching">Finding songs: %1$d of %2$d</string>
+    <string name="import_background">You can close this and keep using the app: it goes on by itself.</string>
+    <string name="import_done">%1$d of %2$d songs imported</string>
+    <string name="import_done_named">%1$s: %2$d of %3$d songs imported</string>
+    <string name="import_missing">Not found</string>
+    <string name="import_see_playlists">See my playlists</string>
+    <string name="import_again">Import another</string>
+    <string name="import_not_a_list">There is no playlist in there. Paste a link to a Spotify, Deezer or Apple Music playlist or album, or one song per line.</string>
+    <string name="import_not_public">That playlist cannot be seen from outside. Make it public in its app and try again.</string>
+    <string name="import_no_connection">Could not connect. Check your connection and try again.</string>
+    <string name="import_waiting">YouTube asked for a pause between searches. It goes on by itself in a few minutes; leave the app open.</string>
+    <string name="import_unsearched">%1$d songs were not searched: YouTube would not take more searches for now. Import the playlist again later to bring them.</string>
 </resources>

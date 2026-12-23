@@ -63,6 +63,7 @@ import com.maxrave.simpmusic.viewModel.WrappedViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 import com.maxrave.simpmusic.viewModel.MediaQualityViewModel
+import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.viewModel.MusiquitaHomeViewModel
 
 val viewModelModule =
@@ -112,6 +113,7 @@ val viewModelModule =
         viewModel { RecognitionHistoryViewModel(get()) }
         viewModel { FindLyricsViewModel(get(), get()) }
         // Added for Musiquita.
+        single { PlaylistImporter(get()) }
         viewModel { MusiquitaHomeViewModel(get(), get(), get(), get(), get(), get()) }
         viewModel { SoundCloudPlayerViewModel(get()) }
         viewModel {

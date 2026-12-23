@@ -19,6 +19,8 @@
 
 package com.maxrave.simpmusic
 
+import com.maxrave.simpmusic.playlistimport.PlaylistImporter
+import com.maxrave.simpmusic.playlistimport.PlaylistImportHost
 import com.maxrave.simpmusic.ui.tips.TipLayer
 import com.maxrave.simpmusic.ui.tips.FeatureTipCoordinator
 import androidx.compose.animation.AnimatedVisibility
@@ -293,6 +295,7 @@ fun App(
     val hazeState =
         rememberHazeState()
 
+    val playlistImporter: PlaylistImporter = koinInject()
     LaunchedEffect(intent) {
         val intent = intent ?: return@LaunchedEffect
         val data = intent.data
@@ -303,7 +306,10 @@ fun App(
             // set its graph, and navigating then throws. Wait here, before any setIntent(null):
             // clearing the intent changes this effect's key and would cancel the wait.
             navController.currentBackStackEntryFlow.first()
-            if (data.scheme == "simpmusic" && data.host == "notification") {
+            // Modified for Joseo: a playlist shared from Spotify, Deezer or Apple Music opens the importer.
+            if (playlistImporter.openShared(data.toString())) {
+                viewModel.setIntent(null)
+            } else if (data.scheme == "simpmusic" && data.host == "notification") {
                 viewModel.setIntent(null)
                 navController.navigate(
                     NotificationDestination,
@@ -991,6 +997,11 @@ fun App(
                     }
                 }
 
+                // Added for Joseo
+                PlaylistImportHost(playlistImporter, onSeePlaylists = {
+                    viewModel.requestLibraryTab(LibraryChipType.LOCAL_PLAYLIST)
+                    navController.navigate(LibraryDestination) { launchSingleTop = true }
+                })
                 if (showYouTubeSessionExpiredDialog) {
                     AlertDialog(
                         onDismissRequest = viewModel::dismissYouTubeSessionExpired,

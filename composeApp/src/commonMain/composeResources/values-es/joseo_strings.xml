@@ -51,4 +51,27 @@
     <string name="player_lyrics_vote">Valorar esta letra</string>
     <string name="player_subtitles">Letra sobre el vídeo</string>
     <string name="player_video_fullscreen">Vídeo a pantalla completa</string>
+    <string name="import_playlist">Importar playlist</string>
+    <string name="import_playlist_description">De Spotify, Deezer, Apple Music o un archivo</string>
+    <string name="import_field">Pega el enlace de la playlist</string>
+    <string name="import_help">La playlist tiene que ser pública. Para tus me gusta, o playlists de Spotify de más de 100 canciones, expórtalas a CSV en exportify.net y elige aquí el archivo. También puedes pegar una canción por línea: Artista - Título.</string>
+    <string name="import_file">Elegir archivo</string>
+    <string name="import_next">Seguir</string>
+    <string name="import_go">Importar</string>
+    <string name="import_reading">Leyendo la playlist…</string>
+    <string name="import_unnamed">Playlist importada</string>
+    <string name="import_songs">%1$d canciones</string>
+    <string name="import_partial">Con el enlace solo se pueden leer las primeras %1$d canciones. Para traerlas todas, exporta la playlist a CSV y elige el archivo.</string>
+    <string name="import_searching">Buscando canciones: %1$d de %2$d</string>
+    <string name="import_background">Puedes cerrar esto y seguir usando la app: continúa solo.</string>
+    <string name="import_done">%1$d de %2$d canciones importadas</string>
+    <string name="import_done_named">%1$s: %2$d de %3$d canciones importadas</string>
+    <string name="import_missing">No encontradas</string>
+    <string name="import_see_playlists">Ver mis playlists</string>
+    <string name="import_again">Importar otra</string>
+    <string name="import_not_a_list">Ahí no hay ninguna playlist. Pega el enlace de una playlist o un álbum de Spotify, Deezer o Apple Music, o una canción por línea.</string>
+    <string name="import_not_public">Esa playlist no se puede ver desde fuera. Hazla pública en su app y prueba otra vez.</string>
+    <string name="import_no_connection">No se ha podido conectar. Comprueba tu conexión y prueba otra vez.</string>
+    <string name="import_waiting">YouTube ha pedido una pausa entre búsquedas. Sigue solo en unos minutos; deja la app abierta.</string>
+    <string name="import_unsearched">Quedan %1$d canciones sin buscar: YouTube no acepta más búsquedas por ahora. Vuelve a importar la playlist más tarde para traerlas.</string>
 </resources>
