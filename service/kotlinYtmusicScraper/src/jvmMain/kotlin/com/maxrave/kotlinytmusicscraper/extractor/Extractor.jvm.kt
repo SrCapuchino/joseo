@@ -29,6 +29,9 @@ import dev.maxrave.pipepipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.NewPipe as BraveNewPipe
 import org.schabi.newpipe.extractor.ServiceList as BraveServiceList
 import org.schabi.newpipe.extractor.stream.StreamInfo as BraveStreamInfo
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 
 private const val TAG = "Extractor"
 private const val LOCAL_TIER = "local"
@@ -70,7 +73,7 @@ actual class Extractor {
         // throws, and the getter is package-private so its state cannot be read from here. Setting
         // it again turns "disabled forever" into "skipped for one track".
         YoutubeApiDecoder.setLocalDecoder(faradayDecoder)
-        pipePipeStreams(videoId, LOCAL_TIER)?.let { return it }
+        clientLock.read { pipePipeStreams(videoId, LOCAL_TIER) }?.let { return it }
 
         // Tier 2 — same extractor with no local decoder at all, so every challenge is solved at
         // api.pipepipe.dev. This is the tier a 403 from tier 1 must reach.
@@ -81,15 +84,20 @@ actual class Extractor {
         // PipePipe's own `disableLocalDecoder` does exactly this but is private, which is why it
         // cannot simply be called from here.
         YoutubeApiDecoder.setLocalDecoder(null)
-        pipePipeStreams(videoId, REMOTE_TIER)?.let { return it }
+        clientLock.read { pipePipeStreams(videoId, REMOTE_TIER) }?.let { return it }
 
         // Modified for Joseo: a song refused with the login is asked for once more the way SimpMusic
         // asks for all of them, so signing in never leaves a song with fewer chances than before.
-        stockClientStreams(videoId)?.let { return it }
+        clientLock.write { stockClientStreams(videoId) }?.let { return it }
 
         // Tier 3 — a different extractor entirely.
         return braveStreams(videoId)
     }
+
+    // Added for Joseo: the client is one setting for the whole library, and the next song is prepared
+    // while this one loads. Switching it for the second try waits for the requests under way and holds
+    // back new ones, or the other song would be asked for without the login and refused.
+    private val clientLock = ReentrantReadWriteLock()
 
     private fun stockClientStreams(videoId: String): List<Pair<Int, String>>? {
         if (NewPipe.getYoutubePlayerClient() != SIGNED_IN_CLIENT) return null
