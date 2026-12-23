@@ -87,6 +87,7 @@ import com.maxrave.domain.repository.SongRepository
 import com.maxrave.domain.utils.connectArtists
 import com.maxrave.domain.utils.isLive
 import com.maxrave.domain.utils.toListName
+import com.maxrave.simpmusic.escritorio.onRightClick
 import com.maxrave.simpmusic.extension.titleMarquee
 import com.maxrave.simpmusic.queue.SongSwipeBackground
 import com.maxrave.simpmusic.queue.rememberSongSwipe
@@ -179,7 +180,8 @@ fun SongFullWidthItems(
                             } else {
                                 null
                             },
-                    ).animateContentSize(),
+                    ).onRightClick(onMoreClickListener?.let { { it(itemVideoId) } })
+                    .animateContentSize(),
         ) {
             Row(
                 Modifier

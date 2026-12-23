@@ -823,50 +823,12 @@ class LocalPlaylistViewModel(
                 getTracksPagingState(uiState.value.id, ev.filterState)
             }
 
+            // Modified for Joseo: the queue takes the whole playlist, not only the pages scrolled through.
             is LocalPlaylistUIEvent.ItemClick -> {
-                val loadedList = lazyTrackPagingItems.value?.itemSnapshotList?.toList() ?: return
-                val clickedSong = loadedList.find { it?.first?.videoId == ev.videoId }?.first ?: return
-
-                setQueueData(
-                    QueueData.Data(
-                        listTracks = loadedList.mapNotNull { it?.first }.toArrayListTrack(),
-                        firstPlayedTrack = clickedSong.toTrack(),
-                        playlistId = LOCAL_PLAYLIST_ID + uiState.value.id,
-                        playlistName = "${
-                            getString(
-                                Res.string.playlist,
-                            )
-                        } \"${uiState.value.title}\"",
-                        playlistType = PlaylistType.LOCAL_PLAYLIST,
-                        continuation =
-                            if (offset.value > 0) {
-                                when (uiState.value.filterState) {
-                                    FilterState.OlderFirst -> {
-                                        ASC + converter.dateToTimestamp(loadedList.lastOrNull()?.second?.inPlaylist)
-                                    }
-
-                                    FilterState.NewerFirst -> {
-                                        DESC + converter.dateToTimestamp(loadedList.lastOrNull()?.second?.inPlaylist)
-                                    }
-
-                                    FilterState.CustomOrder -> {
-                                        CUSTOM_ORDER + offset.value.toString()
-                                    }
-
-                                    FilterState.Title -> {
-                                        TITLE + offset.value.toString()
-                                    }
-                                }
-                            } else {
-                                null
-                            },
-                    ),
-                )
-                loadMediaItem(
-                    clickedSong,
-                    Config.PLAYLIST_CLICK,
-                    loadedList.map { it?.first }.indexOf(clickedSong),
-                )
+                val row = lazyTrackPagingItems.value?.itemSnapshotList?.indexOfFirst { it?.first?.videoId == ev.videoId } ?: return
+                playWhole { songs ->
+                    if (songs.getOrNull(row)?.videoId == ev.videoId) row else songs.indexOfFirst { it.videoId == ev.videoId }
+                }
             }
 
             is LocalPlaylistUIEvent.SuggestionsItemClick -> {
@@ -896,59 +858,7 @@ class LocalPlaylistViewModel(
                 )
             }
 
-            is LocalPlaylistUIEvent.PlayClick -> {
-                val loadedList =
-                    lazyTrackPagingItems.value?.itemSnapshotList?.toList() ?: run {
-                        makeToast(getString(Res.string.playlist_is_empty))
-                        return
-                    }
-
-                val firstPlayTrack = loadedList.firstOrNull()?.first?.toTrack()
-                setQueueData(
-                    QueueData.Data(
-                        listTracks = loadedList.mapNotNull { it?.first }.toArrayListTrack(),
-                        firstPlayedTrack = firstPlayTrack,
-                        playlistId = LOCAL_PLAYLIST_ID + uiState.value.id,
-                        playlistName = "${
-                            getString(
-                                Res.string.playlist,
-                            )
-                        } \"${uiState.value.title}\"",
-                        playlistType = PlaylistType.LOCAL_PLAYLIST,
-                        continuation =
-                            if (offset.value > 0) {
-                                if (offset.value > 0) {
-                                    when (uiState.value.filterState) {
-                                        FilterState.OlderFirst -> {
-                                            ASC + converter.dateToTimestamp(loadedList.lastOrNull()?.second?.inPlaylist)
-                                        }
-
-                                        FilterState.NewerFirst -> {
-                                            DESC + converter.dateToTimestamp(loadedList.lastOrNull()?.second?.inPlaylist)
-                                        }
-
-                                        FilterState.CustomOrder -> {
-                                            CUSTOM_ORDER + offset.value.toString()
-                                        }
-
-                                        FilterState.Title -> {
-                                            TITLE + offset.value.toString()
-                                        }
-                                    }
-                                } else {
-                                    null
-                                }
-                            } else {
-                                null
-                            },
-                    ),
-                )
-                loadMediaItem(
-                    firstPlayTrack,
-                    Config.PLAYLIST_CLICK,
-                    0,
-                )
-            }
+            is LocalPlaylistUIEvent.PlayClick -> playWhole { 0 }
 
             is LocalPlaylistUIEvent.ShuffleClick -> {
                 viewModelScope.launch {
@@ -979,6 +889,31 @@ class LocalPlaylistViewModel(
                     shufflePlaylist(first.id)
                 }
             }
+        }
+    }
+
+    /** Plays the playlist in the order on screen, from the song at the index [start] picks. */
+    private fun playWhole(start: (List<SongEntity>) -> Int) {
+        val playlist = uiState.value
+        viewModelScope.launch {
+            val songs = localPlaylistRepository.getFullPlaylistTracks(playlist.id, playlist.filterState)
+            if (songs.isEmpty()) {
+                makeToast(getString(Res.string.playlist_is_empty))
+                return@launch
+            }
+            val index = start(songs)
+            val first = songs.getOrNull(index)?.toTrack() ?: return@launch
+            setQueueData(
+                QueueData.Data(
+                    listTracks = songs.toArrayListTrack(),
+                    firstPlayedTrack = first,
+                    playlistId = LOCAL_PLAYLIST_ID + playlist.id,
+                    playlistName = "${getString(Res.string.playlist)} \"${playlist.title}\"",
+                    playlistType = PlaylistType.LOCAL_PLAYLIST,
+                    continuation = null,
+                ),
+            )
+            loadMediaItem(first, Config.PLAYLIST_CLICK, index)
         }
     }
 

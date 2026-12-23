@@ -7,6 +7,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Joseo para Windows**, primera versión. Lateral con *Sala* y *Mi móvil*, salas a dos columnas, clic derecho para el menú de una canción, espacio para pausar, Ctrl+flechas para cambiar de canción y Ctrl+F para buscar. Se instala sin permisos de administrador, abre los archivos `.joseo` con doble clic y se actualiza sola, como en el móvil.
+- **Móvil y PC con la misma biblioteca**: en el PC, *Mi móvil* enseña un código; en el móvil, *Ajustes → Sincronización de biblioteca* lo escanea. Pasan me gusta, artistas, álbumes, playlists e historial por la red de casa, al abrir Joseo y cada 15 minutos. Las descargas no pasan.
 - **Traer los me gusta de YouTube Music** (+ → *Importar música*): con la sesión iniciada, pasan directos a favoritos, sin crear una playlist y en el mismo orden. Se puede repetir cuando se quiera: añade los que falten y no quita ninguno.
 - **Salas** (+ → *Sala*): uno la abre, los demás entran con el código, un enlace o un QR, y suena lo mismo a la vez en todos los móviles. Cualquiera pone canciones desde cualquier pantalla, y se ve quién ha pedido cada una. Cuando nadie pide nada, se rellena con los gustos de todos, y se puede elegir ambiente (alegre, tranquilo…) y estilos (house, reguetón…). Usa el servidor público de Metrolist, por el que pasan el nombre de cada uno y las canciones de la sala, incluidas las que se mandan de los gustos.
 - **Deslizar una canción**: a la derecha suena después de la actual, a la izquierda me gusta. Se ve el color y el icono de lo que va a pasar, y el móvil vibra al llegar al punto.
@@ -45,6 +47,10 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - SimpMusic solo aparece en los créditos, como pide su licencia, y donde se nombra un servicio suyo.
 
 ### Corregido
+- **Las playlists importadas de más de 50 canciones solo enseñaban las 50 primeras.** Estaban todas guardadas: se arregla solo al abrir la playlist, sin volver a importarla.
+- Reproducir una playlist larga ponía en cola solo las canciones que se habían cargado en pantalla. Ahora la pone entera.
+- *Buscar* podía abrirse ya desplazado hasta el final.
+- 87 textos de SimpMusic que salían en inglés, ahora en español.
 - Se deshace el cambio de carga de la versión del 23/12 a las 13:18 (pedir la canción de varias formas a la vez y prepararla antes de tocarla): dejó canciones sin sonar.
 - El botón *Mix* del reproductor no hacía nada.
 - Escuchar juntos: los invitados nunca recibían la cola del anfitrión, y podían volver atrás en la canción cuando esta cambiaba.

@@ -92,6 +92,8 @@ import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.ui.component.CreateActions
 import com.maxrave.simpmusic.ui.component.EndOfModalBottomSheet
+import com.maxrave.simpmusic.escritorio.DesktopWelcome
+import com.maxrave.simpmusic.escritorio.onRightClick
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.SheetHandle
@@ -232,6 +234,7 @@ fun MusiquitaHomeScreen(
             contentPadding = PaddingValues(top = with(LocalDensity.current) { headerHeight.toDp() } + 8.dp),
         ) {
             item(key = "room") { SalaBanner(navController) }
+            item(key = "desktop") { DesktopWelcome(navController) }
             if (state.loaded && state.isEmpty) {
                 item(key = "empty") { EmptyHome(onSearch = { navController.navigate(SearchDestination) }) }
             } else if (state.loaded) {
@@ -519,7 +522,7 @@ private fun RankedShelf(
                             .combinedClickable(
                                 onClick = { onPlay(songs, index, title) },
                                 onLongClick = { onMenu(song) },
-                            ),
+                            ).onRightClick { onMenu(song) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(

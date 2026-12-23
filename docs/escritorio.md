@@ -1,6 +1,10 @@
 # Ruta de la versión de PC
 
-Estado a 2026-12-23. Nada de esto está hecho todavía: es el plan, sacado de leer el código. Hasta la fase 0 no se ha abierto Joseo en un PC.
+Estado a 2026-12-23. **Hecho:** identidad y carpeta de datos propias (`.joseo`), lateral con Sala y Mi móvil, sala a dos columnas, clic derecho y teclado, instalador `.msi` por usuario con su actualizador, doble clic en `.joseo` y publicación junto al APK (`scripts/build-pc.sh`).
+
+**Comprobado:** la app entera dibujada sin ventana, con su base de datos real, y pruebas automáticas del teclado, los archivos y el script de actualización. **Sin comprobar:** el instalador en un PC, que suene con sesión, la sincronización con un móvil, una sala entre móvil y PC, y el consumo con el cristal.
+
+Lo que sigue es el plan original.
 
 ## De qué se parte
 

@@ -50,6 +50,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -171,6 +173,7 @@ internal fun SearchStart(
     top: Dp,
     actions: SearchActions,
 ) {
+    StayOnTop(listState, state.history, state.artists, genres)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val columns = ((minOf(maxWidth, 1100.dp) - SHELF_EDGE * 2 + 12.dp) / (160.dp + 12.dp)).toInt().coerceIn(2, 4)
         LazyColumn(
@@ -277,6 +280,7 @@ internal fun SearchSuggestions(
     top: Dp,
     actions: SearchActions,
 ) {
+    StayOnTop(listState, state.fromLibrary, state.suggestedQueries)
     // What the library already found is not repeated below.
     val own = state.fromLibrary.map { it.id }.toSet()
     val suggested = state.suggestedItems.distinctBy(::resultId).filter { resultId(it) !in own }
@@ -706,5 +710,21 @@ private fun SearchResultType.open(actions: SearchActions) {
         is AlbumsResult -> actions.onAlbum(browseId)
         is ArtistsResult -> actions.onArtist(browseId)
         is PlaylistsResult -> if (resultType == "Podcast") actions.onPodcast(browseId) else actions.onPlaylist(browseId)
+    }
+}
+
+/**
+ * A list keeps in place the first row it shows, so what arrives late above that row would stay out of
+ * sight: the page opened on its end. While nobody has scrolled, it stays on its first row.
+ */
+@Composable
+private fun StayOnTop(
+    listState: LazyListState,
+    vararg content: Any?,
+) {
+    remember(*content) {
+        Snapshot.withoutReadObservation {
+            if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) listState.requestScrollToItem(0)
+        }
     }
 }

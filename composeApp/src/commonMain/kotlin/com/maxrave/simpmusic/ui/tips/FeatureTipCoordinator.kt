@@ -20,6 +20,7 @@
 package com.maxrave.simpmusic.ui.tips
 
 import com.maxrave.domain.manager.DataStoreManager
+import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.utils.compareVersions
 import kotlinx.coroutines.CoroutineScope
@@ -86,7 +87,9 @@ class FeatureTipCoordinator(
 
     init {
         scope.launch {
-            enabled = dataStoreManager.getString(FeatureTipKeys.ENABLED).first() != DataStoreManager.FALSE
+            // Modified for Joseo: off on a computer until asked for, they cover the page one after another.
+            val stored = dataStoreManager.getString(FeatureTipKeys.ENABLED).first()
+            enabled = if (getPlatform() == Platform.Desktop) stored == DataStoreManager.TRUE else stored != DataStoreManager.FALSE
             _tipsEnabled.value = enabled
             // Written by SharedViewModel before anything else reads the app version.
             baseline = dataStoreManager.getString(FeatureTipKeys.BASELINE).filterNotNull().first()

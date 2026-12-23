@@ -68,6 +68,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -99,7 +100,9 @@ import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.kyant.backdrop.highlight.Highlight
 import com.maxrave.domain.data.model.library.LibraryCollectionPreview
+import com.maxrave.simpmusic.escritorio.Teclado
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
+import com.maxrave.simpmusic.expect.ui.LibrarySyncDialog
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
@@ -108,13 +111,16 @@ import com.maxrave.simpmusic.extension.barBlurStyle
 import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.ui.icon.Close
 import com.maxrave.simpmusic.ui.icon.FormatListBulleted
+import com.maxrave.simpmusic.ui.icon.Groups
 import com.maxrave.simpmusic.ui.icon.LeftPanelClose
 import com.maxrave.simpmusic.ui.icon.LeftPanelOpen
 import com.maxrave.simpmusic.ui.icon.LibraryMusic
 import com.maxrave.simpmusic.ui.icon.PushPin
 import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.icon.Smartphone
 import com.maxrave.simpmusic.ui.icon.TrendingUp
+import com.maxrave.simpmusic.ui.navigation.destination.home.ListenTogetherDestination
 import com.maxrave.simpmusic.ui.icon.VolumeUp
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDynamicPlaylistDestination
 import com.maxrave.simpmusic.ui.screen.home.chipStripEdgeFades
@@ -148,11 +154,13 @@ import simpmusic.composeapp.generated.resources.expand_your_library
 import simpmusic.composeapp.generated.resources.favorite
 import simpmusic.composeapp.generated.resources.liked_songs_count
 import simpmusic.composeapp.generated.resources.most_played
+import simpmusic.composeapp.generated.resources.pc_phone
 import simpmusic.composeapp.generated.resources.playlist
 import simpmusic.composeapp.generated.resources.playlists
 import simpmusic.composeapp.generated.resources.podcast
 import simpmusic.composeapp.generated.resources.podcasts
 import simpmusic.composeapp.generated.resources.recents
+import simpmusic.composeapp.generated.resources.room
 import simpmusic.composeapp.generated.resources.search_in_your_library
 import simpmusic.composeapp.generated.resources.your_library
 import kotlin.reflect.KClass
@@ -186,6 +194,9 @@ fun DesktopSidebar(
             BottomNavScreen.Search,
         )
     var selectedIndex by rememberSaveable { mutableIntStateOf(BottomNavScreen.Home.ordinal) }
+    val inRoom = currentBackStackEntry?.destination?.hasRoute(ListenTogetherDestination::class) == true
+    var showPhone by remember { mutableStateOf(false) }
+    if (showPhone) LibrarySyncDialog(onDismiss = { showPhone = false })
     // A tab can disappear under the user (tracking turned off, YouTube session ended); fall back to
     // Home so nothing is left highlighted.
     LaunchedEffect(showAnalyticsTab, showMixForYouTab) {
@@ -218,6 +229,9 @@ fun DesktopSidebar(
     // the user moves between screens, which is where a like, follow or new playlist happens.
     LaunchedEffect(currentBackStackEntry?.id) { viewModel.refresh() }
     val collapsed by viewModel.collapsed.collectAsStateWithLifecycle()
+    // Ctrl+F (Modified for Joseo)
+    val searchTab by rememberUpdatedState { if (currentBackStackEntry?.destination?.hierarchy?.any { it.hasRoute(BottomNavScreen.Search.destination::class) } != true) selectTab(BottomNavScreen.Search) }
+    LaunchedEffect(Unit) { Teclado.search.collect { searchTab() } }
     val overview by viewModel.overview.collectAsStateWithLifecycle()
     val libraryItems by viewModel.items.collectAsStateWithLifecycle()
     val playingQueueId by viewModel.playingQueueId.collectAsStateWithLifecycle()
@@ -349,12 +363,29 @@ fun DesktopSidebar(
                     SidebarNavRow(
                         backdrop = backdrop,
                         label = stringResource(screen.title),
-                        selected = selectedIndex == screen.ordinal,
+                        selected = selectedIndex == screen.ordinal && !inRoom,
                         collapsed = collapsed,
                         onClick = { selectTab(screen) },
                         icon = screen.icon,
                     )
                 }
+                // Modified for Joseo: rooms, and the phone this computer shares its library with.
+                SidebarNavRow(
+                    backdrop = backdrop,
+                    label = stringResource(Res.string.room),
+                    selected = inRoom,
+                    collapsed = collapsed,
+                    onClick = { navController.navigate(ListenTogetherDestination) { launchSingleTop = true } },
+                    icon = { Icon(SimpIcons.Groups, contentDescription = stringResource(Res.string.room)) },
+                )
+                SidebarNavRow(
+                    backdrop = backdrop,
+                    label = stringResource(Res.string.pc_phone),
+                    selected = false,
+                    collapsed = collapsed,
+                    onClick = { showPhone = true },
+                    icon = { Icon(SimpIcons.Smartphone, contentDescription = stringResource(Res.string.pc_phone)) },
+                )
                 HorizontalDivider(
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),

@@ -24,11 +24,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -284,7 +287,8 @@ private fun Entrance(
     }
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        // A form as wide as a computer's window reads badly.
+        modifier = Modifier.fillMaxSize().wrapContentWidth().widthIn(max = 600.dp),
         contentPadding = PaddingValues(start = SHELF_EDGE, end = SHELF_EDGE, top = 8.dp, bottom = bottom.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -372,6 +376,8 @@ private fun Entrance(
     }
 }
 
+private val WIDE_ROOM = 840.dp
+
 /** The code inside a pasted invitation or link; null for something typed by hand. */
 internal fun invitedCode(text: String): String? {
     if (text.trim().length <= ROOM_CODE_LENGTH) return null
@@ -389,8 +395,22 @@ private fun InRoom(
     bottom: PaddingValues,
 ) {
     val listState = rememberLazyListState()
-    Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 4.dp, bottom = bottom.calculateBottomPadding())) {
+    val queueState = rememberLazyListState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // On a computer the queue gets a column of its own.
+        val wide = maxWidth >= WIDE_ROOM
+        val padding = PaddingValues(top = 4.dp, bottom = bottom.calculateBottomPadding())
+        if (wide) {
+            val half = maxWidth * 0.45f
+            Box(Modifier.padding(start = half).fillMaxSize()) {
+                LazyColumn(state = queueState, modifier = Modifier.fillMaxSize(), contentPadding = padding) {
+                    salaQueue(state, myName, actions.onRemove)
+                    item(key = "end") { EndOfPage(withoutCredit = true) }
+                }
+                VerticalScrollBar(queueState)
+            }
+        }
+        LazyColumn(state = listState, modifier = if (wide) Modifier.fillMaxHeight().fillMaxWidth(0.45f) else Modifier.fillMaxSize(), contentPadding = padding) {
             item(key = "code") { CodeCard(state, Modifier.padding(horizontal = SHELF_EDGE)) }
             item(key = "mood") {
                 ChipRow(stringResource(Res.string.room_mood), SalaMood.entries, { stringResource(it.label) }, { it == state.ajustes.mood }) { mood ->
@@ -423,10 +443,10 @@ private fun InRoom(
                     Text(stringResource(Res.string.room_add), style = typo().titleSmall, color = LocalContentColor.current)
                 }
             }
-            salaQueue(state, myName, actions.onRemove)
+            if (!wide) salaQueue(state, myName, actions.onRemove)
             item(key = "end") { EndOfPage(withoutCredit = true) }
         }
-        VerticalScrollBar(listState)
+        if (!wide) VerticalScrollBar(listState)
     }
 }
 

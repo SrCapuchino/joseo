@@ -1006,7 +1006,7 @@ fun App(
                     }
                 }
 
-                // Added for Joseo: only the Android app has an updater.
+                // Added for Joseo: the Android and the installed Windows app have an updater.
                 val appUpdater = remember { KoinPlatform.getKoin().getOrNull<AppUpdater>() }
                 if (appUpdater != null) AppUpdateHost(appUpdater, blocked = appDialogOpen || isShowNowPlaylistScreen)
                 // Added for Joseo: Android is the only one that keeps the copy anywhere else.

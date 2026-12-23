@@ -59,6 +59,8 @@ import com.maxrave.data.io.getHomeFolderPath
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.di.viewModelModule
 import com.maxrave.simpmusic.expect.DesktopFullscreen
+import com.maxrave.simpmusic.joseo.JoseoDesktop
+import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.expect.ui.LibrarySyncLoginPrompt
 import com.maxrave.simpmusic.ui.component.MacAppearance
 import com.maxrave.simpmusic.ui.mini_player.MiniPlayerManager
@@ -216,6 +218,10 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
             .asSequence()
             .map { it.trim().trim('"') }
             .firstOrNull { DEEP_LINK_ARG.matches(it) }
+            // Added for Joseo: a playlist file opened with a double click.
+            ?: JoseoDesktop.fileLink(args)
+    // Added for Joseo: its own lock, or an open SimpMusic would keep it from starting.
+    SingleInstanceManager.configuration = SingleInstanceManager.Configuration(lockIdentifier = "joseo")
     // Single-instance guard — MUST run before startKoin. The DataStore Koin
     // singleton is `createdAtStart`, so a second Windows instance would touch
     // ~/.simpmusic/settings.preferences_pb and crash with an "Unable to rename
@@ -266,7 +272,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
     startKoin {
         loadAllModules(
             AppIdentity(
-                applicationId = "com.maxrave.simpmusic",
+                applicationId = JoseoDesktop.ID,
                 versionName = BuildKonfig.versionName,
                 platform = "${System.getProperty("os.name")} ${System.getProperty("os.version")}",
                 // Set by desktopApp's JavaExec tasks (run, hotRunJvm); a packaged install never has it.
@@ -274,6 +280,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
             ),
         )
         loadKoinModules(viewModelModule)
+        loadKoinModules(JoseoDesktop.module)
     }
 
     val language =
@@ -363,13 +370,13 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
     CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { getKoin().get<LibrarySyncHostRepository>().start() }
 
     val sharedViewModel = getKoin().get<SharedViewModel>()
-    if (sharedViewModel.shouldCheckForUpdate()) {
-        sharedViewModel.checkForUpdate()
-    }
+    // Modified for Joseo: no check for SimpMusic's releases; Joseo's own is AppUpdateHost's.
 
     // Connect deep link handler to SharedViewModel
+    val playlistImporter = getKoin().get<PlaylistImporter>()
     DesktopDeepLinkHandler.listener = { intent ->
-        sharedViewModel.setIntent(intent)
+        // Modified for Joseo
+        if (!JoseoDesktop.open(intent.data?.toString().orEmpty(), playlistImporter)) sharedViewModel.setIntent(intent)
     }
 
     governedApplication {
@@ -472,6 +479,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                     else -> false
                 }
             },
+            onKeyEvent = { event -> JoseoDesktop.shortcut(event) { sharedViewModel.onUIEvent(it) } },
         ) {
             DisposableEffect(window, windowState) {
                 DesktopFullscreen.attach(window, windowState)

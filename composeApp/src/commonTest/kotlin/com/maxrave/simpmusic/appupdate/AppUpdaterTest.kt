@@ -45,6 +45,19 @@ class AppUpdaterTest {
     }
 
     @Test
+    fun aComputerTakesItsOwnInstallerOrNothing() {
+        assertNull(newerRelease(answer(), installed = 199, kind = ".msi"))
+        val both =
+            answer().replace(
+                "\"assets\":[",
+                "\"assets\":[{\"name\":\"joseo.msi\",\"browser_download_url\":\"https://github.com/SrCapuchino/joseo/releases/download/b200/joseo.msi\"," +
+                    "\"size\":7,\"digest\":\"sha256:CD\"},",
+            )
+        assertEquals("cd", newerRelease(both, installed = 199, kind = ".msi")?.sha256)
+        assertEquals("ab12", newerRelease(both, installed = 199)?.sha256)
+    }
+
+    @Test
     fun nothingItCannotVouchForIsTaken() {
         assertNull(newerRelease(answer(digest = "null"), installed = 1))
         assertNull(newerRelease(answer(url = "https://github.com/otro/joseo/releases/download/b200/joseo.apk"), installed = 1))

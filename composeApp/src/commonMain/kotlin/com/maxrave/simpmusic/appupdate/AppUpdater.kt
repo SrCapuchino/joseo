@@ -74,7 +74,7 @@ sealed interface UpdateStep {
     ) : UpdateStep
 }
 
-/** Only Android has one; elsewhere Koin holds none and nothing about updates is shown. */
+/** Android has one, and so does the installed Windows app; elsewhere Koin holds none and nothing about updates is shown. */
 interface AppUpdater {
     val step: StateFlow<UpdateStep>
 
@@ -91,11 +91,13 @@ interface AppUpdater {
 
 /**
  * Reads GitHub's answer about the latest release. Its tag is `b<versionCode>`. Null when it is not
- * newer than [installed], or when it carries no APK with a checksum to hold the download to.
+ * newer than [installed], or when it carries no file ending in [kind] with a checksum to hold the
+ * download to: a release made only for the phone is not one for the computer.
  */
 internal fun newerRelease(
     json: String,
     installed: Long,
+    kind: String = ".apk",
 ): AppRelease? =
     runCatching {
         val root = Json.parseToJsonElement(json).jsonObject
@@ -103,7 +105,7 @@ internal fun newerRelease(
         if (build <= installed) return null
         val asset =
             root["assets"]?.jsonArray?.map { it.jsonObject }?.firstOrNull {
-                it["name"]?.jsonPrimitive?.contentOrNull?.endsWith(".apk") == true
+                it["name"]?.jsonPrimitive?.contentOrNull?.endsWith(kind) == true
             } ?: return null
         AppRelease(
             build = build,

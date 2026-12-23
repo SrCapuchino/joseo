@@ -272,6 +272,9 @@ compose.desktop {
     application {
         mainClass = "com.maxrave.simpmusic.MainKt"
         jvmArgs += "--add-opens=java.base/java.nio=ALL-UNNAMED"
+        // Added for Joseo: scripts/build-pc.sh passes the APK's own number, so both are the same release.
+        val joseoBuild = providers.gradleProperty("joseoBuild").orNull?.toLong() ?: 0L
+        jvmArgs += "-Djoseo.build=$joseoBuild"
 
         nativeDistributions {
             appResourcesRootDir = rootDir.resolve("mpv-natives/")
@@ -290,7 +293,10 @@ compose.desktop {
             }
             targetFormats(*listTarget.toTypedArray())
             modules("jdk.unsupported")
-            packageName = "SimpMusic"
+            // Modified for Joseo
+            packageName = "Joseo"
+            vendor = "Joseo"
+            description = "Joseo"
             macOS {
                 val formatedDate =
                     Instant.now().let {
@@ -332,10 +338,16 @@ compose.desktop {
             }
             windows {
                 includeAllModules = true
-                packageVersion =
-                    libs.versions.version.name
-                        .get()
-                        .removeSuffix("-hf")
+                // Modified for Joseo: Windows only replaces an installed copy when the number grows, and it
+                // reads three fields of at most 255, 255 and 65535. The build number fits them exactly.
+                packageVersion = if (joseoBuild > 0) "${joseoBuild shr 24}.${(joseoBuild shr 16) and 255}.${joseoBuild and 65535}" else "1.0.0"
+                // Never change it: it is how the next installer recognises this one.
+                upgradeUuid = "5b1f0c1e-7c0a-4d7e-9a55-6a1f0a4e7b21"
+                // Installed for the user alone, which asks for no administrator password.
+                perUserInstall = true
+                menu = true
+                shortcut = true
+                fileAssociation(mimeType = "application/x-joseo", extension = "joseo", description = "Playlist de Joseo")
                 iconFile.set(rootDir.resolve("composeApp/icon/circle_app_icon.ico"))
             }
             linux {

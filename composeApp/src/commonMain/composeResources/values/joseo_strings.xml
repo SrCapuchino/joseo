@@ -217,4 +217,10 @@
     <string name="likes_nothing">Your account shows no likes. If you do have them on YouTube Music, sign out of Joseo and sign in again</string>
     <string name="likes_no_connection">Your likes could not be read. Check your connection and that you are still signed in to Google</string>
     <string name="likes_see">See favorites</string>
+    <string name="pc_close">Close</string>
+    <string name="pc_phone">My phone</string>
+    <string name="pc_phone_connect">Connect your phone</string>
+    <string name="pc_phone_connect_description">Your likes, playlists and history, the same on both. Scan a code and that is it.</string>
+    <string name="pc_sign_in">Bring your Google sign-in</string>
+    <string name="pc_sign_in_description">Many songs do not play without it. On your phone: Settings → Send sign-ins to desktop. Or click here to sign in on this computer.</string>
 </resources>

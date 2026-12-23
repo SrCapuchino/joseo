@@ -217,4 +217,10 @@
     <string name="likes_nothing">Tu cuenta no muestra ningún me gusta. Si en YouTube Music sí los tienes, cierra sesión en Joseo y vuelve a entrar</string>
     <string name="likes_no_connection">No se han podido leer tus me gusta. Comprueba tu conexión y que tu sesión de Google sigue iniciada</string>
     <string name="likes_see">Ver favoritos</string>
+    <string name="pc_close">Cerrar</string>
+    <string name="pc_phone">Mi móvil</string>
+    <string name="pc_phone_connect">Conecta tu móvil</string>
+    <string name="pc_phone_connect_description">Tus me gusta, tus playlists y tu historial, iguales en los dos. Escaneas un código y listo.</string>
+    <string name="pc_sign_in">Trae tu sesión de Google</string>
+    <string name="pc_sign_in_description">Sin ella muchas canciones no suenan. En el móvil: Ajustes → Enviar inicio de sesión al escritorio. O pulsa aquí para entrar en este ordenador.</string>
 </resources>

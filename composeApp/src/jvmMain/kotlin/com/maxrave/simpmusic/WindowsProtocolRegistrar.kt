@@ -81,8 +81,8 @@ object WindowsProtocolRegistrar {
             }
 
             ProtocolRegistrationDecision.REGISTER -> {
-                register(SCHEME, "URL:SimpMusic Protocol", exePath)
-                register(LASTFM_SCHEME, "URL:SimpMusic Last.fm Callback", exePath)
+                register(SCHEME, "URL:Joseo", exePath)
+                register(LASTFM_SCHEME, "URL:Joseo Last.fm Callback", exePath)
             }
         }
     }
