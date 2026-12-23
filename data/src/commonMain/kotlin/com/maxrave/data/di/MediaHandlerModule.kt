@@ -21,6 +21,7 @@ package com.maxrave.data.di
 
 import com.maxrave.common.Config
 import com.maxrave.data.mediaservice.createMediaServiceHandler
+import com.maxrave.data.mediaservice.keepUpcomingLinksReady
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.qualifier.named
@@ -39,6 +40,9 @@ val mediaHandlerModule =
                 playbackPositionRepository = get(),
                 equalizerRepository = get(),
                 coroutineScope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),
-            )
+            ).also {
+                // Modified for Joseo: the links of the next songs in the queue are looked up ahead.
+                it.keepUpcomingLinksReady(get<CoroutineScope>(named(Config.SERVICE_SCOPE)), get(), get(), get(), get())
+            }
         }
     }
