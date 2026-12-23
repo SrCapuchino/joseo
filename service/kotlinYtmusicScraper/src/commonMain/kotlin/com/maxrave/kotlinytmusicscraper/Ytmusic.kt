@@ -315,6 +315,9 @@ class Ytmusic {
 
     fun getNewPipePlayer(videoId: String): List<Pair<Int, String>> = extractor.newPipePlayer(videoId)
 
+    // Added for Joseo
+    suspend fun warmUp(): Boolean = extractor.warmUp()
+
     fun getLiveHlsUrl(videoId: String): String? = extractor.liveHlsUrl(videoId)
 
     fun mergeAudioVideoDownload(filePath: String): DownloadProgress = extractor.mergeAudioVideoDownload(filePath)

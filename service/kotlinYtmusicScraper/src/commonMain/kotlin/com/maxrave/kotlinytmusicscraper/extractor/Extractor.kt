@@ -34,6 +34,9 @@ expect class Extractor() {
         track: SongItem,
     ): DownloadProgress
 
+    /** Added for Joseo: prepares the deciphering ahead of the first song. False when it could not. */
+    suspend fun warmUp(): Boolean
+
     fun newPipePlayer(videoId: String): List<Pair<Int, String>>
 
     /**

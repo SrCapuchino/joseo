@@ -24,6 +24,8 @@ import com.maxrave.domain.mediaservice.player.OutputSwitcher
 import com.maxrave.common.AppIdentity
 import com.maxrave.common.Config.SERVICE_SCOPE
 import com.maxrave.data.io.fileDir
+import com.maxrave.data.io.fileSystem
+import com.maxrave.data.librarycopy.LibraryCopyRepositoryImpl
 import com.maxrave.data.repository.AccountRepositoryImpl
 import com.maxrave.data.repository.AlbumRepositoryImpl
 import com.maxrave.data.repository.AnalyticsRepositoryImpl
@@ -62,6 +64,7 @@ import com.maxrave.domain.repository.DiscordRepository
 import com.maxrave.domain.repository.EqualizerRepository
 import com.maxrave.domain.repository.HomeRepository
 import com.maxrave.domain.repository.ImportRepository
+import com.maxrave.domain.repository.LibraryCopyRepository
 import com.maxrave.domain.repository.LocalPlaylistRepository
 import com.maxrave.domain.repository.LyricsCanvasRepository
 import com.maxrave.domain.repository.PlaybackPositionRepository
@@ -124,6 +127,11 @@ val repositoryModule =
 
         single<ImportRepository>(createdAtStart = true) {
             ImportRepositoryImpl(get(), get())
+        }
+
+        // Added for Joseo
+        single<LibraryCopyRepository> {
+            LibraryCopyRepositoryImpl(get(), get(), get(), fileSystem(), fileDir())
         }
 
         single<LocalPlaylistRepository>(createdAtStart = true) {

@@ -48,6 +48,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
+import kotlin.time.TimeSource
 import com.maxrave.data.network.isOnMeteredNetwork
 import com.maxrave.domain.manager.NetworkPrefs
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,6 +143,13 @@ internal class StreamRepositoryImpl(
     override suspend fun getFormatFlow(videoId: String) = localDataSource.getNewFormatAsFlow(videoId)
 
     override fun getExtractSource(videoId: String): String? = youTube.getExtractSource(videoId)
+
+    // Added for Joseo
+    override suspend fun warmUp() {
+        val start = TimeSource.Monotonic.markNow()
+        val ready = withContext(Dispatchers.IO) { youTube.warmUp() }
+        Logger.i("WarmUp", if (ready) "Ready in ${start.elapsedNow().inWholeMilliseconds} ms" else "Not ready, the first song will do it")
+    }
 
     override suspend fun getCastStream(
         videoId: String,

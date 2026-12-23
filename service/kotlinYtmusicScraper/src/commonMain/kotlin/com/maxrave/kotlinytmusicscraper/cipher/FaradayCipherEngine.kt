@@ -102,6 +102,13 @@ class FaradayCipherEngine(
      */
     suspend fun playerInfo(): PlayerInfo? = operationMutex.withLock { playerInfoLocked() }
 
+    /**
+     * Added for Joseo: gets everything the first song would have to wait for (the player's name, the table
+     * and the script, loaded) without asking for any song. A song tapped meanwhile waits for this same
+     * work instead of starting it again. Cheap once done: the caches answer.
+     */
+    suspend fun warmUp(): Boolean = operationMutex.withLock { playerInfoLocked()?.let { solverFor(it.playerId) } != null }
+
     private suspend fun playerInfoLocked(): PlayerInfo? {
         val playerId = currentPlayerId() ?: return null
         val timestamp =

@@ -114,6 +114,9 @@ internal class FaradayJsDecoder : YoutubeJavaScriptDecoder {
         return YoutubeApiDecoder.BatchDecodeResult(result.signatures, result.nParameters)
     }
 
+    /** Added for Joseo. */
+    suspend fun warmUp(): Boolean = engine.warmUp()
+
     /** Discard the cached player table and solver after the CDN rejected a URL we deciphered. */
     fun invalidate() = runBlocking { engine.invalidate() }
 

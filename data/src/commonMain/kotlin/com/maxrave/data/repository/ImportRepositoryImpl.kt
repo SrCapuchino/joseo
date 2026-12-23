@@ -31,7 +31,6 @@ import com.maxrave.domain.data.model.importdata.ImportPlaylist
 import com.maxrave.domain.data.model.importdata.ImportResult
 import com.maxrave.domain.data.model.importdata.ImportSong
 import com.maxrave.domain.data.model.importdata.LinkImportData
-import com.maxrave.domain.data.model.importdata.LinkImportPlaylist
 import com.maxrave.domain.data.model.importdata.LinkImportSong
 import com.maxrave.domain.extension.now
 import com.maxrave.domain.repository.ImportProgress
@@ -129,9 +128,13 @@ internal class ImportRepositoryImpl(
                 return@flow
             }
 
+            // Modified for Joseo: a playlist that is already here is completed, not repeated.
+            val titles = data.songs.associate { it.videoId to it.title }
+            val earlier = data.playlists.associateWith { playlist -> earlierImport(playlist.title, playlist.videoIds.mapNotNull { titles[it] }) }
             write(
                 songs = data.songs.map { it.toSongEntity() },
-                playlists = data.playlists,
+                playlists = data.playlists.filter { earlier[it] == null },
+                additions = earlier.mapNotNull { (playlist, copy) -> copy?.let { PlaylistAddition(it.playlistId, playlist.videoIds.filter { id -> id in titles }) } },
                 notFound = 0,
                 invalidFileMessage = invalidFileMessage,
             )
@@ -175,7 +178,7 @@ internal class ImportRepositoryImpl(
 
         // Modified for Joseo: a playlist brought over before is completed, not repeated. The songs it
         // already has are not looked up again.
-        val earlier = data.playlists.associateWith { playlist -> earlierImport(playlist, songs) }
+        val earlier = data.playlists.associateWith { playlist -> playlist.keys.toSet().let { keys -> earlierImport(playlist.title, songs.filter { it.key in keys }.map { it.title }) } }
         val known = HashMap<String, ImportMatch>()
         earlier.forEach { (playlist, copy) ->
             if (copy == null) return@forEach
@@ -240,14 +243,13 @@ internal class ImportRepositoryImpl(
         )
     }
 
-    /** Added for Joseo: the user's own copy of [playlist] from an earlier import, if there is one. */
+    /** Added for Joseo: the user's own copy of the playlist [name] from an earlier import, if there is one. */
     private suspend fun earlierImport(
-        playlist: LinkImportPlaylist,
-        songs: List<LinkImportSong>,
+        name: String,
+        songs: List<String>,
     ): EarlierImport? {
-        val keys = playlist.keys.toSet()
-        val source = songKeys(songs.filter { it.key in keys }.map { it.title })
-        val title = foldedWords(playlist.title)
+        val source = songKeys(songs)
+        val title = foldedWords(name)
         // The same name first, then the longest.
         val mine = localDataSource.getAllLocalPlaylists(LOCAL_PLAYLISTS_READ, 0).sortedWith(compareBy({ foldedWords(it.title) != title }, { -(it.tracks?.size ?: 0) }))
         for (copy in mine) {

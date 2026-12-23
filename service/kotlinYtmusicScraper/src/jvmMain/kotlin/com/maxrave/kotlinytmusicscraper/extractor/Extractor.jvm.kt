@@ -60,6 +60,9 @@ actual class Extractor {
         NewPipe.setYoutubePlayerClient(if (cookie.isNullOrEmpty()) STOCK_CLIENT else SIGNED_IN_CLIENT)
     }
 
+    // Added for Joseo
+    actual suspend fun warmUp(): Boolean = faradayDecoder.warmUp()
+
     actual fun newPipePlayer(videoId: String): List<Pair<Int, String>> {
         // Three attempts, kept separate on purpose. PipePipe's own local-then-server fallback lives
         // inside a single StreamInfo call and only fires when the local decoder THROWS — but the

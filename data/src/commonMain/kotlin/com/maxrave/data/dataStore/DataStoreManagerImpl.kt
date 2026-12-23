@@ -2172,7 +2172,8 @@ internal class DataStoreManagerImpl(
     // Auto Backup
     override val autoBackupEnabled: Flow<String> =
         settingsDataStore.data.map { preferences ->
-            preferences[AUTO_BACKUP_ENABLED] ?: FALSE
+            // Modified for Joseo: on unless the user turns it off.
+            preferences[AUTO_BACKUP_ENABLED] ?: TRUE
         }
 
     override suspend fun setAutoBackupEnabled(enabled: Boolean) {

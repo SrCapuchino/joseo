@@ -311,8 +311,10 @@ internal class LocalDataSource(
     suspend fun updateLiked(
         liked: Int,
         videoId: String,
+        // Modified for Joseo: a restored like keeps its own date.
+        favoriteAt: LocalDateTime? = null,
     ) {
-        databaseDao.updateLiked(liked, videoId)
+        if (favoriteAt != null) databaseDao.updateLiked(liked, videoId, favoriteAt) else databaseDao.updateLiked(liked, videoId)
         syncRecorder.flag(SyncKind.SONG_LIKE, videoId, liked == 1)
     }
 

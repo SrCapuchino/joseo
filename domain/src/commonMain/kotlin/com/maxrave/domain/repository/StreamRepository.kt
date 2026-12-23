@@ -96,6 +96,12 @@ interface StreamRepository {
     fun getExtractSource(videoId: String): String?
 
     /**
+     * Added for Joseo: prepares the deciphering of YouTube's links, which the first song played used to
+     * wait for. Asks for no song and changes nothing about how they are played. Safe to call again.
+     */
+    suspend fun warmUp()
+
+    /**
      * An AAC stream for a LAN receiver (DLNA, Sonos, FCast), kept in memory only: unlike [getStream]
      * nothing is written to the format table this device plays from. With [itag] set (a refresh after
      * the link expired) only that itag is taken, so the receiver keeps reading the same file. Null when
