@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added for Joseo: Android 12 and newer. The same single folder, to Google and phone to phone. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="nube/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="nube/" />
+    </device-transfer>
+</data-extraction-rules>

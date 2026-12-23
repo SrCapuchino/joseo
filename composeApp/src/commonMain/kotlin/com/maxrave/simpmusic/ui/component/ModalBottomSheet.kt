@@ -102,6 +102,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import simpmusic.composeapp.generated.resources.send_playlist
 import simpmusic.composeapp.generated.resources.share_as_image
 import com.maxrave.simpmusic.ui.icon.Photo
 import com.maxrave.simpmusic.ui.component.share.ShareItemSheet
@@ -228,6 +229,7 @@ import com.maxrave.simpmusic.ui.icon.Remove
 import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.Sensors
 import com.maxrave.simpmusic.ui.icon.Share
+import com.maxrave.simpmusic.ui.icon.Send
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Speed
 import com.maxrave.simpmusic.ui.icon.Sync
@@ -3434,6 +3436,8 @@ fun LocalPlaylistBottomSheet(
     onSync: () -> Unit,
     onUpdatePlaylist: () -> Unit,
     onDelete: () -> Unit,
+    // Added for Joseo: hands the playlist to a friend who has the app.
+    onSend: (() -> Unit)? = null,
     // What "Share as image" draws. Needs no YouTube link, so it works before the playlist is synced.
     shareCard: ShareCardItem? = null,
 ) {
@@ -3572,6 +3576,13 @@ fun LocalPlaylistBottomSheet(
                         enable = addToQueueBlock == null,
                     ) {
                         onAddToQueue()
+                    }
+                    // Added for Joseo
+                    if (onSend != null) {
+                        ActionButton(icon = SimpIcons.Send, text = Res.string.send_playlist) {
+                            onSend()
+                            hideModalBottomSheet()
+                        }
                     }
                     // Modified for Musiquita: YouTube only shows up to unlink a playlist that still is linked.
                     if (ytPlaylistId != null) {

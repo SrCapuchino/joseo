@@ -1556,6 +1556,7 @@ fun LocalPlaylistScreen(
                     artworkUrl = uiState.thumbnail,
                 ),
             title = uiState.title,
+            onSend = viewModel::sendPlaylist,
             ytPlaylistId = uiState.ytPlaylistId,
             onEditTitle =
                 { newTitle ->

@@ -69,7 +69,8 @@ class AutoBackupScheduler(
         Logger.i(TAG, "Scheduling auto backup: interval=$intervalValue $intervalUnit")
 
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+            // Modified for Joseo: the copy is written on the phone, no connection needed.
+            .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
             .setRequiresBatteryNotLow(true)
             .build()
 

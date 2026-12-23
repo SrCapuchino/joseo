@@ -31,6 +31,7 @@ import com.maxrave.common.EXOPLAYER_DB_NAME
 import com.maxrave.common.SETTINGS_FILENAME
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.repository.CommonRepository
+import com.maxrave.domain.repository.LibraryCopyRepository
 import com.maxrave.logger.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -54,6 +55,7 @@ class AutoBackupWorker(
 
     private val commonRepository: CommonRepository by inject()
     private val dataStoreManager: DataStoreManager by inject()
+    private val libraryCopy: LibraryCopyRepository by inject()
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
@@ -65,6 +67,9 @@ class AutoBackupWorker(
                 Logger.i(TAG, "Auto backup is disabled, skipping...")
                 return@withContext Result.success()
             }
+
+            // Added for Joseo: the small copy Android takes to the user's Google account.
+            libraryCopy.save(now = true)
 
             // Get backup settings
             val backupDownloaded = dataStoreManager.backupDownloaded.first() == DataStoreManager.TRUE
@@ -170,7 +175,7 @@ class AutoBackupWorker(
 
     private fun saveToDownloads(backupFile: File): Boolean {
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val fileName = "simpmusic_backup_$timestamp.zip"
+        val fileName = "joseo_backup_$timestamp.zip"
 
         return try {
             val contentValues = ContentValues().apply {
@@ -192,7 +197,7 @@ class AutoBackupWorker(
                         input.copyTo(output)
                     }
                 }
-                Logger.i(TAG, "Backup saved to Downloads/SimpMusic/$fileName")
+                Logger.i(TAG, "Backup saved to Downloads/Joseo/$fileName")
                 true
             } ?: false
         } catch (e: Exception) {
@@ -216,9 +221,9 @@ class AutoBackupWorker(
             }
 
             val selectionArgs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                arrayOf("Download/Joseo/", "simpmusic_backup_%.zip")
+                arrayOf("Download/Joseo/", "%_backup_%.zip")
             } else {
-                arrayOf("simpmusic_backup_%.zip")
+                arrayOf("%_backup_%.zip")
             }
 
             val sortOrder = "${MediaStore.Downloads.DATE_ADDED} DESC"
@@ -238,7 +243,8 @@ class AutoBackupWorker(
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idColumn)
                     val name = cursor.getString(nameColumn)
-                    if (name.startsWith("simpmusic_backup_") && name.endsWith(".zip")) {
+                    // Modified for Joseo: the older ones carry SimpMusic's name.
+                    if ((name.startsWith("joseo_backup_") || name.startsWith("simpmusic_backup_")) && name.endsWith(".zip")) {
                         backupFiles.add(id to name)
                     }
                 }

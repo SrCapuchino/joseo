@@ -126,4 +126,19 @@
     <string name="app_update_checking">Checking…</string>
     <string name="app_update_none">You have the latest version</string>
     <string name="app_update_no_answer">Could not check. Try again later</string>
+    <string name="send_playlist">Send to another Joseo</string>
+    <string name="send_playlist_failed">Could not send the playlist</string>
+    <string name="import_shared">You have been sent this playlist. These are its songs:</string>
+    <string name="library_copy_found">Your library is here</string>
+    <string name="library_copy_found_text">From %1$s: %2$d playlists, %3$d liked songs and %4$d artists you follow. Do you want it back?</string>
+    <string name="library_copy_get">Get it back</string>
+    <string name="library_copy_anew">Start anew</string>
+    <string name="library_copy_getting">Bringing it back…</string>
+    <string name="library_copy_restored">Your library is back</string>
+    <string name="library_copy_not_restored">It could not be brought back. Joseo will offer it again next time</string>
+    <string name="library_copy_setting">Copy in your Google account</string>
+    <string name="library_copy_ready">Playlists, likes and artists, without your sign-in. Android uploads it if you have its backup turned on. Last made: %1$s</string>
+    <string name="library_copy_none">Playlists, likes and artists, without your sign-in. Not made yet: tap to make it</string>
+    <string name="library_copy_saved">Copy ready. Android uploads it on its own, usually at night on Wi-Fi</string>
+    <string name="library_copy_empty">There is nothing to copy yet</string>
 </resources>

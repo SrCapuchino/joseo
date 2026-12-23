@@ -126,4 +126,19 @@
     <string name="app_update_checking">Buscando…</string>
     <string name="app_update_none">Tienes la última versión</string>
     <string name="app_update_no_answer">No se ha podido comprobar. Prueba más tarde</string>
+    <string name="send_playlist">Enviar a otro Joseo</string>
+    <string name="send_playlist_failed">No se ha podido enviar la playlist</string>
+    <string name="import_shared">Te han pasado esta playlist. Lleva estas canciones:</string>
+    <string name="library_copy_found">He encontrado tu biblioteca</string>
+    <string name="library_copy_found_text">Es del %1$s: %2$d playlists, %3$d me gusta y %4$d artistas que sigues. ¿La recupero?</string>
+    <string name="library_copy_get">Recuperar</string>
+    <string name="library_copy_anew">Empezar de cero</string>
+    <string name="library_copy_getting">Recuperando…</string>
+    <string name="library_copy_restored">Ya tienes tu biblioteca de vuelta</string>
+    <string name="library_copy_not_restored">No se ha podido recuperar. Te lo volveré a ofrecer la próxima vez</string>
+    <string name="library_copy_setting">Copia en tu cuenta de Google</string>
+    <string name="library_copy_ready">Playlists, me gusta y artistas, sin tu sesión. Android la sube si tienes activada su copia de seguridad. Última: %1$s</string>
+    <string name="library_copy_none">Playlists, me gusta y artistas, sin tu sesión. Aún no está hecha: toca para hacerla</string>
+    <string name="library_copy_saved">Copia lista. Android la sube por su cuenta, normalmente de noche y con wifi</string>
+    <string name="library_copy_empty">Todavía no hay nada que copiar</string>
 </resources>

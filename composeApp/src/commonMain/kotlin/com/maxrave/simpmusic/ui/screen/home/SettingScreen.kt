@@ -164,6 +164,7 @@ import com.maxrave.simpmusic.expect.ui.isWallpaperDynamicColorSupported
 import com.maxrave.simpmusic.expect.ui.openEqResult
 import com.maxrave.simpmusic.expect.ui.rememberLocalNetworkPermission
 import com.maxrave.simpmusic.extension.formatLocalTimestamp
+import com.maxrave.simpmusic.librarycopy.LibraryCopySetting
 import com.maxrave.simpmusic.extension.barBlurStyle
 import com.maxrave.simpmusic.extension.bytesToMB
 import com.maxrave.simpmusic.extension.displayString
@@ -3144,6 +3145,8 @@ fun SettingScreen(
                                             formatLocalTimestamp(autoBackupLastTime)
                                         },
                                 )
+                                // Added for Joseo
+                                if (getPlatform() == Platform.Android) LibraryCopySetting()
                             }
                         }
                     }

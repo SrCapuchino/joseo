@@ -22,6 +22,7 @@ package com.maxrave.simpmusic
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.appupdate.AppUpdateHost
 import com.maxrave.simpmusic.appupdate.AppUpdater
+import com.maxrave.simpmusic.librarycopy.LibraryCopyHost
 import com.maxrave.simpmusic.playlistimport.PlaylistImportHost
 import com.maxrave.simpmusic.ui.tips.TipLayer
 import com.maxrave.simpmusic.ui.tips.FeatureTipCoordinator
@@ -1005,6 +1006,8 @@ fun App(
                 // Added for Joseo: only the Android app has an updater.
                 val appUpdater = remember { KoinPlatform.getKoin().getOrNull<AppUpdater>() }
                 if (appUpdater != null) AppUpdateHost(appUpdater, blocked = appDialogOpen || isShowNowPlaylistScreen)
+                // Added for Joseo: Android is the only one that keeps the copy anywhere else.
+                if (getPlatform() == Platform.Android) LibraryCopyHost(koinInject(), blocked = appDialogOpen || isShowNowPlaylistScreen)
                 // Added for Joseo
                 PlaylistImportHost(
                     importer = playlistImporter,

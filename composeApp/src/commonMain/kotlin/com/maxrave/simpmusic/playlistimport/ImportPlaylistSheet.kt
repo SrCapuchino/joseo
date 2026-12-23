@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.eygraber.uri.toKmpUri
+import com.maxrave.domain.data.model.importdata.ImportSong
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.expect.ui.filePickerResult
 import com.maxrave.simpmusic.ui.component.EndOfModalBottomSheet
@@ -88,6 +89,7 @@ import com.maxrave.simpmusic.ui.icon.CheckCircle
 import com.maxrave.simpmusic.ui.icon.Error
 import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.readPickedFile
 import kotlinx.coroutines.CancellationException
@@ -122,12 +124,14 @@ import simpmusic.composeapp.generated.resources.import_playlist
 import simpmusic.composeapp.generated.resources.import_reading
 import simpmusic.composeapp.generated.resources.import_searching
 import simpmusic.composeapp.generated.resources.import_see_playlists
+import simpmusic.composeapp.generated.resources.import_shared
 import simpmusic.composeapp.generated.resources.import_songs
 import simpmusic.composeapp.generated.resources.import_unnamed
 import simpmusic.composeapp.generated.resources.import_unsearched
 import simpmusic.composeapp.generated.resources.import_waiting
 import simpmusic.composeapp.generated.resources.playlist_name
 import simpmusic.composeapp.generated.resources.retry
+import simpmusic.composeapp.generated.resources.save
 
 /** Lives in App, once: the page can be opened from Home, from Library or by sharing a link to Joseo. */
 @Composable
@@ -327,6 +331,15 @@ private fun ColumnScope.Ready(
                 )
             }
         }
+        if (single.exact != null) {
+            Text(
+                text = stringResource(Res.string.import_shared),
+                style = typo().bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+            )
+            SongPreview(single.exact.songs)
+        }
         if (single.partial) {
             Text(
                 text = stringResource(Res.string.import_partial, single.songs.size),
@@ -356,7 +369,37 @@ private fun ColumnScope.Ready(
     }
     Buttons {
         TextButton(onClick = importer::reset) { ButtonText(stringResource(Res.string.cancel)) }
-        Button(onClick = { importer.start(step.playlists, name) }) { ButtonText(stringResource(Res.string.import_go)) }
+        Button(onClick = { importer.start(step.playlists, name) }) { ButtonText(stringResource(if (single?.exact != null) Res.string.save else Res.string.import_go)) }
+    }
+}
+
+@Composable
+private fun SongPreview(songs: List<ImportSong>) {
+    LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
+        items(songs, key = { it.videoId }) { song ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                AsyncImage(
+                    model = song.thumbnails,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    placeholder = rememberHolderPainter(),
+                    error = rememberHolderPainter(),
+                    fallback = rememberHolderPainter(),
+                    modifier = Modifier.size(40.dp).clip(ArtworkShape),
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(text = song.title, style = typo().labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = song.artistName.orEmpty().joinToString(),
+                        style = typo().bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 

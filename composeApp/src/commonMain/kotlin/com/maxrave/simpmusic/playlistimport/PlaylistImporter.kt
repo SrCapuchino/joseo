@@ -21,6 +21,7 @@
 
 package com.maxrave.simpmusic.playlistimport
 
+import com.maxrave.domain.data.model.importdata.ImportData
 import com.maxrave.domain.data.model.importdata.LinkImportData
 import com.maxrave.domain.data.model.importdata.LinkImportPlaylist
 import com.maxrave.domain.data.model.importdata.LinkImportSong
@@ -132,6 +133,12 @@ class PlaylistImporter(
         return true
     }
 
+    /** Opens on a file another app handed over; [load] reads it. */
+    fun openFile(load: suspend () -> String) {
+        if (_step.value !is ImportStep.Searching) read("", load)
+        _visible.value = true
+    }
+
     /** Hides the page. A search under way goes on; anything else starts over next time. */
     fun hide() {
         _visible.value = false
@@ -147,6 +154,11 @@ class PlaylistImporter(
     internal fun read(
         text: String,
         name: String,
+    ) = read(name) { text }
+
+    private fun read(
+        name: String,
+        load: suspend () -> String,
     ) {
         job?.cancel()
         _step.value = ImportStep.Reading
@@ -154,8 +166,11 @@ class PlaylistImporter(
             scope.launch {
                 _step.value =
                     try {
-                        val link = PlaylistLink.find(text)
-                        val lists = if (link != null) listOfNotNull(fetch(link)) else parsePlaylistText(text, name)
+                        val text = load()
+                        val shared = readSharedPlaylists(text)
+                        // A song title in a shared file could look like a link.
+                        val link = if (shared == null) PlaylistLink.find(text) else null
+                        val lists = shared ?: if (link != null) listOfNotNull(fetch(link)) else parsePlaylistText(text, name)
                         val filled = lists.filter { it.songs.isNotEmpty() }
                         when {
                             filled.isNotEmpty() -> ImportStep.Ready(filled)
@@ -189,7 +204,7 @@ class PlaylistImporter(
         _step.value = ImportStep.Searching(0, named.sumOf { it.songs.size })
         job =
             scope.launch {
-                importRepository.import(Json.encodeToString(LinkImportData.serializer(), named.toImportData()), "").collect { progress ->
+                importRepository.import(named.toImportFile(), "").collect { progress ->
                     when (progress) {
                         is ImportProgress.Matching -> _step.value = ImportStep.Searching(progress.processed, progress.total, progress.waiting)
                         is ImportProgress.Success ->
@@ -250,6 +265,14 @@ class PlaylistImporter(
         }
 
     private class NotAListException : Exception()
+}
+
+/** What the app's importer takes: the very songs when another Joseo sent them, otherwise songs to look up. */
+private fun List<SourcePlaylist>.toImportFile(): String {
+    val exact = mapNotNull { list -> list.exact?.let { data -> data.copy(playlists = data.playlists.map { it.copy(title = list.name) }) } }
+    if (exact.size != size) return Json.encodeToString(LinkImportData.serializer(), toImportData())
+    val whole = ImportData(songs = exact.flatMap { it.songs }.distinctBy { it.videoId }, playlists = exact.flatMap { it.playlists })
+    return Json.encodeToString(ImportData.serializer(), whole)
 }
 
 /** The shape the app's importer reads. A key only ties a list to its songs, so the position will do. */

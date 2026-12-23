@@ -15,7 +15,8 @@ A partir de ahí se actualiza sola: al abrirla mira si hay versión nueva, y bas
 - Inicio, Buscar, Biblioteca y reproductor propios, con cristal y fondo aurora.
 - Carátulas de disco en lugar de miniaturas de vídeo.
 - Importar playlists de Spotify, Deezer, Apple Music, CSV o texto.
-- Me gusta, artistas seguidos y playlists se quedan en el móvil.
+- Enviar playlists de un Joseo a otro con un archivo.
+- Me gusta, artistas seguidos y playlists no van a YouTube: se quedan en el móvil y en la copia de seguridad de Android, si la tienes activada.
 
 El detalle está en [CHANGELOG.md](../CHANGELOG.md).
 

@@ -21,6 +21,8 @@
 
 package com.maxrave.simpmusic.playlistimport
 
+import com.maxrave.domain.data.model.importdata.ImportData
+
 /** A playlist or album in another service, named by a link the user pasted or shared. */
 internal sealed interface PlaylistLink {
     data class Spotify(
@@ -76,4 +78,6 @@ internal data class SourcePlaylist(
     val cover: String? = null,
     /** The service showed only the beginning of the list. */
     val partial: Boolean = false,
+    /** Sent from another Joseo: the very songs, so there is nothing to look up. */
+    val exact: ImportData? = null,
 )

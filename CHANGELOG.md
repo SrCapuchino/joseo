@@ -7,6 +7,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Enviar una playlist a otro Joseo**: menú **⋮** de la playlist → *Enviar a otro Joseo*. Es un archivo `.joseo` que se manda por WhatsApp o por donde sea. Al abrirlo se ven las canciones y se guarda sin buscar nada, porque lleva las canciones exactas. Si ya la tenías, añade las que falten. No lleva nada de quien la envía.
+- **Copia en tu cuenta de Google**: playlists, me gusta, artistas seguidos y álbumes guardados, sin la sesión ni los ajustes. La sube Android con su copia de seguridad, y al instalar Joseo en otro móvil ofrece recuperarla. En *Ajustes → Respaldo* se ve cuándo se hizo y se puede hacer al momento.
 - **Se actualiza sola**: al abrirse mira si hay versión nueva en GitHub, la descarga con wifi y solo queda pulsar *Actualizar*. También en *Ajustes → Buscar actualizaciones*.
 - **Buscar propio**: géneros y tus artistas al entrar, tu biblioteca y sugerencias mientras escribes, y un mejor resultado seguido de canciones, artistas, álbumes y playlists. Cada canción lleva su menú **⋮** (me gusta, añadir a playlist, mix…). Los vídeos solo salen en su propio filtro.
 - **Biblioteca propia**: favoritos, descargas y más escuchadas arriba, y debajo una sola lista con tus playlists, álbumes, artistas y podcasts, con filtros, orden y buscador.
@@ -24,6 +26,8 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
+- **La primera canción arranca antes**: el descifrado de YouTube se prepara al abrir la app, en segundo plano. No cambia cómo se reproducen las canciones.
+- La copia de seguridad automática en *Descargas/Joseo* viene activada, ya no necesita conexión, y Ajustes avisa de que lleva la sesión dentro.
 - **El cristal se nota**: borde de luz en todo el contorno y reflejo en barra, botones, filtros, hojas, tarjetas y reproductor. Se tiñe menos de negro, y el fondo aurora tiene más color, también detrás de la barra inferior.
 - Al importar, la búsqueda es más permisiva: no se atasca con tildes, «Remastered», «feat.», unos segundos de diferencia o artistas escritos de otra forma. Las que podrían ser otra versión se importan y se señalan, y tocar una canción dudosa o no encontrada la busca.
 - El mix de una canción se lanza desde el menú de la propia canción.

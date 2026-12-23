@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added for Joseo: Android 11 and older. Only the library copy leaves the phone, never the settings:
+     they hold the sign-ins. The folder is LibraryCopyRepositoryImpl's. -->
+<full-backup-content>
+    <include domain="file" path="nube/" />
+</full-backup-content>

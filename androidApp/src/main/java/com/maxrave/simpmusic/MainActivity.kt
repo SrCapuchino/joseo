@@ -24,6 +24,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.res.Configuration
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -36,6 +37,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
@@ -57,18 +59,24 @@ import com.maxrave.domain.mediaservice.handler.ToastType
 import com.maxrave.domain.repository.LibrarySyncPhoneRepository
 import com.maxrave.logger.Logger
 import com.maxrave.media3.di.setServiceActivitySession
+import com.maxrave.simpmusic.librarycopy.AppOpenTasks
+import com.maxrave.simpmusic.playlistimport.MAX_PLAYLIST_FILE_BYTES
+import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.service.rss.RssFeedNotifyWork
 import com.maxrave.simpmusic.service.test.notification.NotifyWork
 import com.maxrave.simpmusic.utils.ComposeResUtils
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.SharedViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.core.context.loadKoinModules
 import org.koin.dsl.module
 import org.simpmusic.crashlytics.pushPlayerError
 import pub.devrel.easypermissions.EasyPermissions
+import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -87,6 +95,10 @@ class MainActivity : AppCompatActivity() {
     val mediaPlayerHandler by inject<MediaPlayerHandler>()
     val dataStoreManager: DataStoreManager by inject()
     private val librarySync: LibrarySyncPhoneRepository by inject()
+
+    // Added for Joseo
+    private val appOpenTasks: AppOpenTasks by inject()
+    private val playlistImporter: PlaylistImporter by inject()
 
     private var mBound = false
     private var shouldUnbind = false
@@ -115,6 +127,44 @@ class MainActivity : AppCompatActivity() {
         viewModel.runSmartDownloadsIfDue()
         viewModel.runPlaylistUpdatesIfDue()
         syncLibraryIfDue()
+        // Added for Joseo
+        appOpenTasks.run()
+    }
+
+    /**
+     * Added for Joseo: a playlist file another app hands over goes to the importer. True when [intent]
+     * carries a file, which nothing else here can open. Only content links: a plain path could be made to
+     * point at one of the app's own files.
+     */
+    private fun openPlaylistFile(
+        intent: Intent?,
+        fresh: Boolean = true,
+    ): Boolean {
+        val uri =
+            when (intent?.action) {
+                Intent.ACTION_VIEW -> intent.data
+                Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+                else -> null
+            }?.takeIf { it.scheme == "content" } ?: return false
+        // Not again when the screen is rebuilt, or when the app is opened from the recent ones.
+        if (!fresh || intent!!.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return true
+        val resolver = contentResolver
+        playlistImporter.openFile {
+            withContext(Dispatchers.IO) {
+                resolver.openInputStream(uri)?.use { input ->
+                    val bytes = ByteArrayOutputStream()
+                    val buffer = ByteArray(64 * 1024)
+                    while (bytes.size() <= MAX_PLAYLIST_FILE_BYTES) {
+                        val read = input.read(buffer)
+                        if (read < 0) return@use bytes.toString("UTF-8")
+                        bytes.write(buffer, 0, read)
+                    }
+                    // Nobody's playlist is this long: some other file.
+                    ""
+                }.orEmpty()
+            }
+        }
+        return true
     }
 
     // ponytail: a fixed 5-minute gap between app-open rounds, since a computer that is off costs a
@@ -136,6 +186,8 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Logger.d("MainActivity", "onNewIntent: $intent")
+        // Modified for Joseo
+        if (openPlaylistFile(intent)) return
         viewModel.setIntent(
             GenericIntent(
                 action = intent.action,
@@ -166,7 +218,8 @@ class MainActivity : AppCompatActivity() {
         }
         Logger.d("MainActivity", "onCreate: ")
         val data = (intent?.data ?: intent?.getStringExtra(Intent.EXTRA_TEXT)?.toUri())?.toKmpUriOrNull()
-        if (data != null) {
+        // Modified for Joseo
+        if (!openPlaylistFile(intent, fresh = savedInstanceState == null) && data != null) {
             viewModel.setIntent(
                 GenericIntent(
                     action = intent.action,

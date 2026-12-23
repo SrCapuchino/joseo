@@ -59,7 +59,12 @@ import com.maxrave.logger.LogLevel
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.pagination.PagingActions
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
+import com.maxrave.simpmusic.expect.shareImage
+import com.maxrave.simpmusic.playlistimport.PLAYLIST_FILE_TYPE
+import com.maxrave.simpmusic.playlistimport.sharedPlaylistFileName
+import com.maxrave.simpmusic.playlistimport.writeSharedPlaylist
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -95,6 +100,8 @@ import simpmusic.composeapp.generated.resources.delete_song_from_playlist
 import simpmusic.composeapp.generated.resources.error
 import simpmusic.composeapp.generated.resources.playlist
 import simpmusic.composeapp.generated.resources.playlist_is_empty
+import simpmusic.composeapp.generated.resources.send_playlist
+import simpmusic.composeapp.generated.resources.send_playlist_failed
 import simpmusic.composeapp.generated.resources.removed_from_YouTube_playlist
 import simpmusic.composeapp.generated.resources.suggest
 import simpmusic.composeapp.generated.resources.synced
@@ -1042,6 +1049,22 @@ class LocalPlaylistViewModel(
             } else {
                 makeToast(getString(Res.string.playlist_is_empty))
                 hideLoadingDialog()
+            }
+        }
+    }
+
+    /** Added for Joseo: opens the share sheet with the playlist as a file another Joseo can open. */
+    fun sendPlaylist() {
+        viewModelScope.launch {
+            val state = uiState.value
+            val songs = localPlaylistRepository.getFullPlaylistTracks(id = state.id)
+            if (songs.isEmpty()) {
+                makeToast(getString(Res.string.playlist_is_empty))
+                return@launch
+            }
+            val file = withContext(Dispatchers.Default) { writeSharedPlaylist(state.title, state.thumbnail, songs).encodeToByteArray() }
+            if (!shareImage(file, sharedPlaylistFileName(state.title), getString(Res.string.send_playlist), PLAYLIST_FILE_TYPE)) {
+                makeToast(getString(Res.string.send_playlist_failed))
             }
         }
     }
