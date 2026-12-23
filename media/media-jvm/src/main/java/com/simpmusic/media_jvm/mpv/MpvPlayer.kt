@@ -700,6 +700,17 @@ class MpvPlayer private constructor(
     // and leaving the device on a combination neither of them intended.
     private val volumeLock = Any()
 
+    // Added for Joseo: see EvenVolume.
+    @Volatile
+    internal var songId: String? = null
+
+    /** A level of this handle's own, in dB, which mpv applies apart from every other volume. */
+    internal fun setGain(db: Double) {
+        synchronized(volumeLock) {
+            if (!isReleased) setPropertyDouble("volume-gain", db)
+        }
+    }
+
     @Volatile
     private var masterPercent = 100
 

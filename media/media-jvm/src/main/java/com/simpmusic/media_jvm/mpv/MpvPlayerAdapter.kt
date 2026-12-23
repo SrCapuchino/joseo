@@ -123,6 +123,9 @@ class MpvPlayerAdapter(
 
     private fun InternalState.isInReadyState(): Boolean = this == InternalState.READY || this == InternalState.PLAYING || this == InternalState.PAUSED
 
+    // Added for Joseo
+    private val evenVolume = EvenVolume(coroutineScope, dataStoreManager, streamRepository, ::forEachLiveHandle)
+
     init {
         if (MpvLibrary.INSTANCE == null) {
             Logger.e(TAG, "libmpv not available — playback will fail until mpv is installed.")
@@ -155,6 +158,7 @@ class MpvPlayerAdapter(
 
         // Modified for Joseo
         OwnVolume.start(coroutineScope, dataStoreManager)
+        evenVolume.start()
 
         // Load crossfade settings
         coroutineScope.launch {
@@ -1939,7 +1943,7 @@ class MpvPlayerAdapter(
                                 return@launch
                             }
                             resolvedSource = source
-                            createMediaPlayerInternal(source)
+                            createMediaPlayerInternal(source, mediaItem.mediaId)
                         }
 
                     if (player == null) {
@@ -2034,7 +2038,10 @@ class MpvPlayerAdapter(
      * [MpvVideoFrameSource], the successor of `VlcVideoSurfacePanel`. Audio sources get a
      * headless handle with `vid=no`/`vo=null`, so no video stream is ever decoded or fetched.
      */
-    private fun createMediaPlayerInternal(source: PlayableSource): MpvPlayer? {
+    private fun createMediaPlayerInternal(
+        source: PlayableSource,
+        mediaId: String,
+    ): MpvPlayer? {
         // VLC used --network-caching=10000 globally and :network-caching=15000 for video.
         val cacheSeconds = if (source.isVideo) 15 else 10
         return if (source.isVideo) {
@@ -2043,7 +2050,7 @@ class MpvPlayerAdapter(
         } else {
             Logger.d(TAG, "Creating audio-only player")
             MpvPlayer.create(audioOnly = true, networkCacheSeconds = cacheSeconds, liveStream = source.isLive)
-        }
+        }?.also { evenVolume.apply(it, mediaId) }
     }
 
     /**
@@ -2425,7 +2432,7 @@ class MpvPlayerAdapter(
                                 Logger.e(TAG, "Failed to extract URL for crossfade")
                                 null
                             } else {
-                                createMediaPlayerInternal(nextSource)?.also { newPlayer ->
+                                createMediaPlayerInternal(nextSource, nextMediaItem.mediaId)?.also { newPlayer ->
                                     newPlayer.loadFile(buildPlaybackUrl(nextSource), startPaused = true, startMs = incomingStartMs)
                                 }
                             }
@@ -3435,7 +3442,7 @@ class MpvPlayerAdapter(
                                 // mpv has no separate "parse without playing" call like vlcj's
                                 // media().prepare(); loading held at pause=yes is the equivalent,
                                 // and additionally warms the demuxer cache.
-                                val player = createMediaPlayerInternal(source)
+                                val player = createMediaPlayerInternal(source, mediaItem.mediaId)
                                 if (player == null) {
                                     Logger.w(TAG, "Precaching skipped for ${mediaItem.mediaId}: could not create mpv player")
                                 } else {
