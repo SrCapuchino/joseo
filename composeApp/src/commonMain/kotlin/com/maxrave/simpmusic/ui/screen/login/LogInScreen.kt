@@ -69,6 +69,7 @@ import com.maxrave.domain.repository.BrowserProfile
 import com.maxrave.domain.repository.BrowserProfileStatus
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.Platform
+import com.maxrave.simpmusic.escritorio.GoogleLoginPage
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.getPlatform
@@ -218,8 +219,16 @@ fun LoginScreen(
             val desktopState = browserState
             if (browserViewModel != null && desktopState != null) {
                 if (!desktopState.loading && desktopState.profiles.isEmpty() && desktopState.error == null) {
-                    // No browser found: retain the exact existing guide text and blog button.
-                    PlatformWebView(state, Config.LOG_IN_URL, aboveContent = {}, clearCookies = false, onPageFinished = {})
+                    // Modified for Joseo: a sign-in window in place of the guide to doing it by hand.
+                    GoogleLoginPage(
+                        addAccount = { settingsViewModel.addAccount(it.cookie, it.netscapeCookie) },
+                        onDone = {
+                            coroutineScope.launch {
+                                viewModel.makeToast(getString(Res.string.login_success))
+                                navController.navigateUp()
+                            }
+                        },
+                    )
                 } else {
                     BrowserLoginPanel(
                         state = desktopState,

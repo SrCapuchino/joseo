@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Entrar con Google en el PC**: se abre una ventana de Chrome o Edge para iniciar sesión en la página de Google, y al terminar se cierra sola y Joseo queda con la sesión. Antes salía un cartel de que no se podía.
 - **Importar a favoritos**: al importar una lista se elige si va a una playlist o a *Mis favoritos*, en el mismo orden y sin repetir los que ya estén. El enlace de las canciones favoritas de Deezer se reconoce solo.
 - **Joseo para Windows**, primera versión. Barra del reproductor fija abajo, con volumen, letra y cola a mano; al tocar la carátula se abre a pantalla completa, con la portada a un lado y la letra o la cola al otro (Esc la cierra). Listas en tabla, con álbum y duración. Lateral con *Sala* y *Mi móvil*, salas a dos columnas, clic derecho para el menú de una canción, espacio para pausar, Ctrl+flechas para cambiar de canción y Ctrl+F para buscar. Se instala sin permisos de administrador, abre los archivos `.joseo` con doble clic y se actualiza sola, como en el móvil.
 - **Móvil y PC con la misma biblioteca**: en el PC, *Mi móvil* enseña un código; en el móvil, *Ajustes → Sincronización de biblioteca* lo escanea. Pasan me gusta, artistas, álbumes, playlists e historial por la red de casa, al abrir Joseo y cada 15 minutos. Las descargas no pasan.
@@ -33,6 +34,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
+- **Si una canción falla porque no hay sesión iniciada, se avisa de eso** y de cómo iniciarla (en el PC, con el móvil), en lugar de «tiempo agotado, comprueba la conexión».
 - **Las 8 siguientes de la cola quedan preparadas**: además de las 2 que ya preparaba el reproductor, se buscan los enlaces de las 6 de después, de una en una y cuando la canción lleva unos segundos sonando. Al pasar de canción no hay que esperar a YouTube. Si YouTube deja de responder, para un cuarto de hora. Cómo se carga la canción que se toca no cambia.
 - **El mix de la canción que suena está en la pestaña *Cola***. Deja sonando la canción y llena la cola con parecidas.
 - **La primera canción arranca antes**: el descifrado de YouTube se prepara al abrir la app, en segundo plano. No cambia cómo se reproducen las canciones.

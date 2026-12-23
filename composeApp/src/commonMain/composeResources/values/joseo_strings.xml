@@ -222,7 +222,7 @@
     <string name="pc_phone_connect">Connect your phone</string>
     <string name="pc_phone_connect_description">Your likes, playlists and history, the same on both. Scan a code and that is it.</string>
     <string name="pc_sign_in">Bring your Google sign-in</string>
-    <string name="pc_sign_in_description">Many songs do not play without it. On your phone: Settings → Send sign-ins to desktop. Or click here to sign in on this computer.</string>
+    <string name="pc_sign_in_description">Songs do not play without it. On your phone: Settings → Send sign-ins to desktop. Or click here to sign in on this computer.</string>
     <string name="import_to">Save to</string>
     <string name="import_to_playlist">A playlist</string>
     <string name="import_to_likes">My favorites</string>
@@ -230,4 +230,17 @@
     <string name="pc_mini_window">Mini window</string>
     <string name="pc_mute">Mute</string>
     <string name="pc_open_player">Open the player</string>
+    <string name="sign_in_needed">Your Google sign-in is missing</string>
+    <string name="sign_in_needed_text">YouTube turned this song down because nobody is signed in to Joseo here. Sign in and tap the song again.</string>
+    <string name="sign_in_needed_paired">The quickest way is your phone, which is already connected: in Joseo, Settings → Send sign-ins to desktop. Then accept here.</string>
+    <string name="sign_in_needed_phone">Use my phone</string>
+    <string name="sign_in_needed_here">Sign in here</string>
+    <string name="google_login_title">Sign in with Google</string>
+    <string name="google_login_text">A browser window opens for you to sign in on Google\u2019s own page. Joseo never sees your password, and the window closes by itself.</string>
+    <string name="google_login_waiting">Sign in in the window that has opened. This page moves on by itself.</string>
+    <string name="google_login_button">Sign in with Google</string>
+    <string name="google_login_closed">The window closed before you signed in. Try again.</string>
+    <string name="google_login_rejected">YouTube Music did not accept that session. Try again.</string>
+    <string name="google_login_failed">The window could not be opened. Try again, or use your phone.</string>
+    <string name="google_login_no_browser">It needs Chrome or Edge, and neither was found. Use your phone.</string>
 </resources>

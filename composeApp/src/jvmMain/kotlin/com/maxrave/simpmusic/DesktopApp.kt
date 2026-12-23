@@ -58,6 +58,7 @@ import com.maxrave.domain.repository.LibrarySyncHostRepository
 import com.maxrave.data.io.getHomeFolderPath
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.di.viewModelModule
+import com.maxrave.simpmusic.escritorio.SignInNeeded
 import com.maxrave.simpmusic.expect.DesktopFullscreen
 import com.maxrave.simpmusic.joseo.JoseoDesktop
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
@@ -328,7 +329,9 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
     }
 
     val mediaPlayerHandler by inject<MediaPlayerHandler>(MediaPlayerHandler::class.java)
-    mediaPlayerHandler.showToast = { type ->
+    mediaPlayerHandler.showToast = toast@{ type ->
+        // Modified for Joseo
+        if (type is ToastType.PlayerError && SignInNeeded.onSongFailed()) return@toast
         showToast(
             when (type) {
                 ToastType.ExplicitContent -> {

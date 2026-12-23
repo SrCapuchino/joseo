@@ -222,7 +222,7 @@
     <string name="pc_phone_connect">Conecta tu móvil</string>
     <string name="pc_phone_connect_description">Tus me gusta, tus playlists y tu historial, iguales en los dos. Escaneas un código y listo.</string>
     <string name="pc_sign_in">Trae tu sesión de Google</string>
-    <string name="pc_sign_in_description">Sin ella muchas canciones no suenan. En el móvil: Ajustes → Enviar inicio de sesión al escritorio. O pulsa aquí para entrar en este ordenador.</string>
+    <string name="pc_sign_in_description">Sin ella las canciones no suenan. En el móvil: Ajustes → Enviar inicio de sesión al escritorio. O pulsa aquí para entrar en este ordenador.</string>
     <string name="import_to">Guardar en</string>
     <string name="import_to_playlist">Una playlist</string>
     <string name="import_to_likes">Mis favoritos</string>
@@ -230,4 +230,17 @@
     <string name="pc_mini_window">Ventana pequeña</string>
     <string name="pc_mute">Silenciar</string>
     <string name="pc_open_player">Abrir el reproductor</string>
+    <string name="sign_in_needed">Falta tu sesión de Google</string>
+    <string name="sign_in_needed_text">YouTube ha rechazado esta canción porque aquí no hay ninguna sesión iniciada en Joseo. Inicia sesión y vuelve a tocar la canción.</string>
+    <string name="sign_in_needed_paired">Lo más rápido es con tu móvil, que ya está conectado: en Joseo, Ajustes → Enviar inicio de sesión al escritorio. Luego acepta aquí.</string>
+    <string name="sign_in_needed_phone">Usar mi móvil</string>
+    <string name="sign_in_needed_here">Iniciar sesión aquí</string>
+    <string name="google_login_title">Entra con Google</string>
+    <string name="google_login_text">Se abre una ventana del navegador para que entres en la página de Google. Joseo no ve tu contraseña, y la ventana se cierra sola.</string>
+    <string name="google_login_waiting">Entra en la ventana que se ha abierto. Al terminar, esto sigue solo.</string>
+    <string name="google_login_button">Entrar con Google</string>
+    <string name="google_login_closed">La ventana se ha cerrado antes de entrar. Prueba otra vez.</string>
+    <string name="google_login_rejected">YouTube Music no ha aceptado esa sesión. Prueba otra vez.</string>
+    <string name="google_login_failed">No se ha podido abrir la ventana. Prueba otra vez o usa tu móvil.</string>
+    <string name="google_login_no_browser">Hace falta Chrome o Edge y no se ha encontrado ninguno. Usa tu móvil.</string>
 </resources>

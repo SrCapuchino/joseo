@@ -82,8 +82,8 @@ import simpmusic.composeapp.generated.resources.pc_sign_in_description
 private const val PHONE_CARD_CLOSED = "joseo_pc_phone_card_closed"
 
 /**
- * What a computer still lacks, on top of Home: a paired phone, then the Google session, without which
- * YouTube turns most songs down. Nothing on a phone, nor once both are there.
+ * What a computer still lacks, on top of Home: the Google session, without which YouTube turns the songs
+ * down, and a paired phone. Nothing on a phone, nor once both are there.
  */
 @Composable
 fun DesktopWelcome(navController: NavController) {
@@ -102,19 +102,19 @@ fun DesktopWelcome(navController: NavController) {
     }
 
     Column {
+        if (signedIn == false) {
+            WelcomeCard(
+                title = stringResource(Res.string.pc_sign_in),
+                text = stringResource(Res.string.pc_sign_in_description),
+                onClick = { navController.navigate(LoginDestination) },
+            )
+        }
         if (closed == false && !state.isPaired) {
             WelcomeCard(
                 title = stringResource(Res.string.pc_phone_connect),
                 text = stringResource(Res.string.pc_phone_connect_description),
                 onClick = { pairing = true },
                 onClose = { scope.launch { settings.putString(PHONE_CARD_CLOSED, DataStoreManager.TRUE) } },
-            )
-        }
-        if (signedIn == false && (state.isPaired || closed == true)) {
-            WelcomeCard(
-                title = stringResource(Res.string.pc_sign_in),
-                text = stringResource(Res.string.pc_sign_in_description),
-                onClick = { navController.navigate(LoginDestination) },
             )
         }
     }

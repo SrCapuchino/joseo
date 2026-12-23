@@ -59,6 +59,7 @@ import com.maxrave.domain.mediaservice.handler.ToastType
 import com.maxrave.domain.repository.LibrarySyncPhoneRepository
 import com.maxrave.logger.Logger
 import com.maxrave.media3.di.setServiceActivitySession
+import com.maxrave.simpmusic.escritorio.SignInNeeded
 import com.maxrave.simpmusic.librarycopy.AppOpenTasks
 import com.maxrave.simpmusic.playlistimport.MAX_PLAYLIST_FILE_BYTES
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
@@ -379,7 +380,9 @@ class MainActivity : AppCompatActivity() {
         mediaPlayerHandler.pushPlayerError = { it ->
             pushPlayerError(it)
         }
-        mediaPlayerHandler.showToast = { type ->
+        mediaPlayerHandler.showToast = toast@{ type ->
+            // Modified for Joseo
+            if (type is ToastType.PlayerError && SignInNeeded.onSongFailed()) return@toast
             viewModel.makeToast(
                 when (type) {
                     is ToastType.ExplicitContent -> {

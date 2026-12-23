@@ -22,6 +22,7 @@ package com.maxrave.simpmusic
 import com.maxrave.simpmusic.escritorio.DesktopPlayer
 import com.maxrave.simpmusic.escritorio.DesktopPlayerBarSpace
 import com.maxrave.simpmusic.escritorio.LocalSongColumns
+import com.maxrave.simpmusic.escritorio.SignInNeededHost
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.appupdate.AppUpdateHost
 import com.maxrave.simpmusic.appupdate.AppUpdater
@@ -1036,6 +1037,11 @@ fun App(
                     },
                     onSignIn = { navController.navigate(LoginDestination) { launchSingleTop = true } },
                 )
+                // Added for Joseo: a song turned down for lack of a login says so.
+                SignInNeededHost {
+                    isShowNowPlaylistScreen = false
+                    navController.navigate(LoginDestination) { launchSingleTop = true }
+                }
                 if (showYouTubeSessionExpiredDialog) {
                     AlertDialog(
                         onDismissRequest = viewModel::dismissYouTubeSessionExpired,
