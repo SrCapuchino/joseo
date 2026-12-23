@@ -243,4 +243,5 @@
     <string name="google_login_rejected">YouTube Music no ha aceptado esa sesión. Prueba otra vez.</string>
     <string name="google_login_failed">No se ha podido abrir la ventana. Prueba otra vez o usa tu móvil.</string>
     <string name="google_login_no_browser">Hace falta Chrome o Edge y no se ha encontrado ninguno. Usa tu móvil.</string>
+    <string name="normalize_volume_pc">Baja las canciones más altas para que todas suenen parecido</string>
 </resources>

@@ -518,6 +518,7 @@ import simpmusic.composeapp.generated.resources.monthly
 import simpmusic.composeapp.generated.resources.never
 import simpmusic.composeapp.generated.resources.no_account
 import simpmusic.composeapp.generated.resources.normalize_volume
+import simpmusic.composeapp.generated.resources.normalize_volume_pc
 import simpmusic.composeapp.generated.resources.not_available_while_casting
 import simpmusic.composeapp.generated.resources.now_playing_style
 import simpmusic.composeapp.generated.resources.now_playing_style_apple_music
@@ -1820,6 +1821,18 @@ fun SettingScreen(
                                 )
                             }
                         }
+                    }
+                }
+            }
+            // Added for Joseo
+            if (getPlatform() == Platform.Desktop) {
+                item(key = "audio") {
+                    SettingGroup(title = stringResource(Res.string.audio)) {
+                        SettingItem(
+                            title = stringResource(Res.string.normalize_volume),
+                            subtitle = stringResource(Res.string.normalize_volume_pc),
+                            switch = (normalizeVolume to { viewModel.setNormalizeVolume(it) }),
+                        )
                     }
                 }
             }

@@ -243,4 +243,5 @@
     <string name="google_login_rejected">YouTube Music did not accept that session. Try again.</string>
     <string name="google_login_failed">The window could not be opened. Try again, or use your phone.</string>
     <string name="google_login_no_browser">It needs Chrome or Edge, and neither was found. Use your phone.</string>
+    <string name="normalize_volume_pc">Brings the loudest songs down, so they all sound about as loud</string>
 </resources>

@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Normalizar volumen en el PC** (*Ajustes → Audio*), que solo estaba en el móvil: baja las canciones grabadas más altas para que todas suenen parecido. Apagado de serie.
 - **El PC se entera de las versiones nuevas sin cerrarlo**: Joseo sigue abierto junto al reloj al cerrar la ventana, y solo miraba al arrancar. Ahora mira cada 3 horas, y si se instala una versión a mano con Joseo abierto, al volver a abrirlo entra la nueva en vez de la vieja.
 - **Entrar con Google en el PC**: se abre una ventana de Chrome o Edge para iniciar sesión en la página de Google, y al terminar se cierra sola y Joseo queda con la sesión. Antes salía un cartel de que no se podía.
 - **Importar a favoritos**: al importar una lista se elige si va a una playlist o a *Mis favoritos*, en el mismo orden y sin repetir los que ya estén. El enlace de las canciones favoritas de Deezer se reconoce solo.
