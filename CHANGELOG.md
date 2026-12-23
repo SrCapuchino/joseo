@@ -7,6 +7,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Buscar propio**: géneros y tus artistas al entrar, tu biblioteca y sugerencias mientras escribes, y un mejor resultado seguido de canciones, artistas, álbumes y playlists. Cada canción lleva su menú **⋮** (me gusta, añadir a playlist, mix…). Los vídeos solo salen en su propio filtro.
+- **Biblioteca propia**: favoritos, descargas y más escuchadas arriba, y debajo una sola lista con tus playlists, álbumes, artistas y podcasts, con filtros, orden y buscador.
+- Botón de reproducir en la barra superior de álbumes y playlists, a mano cuando la lista ya se ha desplazado.
+- **Volver a importar una playlist la completa**: añade al final las canciones que falten, sin repetir las que ya están ni crear otra lista.
 - **Importar playlists** de Spotify, Deezer y Apple Music con su enlace (+ → *Importar playlist*, o compartiéndola con Joseo desde la otra app), de un CSV de Exportify, TuneMyMusic o Soundiiz, o pegando una canción por línea. Dice qué canciones no ha encontrado. Busca unas 100 por minuto y espera si YouTube pide una pausa.
 - **Reproductor propio**, en una sola pantalla y sin deslizar hacia abajo. Al tocar la carátula o *Letras*, la carátula se encoge a la esquina y aparece la letra; con *Cola* pasa lo mismo. Los controles no se mueven, y *Mix* y la salida de audio quedan a un toque. Compartir la letra como foto, ajustarla y verla a pantalla completa están encima de la letra. Los demás estilos siguen en *Ajustes → Estilo de Sonando Ahora*.
 - **Inicio propio**, hecho con lo que escuchas en la app y no con lo que manda YouTube: accesos a favoritos, descargas y playlists, *Volver a escuchar*, tus más escuchadas, favoritos olvidados, novedades de los artistas que sigues, álbumes para ti, playlists y artistas.
@@ -19,6 +23,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
+- Al importar, la búsqueda es más permisiva: no se atasca con tildes, «Remastered», «feat.», unos segundos de diferencia o artistas escritos de otra forma. Las que podrían ser otra versión se importan y se señalan, y tocar una canción dudosa o no encontrada la busca.
 - El mix de una canción se lanza desde el menú de la propia canción.
 - Tres pestañas: Inicio, Biblioteca y Buscar. Las estadísticas están en Biblioteca.
 - Cuando una canción no se puede reproducir, el aviso lo dice así en vez de culpar a la conexión.

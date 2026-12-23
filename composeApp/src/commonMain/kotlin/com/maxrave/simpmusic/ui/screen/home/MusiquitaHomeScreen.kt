@@ -70,20 +70,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil3.compose.AsyncImage
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.extension.now
@@ -99,14 +94,18 @@ import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.SheetHandle
 import com.maxrave.simpmusic.ui.component.SheetSurface
-import com.maxrave.simpmusic.ui.component.painterPlaylistThumbnail
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
+import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
+import com.maxrave.simpmusic.ui.component.joseo.ShelfCard
+import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
+import com.maxrave.simpmusic.ui.component.joseo.ShelfHeader
+import com.maxrave.simpmusic.ui.component.joseo.SubtitleText
+import com.maxrave.simpmusic.ui.component.joseo.TitleText
+import com.maxrave.simpmusic.ui.component.joseo.playlistHolder
 import com.maxrave.simpmusic.ui.component.taste.libraryCardColor
-import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
 import com.maxrave.simpmusic.ui.icon.Download
 import com.maxrave.simpmusic.ui.icon.Favorite
 import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
-import com.maxrave.simpmusic.ui.icon.PlayArrow
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Tune
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
@@ -159,7 +158,6 @@ import simpmusic.composeapp.generated.resources.home_recent
 
 // Added for Musiquita: Home built from the listener's own music. See MusiquitaHomeViewModel.
 
-private val EDGE = 16.dp
 private const val TILE_PLAYLISTS = 4
 
 private val HomeSection.title: StringResource
@@ -324,7 +322,7 @@ fun MusiquitaHomeScreen(
                     .then(if (atTop) Modifier else Modifier.hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()))
                     .onSizeChanged { headerHeight = it.height }
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = EDGE, vertical = 8.dp),
+                    .padding(horizontal = SHELF_EDGE, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -396,13 +394,13 @@ private fun QuickTiles(
             playlists.forEach { playlist ->
                 add { modifier ->
                     Tile(modifier, playlist.title, null, onClick = { navController.navigate(LocalPlaylistDestination(playlist.id)) }) {
-                        Cover(playlist.thumbnail, playlistHolder(playlist.title, 56.dp), Modifier.size(56.dp))
+                        ShelfCover(playlist.thumbnail, playlistHolder(playlist.title, 56.dp), Modifier.size(56.dp))
                     }
                 }
             }
         }
     Column(
-        modifier = Modifier.padding(horizontal = EDGE),
+        modifier = Modifier.padding(horizontal = SHELF_EDGE),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         tiles.chunked(2).forEach { row ->
@@ -463,62 +461,6 @@ private fun Tile(
     }
 }
 
-/** The shelf's name; the whole left side opens its page when it has one. */
-@Composable
-private fun ShelfHeader(
-    title: String,
-    onPlay: (() -> Unit)? = null,
-    onSeeAll: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = EDGE, end = 8.dp, top = 24.dp, bottom = 4.dp).height(44.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .then(if (onSeeAll != null) Modifier.clickable(onClick = onSeeAll) else Modifier)
-                    .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = typo().titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (onSeeAll != null) {
-                Spacer(Modifier.width(6.dp))
-                Icon(
-                    SimpIcons.ArrowForwardIos,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-        }
-        if (onPlay != null) {
-            IconButton(onClick = onPlay) {
-                Box(
-                    modifier = Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        SimpIcons.PlayArrow,
-                        contentDescription = title,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun SongShelf(
     section: HomeSection,
@@ -530,11 +472,11 @@ private fun SongShelf(
     Column {
         ShelfHeader(title, onPlay = { onPlay(songs, 0, title) })
         LazyRow(
-            contentPadding = PaddingValues(horizontal = EDGE),
+            contentPadding = PaddingValues(horizontal = SHELF_EDGE),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(songs, key = { _, song -> song.videoId }) { index, song ->
-                Card(
+                ShelfCard(
                     width = 140.dp,
                     title = song.title,
                     subtitle = song.artistLine,
@@ -563,7 +505,7 @@ private fun RankedShelf(
         LazyHorizontalGrid(
             rows = GridCells.Fixed(rows),
             modifier = Modifier.fillMaxWidth().height(64.dp * rows),
-            contentPadding = PaddingValues(horizontal = EDGE),
+            contentPadding = PaddingValues(horizontal = SHELF_EDGE),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(songs, key = { _, song -> song.videoId }) { index, song ->
@@ -586,7 +528,7 @@ private fun RankedShelf(
                         maxLines = 1,
                         modifier = Modifier.width(32.dp),
                     )
-                    Cover(song.thumbnails, rememberHolderPainter(square = true), Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)))
+                    ShelfCover(song.thumbnails, rememberHolderPainter(square = true), Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)))
                     Column(Modifier.padding(start = 12.dp)) {
                         TitleText(song.title)
                         SubtitleText(song.artistLine)
@@ -607,11 +549,11 @@ private fun AlbumShelf(
     Column {
         ShelfHeader(stringResource(section.title), onSeeAll = onSeeAll)
         LazyRow(
-            contentPadding = PaddingValues(horizontal = EDGE),
+            contentPadding = PaddingValues(horizontal = SHELF_EDGE),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(albums, key = { it.browseId }) { album ->
-                Card(
+                ShelfCard(
                     width = 152.dp,
                     title = album.title,
                     subtitle = listOf(album.artist, album.year).filter { it.isNotBlank() }.joinToString(" · "),
@@ -632,11 +574,11 @@ private fun PlaylistShelf(
     Column {
         ShelfHeader(stringResource(section.title))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = EDGE),
+            contentPadding = PaddingValues(horizontal = SHELF_EDGE),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(playlists, key = { it.id }) { playlist ->
-                Card(
+                ShelfCard(
                     width = 140.dp,
                     title = playlist.title,
                     subtitle = null,
@@ -659,11 +601,11 @@ private fun ArtistShelf(
     Column {
         ShelfHeader(stringResource(section.title), onSeeAll = onSeeAll)
         LazyRow(
-            contentPadding = PaddingValues(horizontal = EDGE),
+            contentPadding = PaddingValues(horizontal = SHELF_EDGE),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(artists, key = { it.channelId }) { artist ->
-                Card(
+                ShelfCard(
                     width = 104.dp,
                     title = artist.name,
                     subtitle = null,
@@ -676,77 +618,6 @@ private fun ArtistShelf(
         }
     }
 }
-
-@Composable
-private fun playlistHolder(
-    title: String,
-    size: Dp,
-): Painter = painterPlaylistThumbnail(title, style = typo().bodySmall, sizeDp = size to size)
-
-@Composable
-private fun Card(
-    width: Dp,
-    title: String,
-    subtitle: String?,
-    cover: String?,
-    holder: Painter = rememberHolderPainter(square = true),
-    shape: Shape = RoundedCornerShape(12.dp),
-    centered: Boolean = false,
-    onClick: () -> Unit,
-    onLongClick: (() -> Unit)? = null,
-) {
-    Column(
-        modifier =
-            Modifier
-                .width(width)
-                .clip(RoundedCornerShape(12.dp))
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-    ) {
-        Cover(cover, holder, Modifier.size(width).clip(shape))
-        Spacer(Modifier.height(8.dp))
-        TitleText(title)
-        // Holds its line when empty, so the row keeps one height.
-        if (subtitle != null) SubtitleText(subtitle)
-        Spacer(Modifier.height(4.dp))
-    }
-}
-
-@Composable
-private fun Cover(
-    url: String?,
-    holder: Painter,
-    modifier: Modifier,
-) {
-    AsyncImage(
-        model = url,
-        placeholder = holder,
-        error = holder,
-        fallback = holder,
-        contentDescription = null,
-        contentScale = ContentScale.Crop,
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun TitleText(text: String) =
-    Text(
-        text = text,
-        style = typo().labelMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-
-@Composable
-private fun SubtitleText(text: String) =
-    Text(
-        text = text,
-        style = typo().bodySmall,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
 
 @Composable
 private fun EmptyHome(onSearch: () -> Unit) {

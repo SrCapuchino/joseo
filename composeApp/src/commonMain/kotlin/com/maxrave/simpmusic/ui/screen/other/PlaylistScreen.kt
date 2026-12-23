@@ -19,6 +19,7 @@
 
 package com.maxrave.simpmusic.ui.screen.other
 
+import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -178,7 +179,8 @@ import simpmusic.composeapp.generated.resources.baseline_downloaded
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.downloading
 import simpmusic.composeapp.generated.resources.error
-import simpmusic.composeapp.generated.resources.no_description
+import simpmusic.composeapp.generated.resources.list_pause
+import simpmusic.composeapp.generated.resources.list_play
 import simpmusic.composeapp.generated.resources.playlist
 import simpmusic.composeapp.generated.resources.radio
 import simpmusic.composeapp.generated.resources.search
@@ -665,7 +667,8 @@ fun PlaylistScreen(
                                                             Spacer(modifier = Modifier.height(20.dp))
                                                             // Apple Music-style action row:
                                                             // [Shuffle][Play pill][Download/More] (cluster centered, all 48dp matching size)
-                                                            val isThisPlaying = isPlaying && playingPlaylistId == data.id
+                                                            val isThisQueue = playingPlaylistId == data.id
+                                                            val isThisPlaying = isPlaying && isThisQueue
                                                             Row(
                                                                 modifier =
                                                                     Modifier
@@ -702,7 +705,7 @@ fun PlaylistScreen(
                                                                             .clip(CircleShape)
                                                                             .background(Color.White)
                                                                             .clickable {
-                                                                                if (isThisPlaying) {
+                                                                                if (isThisQueue) {
                                                                                     sharedViewModel.onUIEvent(UIEvent.PlayPause)
                                                                                 } else {
                                                                                     viewModel.onUIEvent(PlaylistUIEvent.PlayAll)
@@ -720,7 +723,7 @@ fun PlaylistScreen(
                                                                         )
                                                                         Spacer(modifier = Modifier.width(4.dp))
                                                                         Text(
-                                                                            text = if (isThisPlaying) "Pause" else "Play",
+                                                                            text = stringResource(if (isThisPlaying) Res.string.list_pause else Res.string.list_play),
                                                                             color = Color.Black,
                                                                             style = typo().labelLarge,
                                                                         )
@@ -878,7 +881,8 @@ fun PlaylistScreen(
                                                 if (isPortrait) {
                                                     // Apple Music-style action row:
                                                     // [Shuffle][Play pill][Download/More] (cluster centered, all 48dp matching size)
-                                                    val isThisPlaying = isPlaying && playingPlaylistId == data.id
+                                                    val isThisQueue = playingPlaylistId == data.id
+                                                    val isThisPlaying = isPlaying && isThisQueue
                                                     Row(
                                                         modifier =
                                                             Modifier
@@ -915,7 +919,7 @@ fun PlaylistScreen(
                                                                     .clip(CircleShape)
                                                                     .background(Color.White)
                                                                     .clickable {
-                                                                        if (isThisPlaying) {
+                                                                        if (isThisQueue) {
                                                                             sharedViewModel.onUIEvent(UIEvent.PlayPause)
                                                                         } else {
                                                                             viewModel.onUIEvent(PlaylistUIEvent.PlayAll)
@@ -933,7 +937,7 @@ fun PlaylistScreen(
                                                                 )
                                                                 Spacer(modifier = Modifier.width(4.dp))
                                                                 Text(
-                                                                    text = if (isThisPlaying) "Pause" else "Play",
+                                                                    text = stringResource(if (isThisPlaying) Res.string.list_pause else Res.string.list_play),
                                                                     color = Color.Black,
                                                                     style = typo().labelLarge,
                                                                 )
@@ -1018,26 +1022,23 @@ fun PlaylistScreen(
                                                     }
                                                 }
                                                 val uriHandler = LocalUriHandler.current
-                                                DescriptionView(
-                                                    modifier =
-                                                        Modifier
-                                                            .padding(
-                                                                top = 8.dp,
-                                                            ),
-                                                    text =
-                                                        state.data.description.let {
-                                                            if (!it.isNullOrEmpty()) {
-                                                                it
-                                                            } else {
-                                                                stringResource(Res.string.no_description)
-                                                            }
+                                                // Modified for Joseo: nothing is said when there is no description.
+                                                if (!state.data.description.isNullOrBlank()) {
+                                                    DescriptionView(
+                                                        modifier =
+                                                            Modifier
+                                                                .padding(
+                                                                    top = 8.dp,
+                                                                ),
+                                                        text =
+                                                            state.data.description.orEmpty(),
+                                                        limitLine = 3,
+                                                        onTimeClicked = {},
+                                                        onURLClicked = { url ->
+                                                            uriHandler.openUri(url)
                                                         },
-                                                    limitLine = 3,
-                                                    onTimeClicked = {},
-                                                    onURLClicked = { url ->
-                                                        uriHandler.openUri(url)
-                                                    },
-                                                )
+                                                    )
+                                                }
                                                 Text(
                                                     text =
                                                         if (data.isRadio) {
@@ -1390,6 +1391,13 @@ fun PlaylistScreen(
                             }
                         },
                         actions = {
+                            BarPlayButton(isPlaying && playingPlaylistId == data.id) {
+                                if (playingPlaylistId == data.id) {
+                                    sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                                } else {
+                                    viewModel.onUIEvent(PlaylistUIEvent.PlayAll)
+                                }
+                            }
                             IconButton(
                                 onClick = {
                                     showSearchBar = !showSearchBar

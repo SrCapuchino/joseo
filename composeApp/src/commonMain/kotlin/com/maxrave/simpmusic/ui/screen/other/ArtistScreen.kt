@@ -210,7 +210,6 @@ import simpmusic.composeapp.generated.resources.liked_songs
 import simpmusic.composeapp.generated.resources.liked_songs_by
 import simpmusic.composeapp.generated.resources.liked_songs_count
 import simpmusic.composeapp.generated.resources.more
-import simpmusic.composeapp.generated.resources.no_description
 import simpmusic.composeapp.generated.resources.popular
 import simpmusic.composeapp.generated.resources.related_artists
 import simpmusic.composeapp.generated.resources.share
@@ -1410,23 +1409,26 @@ private fun ArtistSections(
             )
         }
         val urlHandler = LocalUriHandler.current
-        ElevatedCard(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(8.dp),
-            colors =
-                CardDefaults.elevatedCardColors().copy(
-                    containerColor = descriptionTint.rgbFactor(0.5f),
-                ),
-        ) {
-            DescriptionView(
-                modifier = Modifier.padding(16.dp),
-                text = state.data.description ?: stringResource(Res.string.no_description),
-                limitLine = 5,
-                onTimeClicked = {},
-                onURLClicked = { url ->
-                    urlHandler.openUri(url)
-                },
-            )
+        // Modified for Joseo: no empty card when there is no description.
+        if (!state.data.description.isNullOrBlank()) {
+            ElevatedCard(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                shape = RoundedCornerShape(8.dp),
+                colors =
+                    CardDefaults.elevatedCardColors().copy(
+                        containerColor = descriptionTint.rgbFactor(0.5f),
+                    ),
+            ) {
+                DescriptionView(
+                    modifier = Modifier.padding(16.dp),
+                    text = state.data.description.orEmpty(),
+                    limitLine = 5,
+                    onTimeClicked = {},
+                    onURLClicked = { url ->
+                        urlHandler.openUri(url)
+                    },
+                )
+            }
         }
         EndOfPage()
     }

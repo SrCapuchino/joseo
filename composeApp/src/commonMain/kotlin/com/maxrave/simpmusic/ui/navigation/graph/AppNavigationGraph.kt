@@ -53,9 +53,9 @@ import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.home.MusiquitaHomeScreen
 import com.maxrave.simpmusic.ui.screen.home.analytics.AnalyticsScreen
 import com.maxrave.simpmusic.ui.screen.home.wrapped.WrappedScreen
-import com.maxrave.simpmusic.ui.screen.library.LibraryScreen
+import com.maxrave.simpmusic.ui.screen.library.joseo.JoseoLibraryScreen
 import com.maxrave.simpmusic.ui.screen.library.MixForYouScreen
-import com.maxrave.simpmusic.ui.screen.other.SearchScreen
+import com.maxrave.simpmusic.ui.screen.other.joseo.JoseoSearchScreen
 import com.maxrave.simpmusic.ui.screen.player.FullscreenPlayer
 
 // Modified for Musiquita: [aurora] pages draw the aurora background when the theme has one.
@@ -122,12 +122,14 @@ fun AppNavigationGraph(
             )
         }
         screen<SearchDestination>(aurora = true) {
-            SearchScreen(
+            // Modified for Joseo: our Search, not SearchScreen.
+            JoseoSearchScreen(
                 navController = navController,
             )
         }
         screen<LibraryDestination>(aurora = true) {
-            LibraryScreen(
+            // Modified for Joseo: our Library, not LibraryScreen.
+            JoseoLibraryScreen(
                 innerPadding = innerPadding,
                 navController = navController,
                 onScrolling = onScrolling,

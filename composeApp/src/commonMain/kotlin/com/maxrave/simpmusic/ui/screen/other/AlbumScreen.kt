@@ -19,6 +19,7 @@
 
 package com.maxrave.simpmusic.ui.screen.other
 
+import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -154,7 +155,8 @@ import simpmusic.composeapp.generated.resources.album_length
 import simpmusic.composeapp.generated.resources.baseline_downloaded
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.downloading
-import simpmusic.composeapp.generated.resources.no_description
+import simpmusic.composeapp.generated.resources.list_pause
+import simpmusic.composeapp.generated.resources.list_play
 import simpmusic.composeapp.generated.resources.other_version
 import simpmusic.composeapp.generated.resources.year_and_category
 
@@ -178,6 +180,11 @@ fun AlbumScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Modified for Joseo: Pause shows only while it sounds, and Play resumes this album instead of restarting it.
+    val controller by sharedViewModel.controllerState.collectAsStateWithLifecycle()
+    val isThisQueue = playingVideoId.isNotEmpty() && playingPlaylistId == browseId.replaceFirst("VL", "")
+    val isThisPlaying = isThisQueue && controller.isPlaying
 
     var showBottomSheet by rememberSaveable { mutableStateOf(false) }
     var albumBottomSheetShow by rememberSaveable { mutableStateOf(false) }
@@ -503,9 +510,6 @@ fun AlbumScreen(
                                                         Spacer(modifier = Modifier.height(20.dp))
                                                         // Apple Music-style action row:
                                                         // [Shuffle][Play pill][Download] (cluster centered, all 48dp matching size)
-                                                        val isThisPlaying =
-                                                            playingVideoId.isNotEmpty() &&
-                                                                playingPlaylistId == browseId.replaceFirst("VL", "")
                                                         Row(
                                                             modifier =
                                                                 Modifier
@@ -538,7 +542,7 @@ fun AlbumScreen(
                                                                         .clip(CircleShape)
                                                                         .background(Color.White)
                                                                         .clickable {
-                                                                            if (isThisPlaying) {
+                                                                            if (isThisQueue) {
                                                                                 sharedViewModel.onUIEvent(UIEvent.PlayPause)
                                                                             } else {
                                                                                 uiState.listTrack.firstOrNull()?.let {
@@ -558,7 +562,7 @@ fun AlbumScreen(
                                                                     )
                                                                     Spacer(modifier = Modifier.width(4.dp))
                                                                     Text(
-                                                                        text = if (isThisPlaying) "Pause" else "Play",
+                                                                        text = stringResource(if (isThisPlaying) Res.string.list_pause else Res.string.list_play),
                                                                         color = Color.Black,
                                                                         style = typo().labelLarge,
                                                                     )
@@ -707,9 +711,6 @@ fun AlbumScreen(
                                             // The landscape header carries its own copy of this cluster beside the
                                             // artwork, so it only belongs here in portrait.
                                             if (isPortrait) {
-                                                val isThisPlaying =
-                                                    playingVideoId.isNotEmpty() &&
-                                                        playingPlaylistId == browseId.replaceFirst("VL", "")
                                                 Row(
                                                     modifier =
                                                         Modifier
@@ -742,7 +743,7 @@ fun AlbumScreen(
                                                                 .clip(CircleShape)
                                                                 .background(Color.White)
                                                                 .clickable {
-                                                                    if (isThisPlaying) {
+                                                                    if (isThisQueue) {
                                                                         sharedViewModel.onUIEvent(UIEvent.PlayPause)
                                                                     } else {
                                                                         uiState.listTrack.firstOrNull()?.let {
@@ -762,7 +763,7 @@ fun AlbumScreen(
                                                             )
                                                             Spacer(modifier = Modifier.width(4.dp))
                                                             Text(
-                                                                text = if (isThisPlaying) "Pause" else "Play",
+                                                                text = stringResource(if (isThisPlaying) Res.string.list_pause else Res.string.list_play),
                                                                 color = Color.Black,
                                                                 style = typo().labelLarge,
                                                             )
@@ -842,21 +843,21 @@ fun AlbumScreen(
                                                     }
                                                 }
                                             }
-                                            DescriptionView(
-                                                text =
-                                                    uiState.description?.let {
-                                                        it.ifEmpty { null }
-                                                    } ?: stringResource(Res.string.no_description),
-                                                onTimeClicked = { raw ->
-                                                    // Don't handle time click
-                                                },
-                                                onURLClicked = { url ->
-                                                    uriHandler.openUri(
-                                                        url,
-                                                    )
-                                                },
-                                                modifier = Modifier.padding(vertical = 8.dp),
-                                            )
+                                            // Modified for Joseo: nothing is said when there is no description.
+                                            uiState.description?.takeIf { it.isNotBlank() }?.let { about ->
+                                                DescriptionView(
+                                                    text = about,
+                                                    onTimeClicked = { raw ->
+                                                        // Don't handle time click
+                                                    },
+                                                    onURLClicked = { url ->
+                                                        uriHandler.openUri(
+                                                            url,
+                                                        )
+                                                    },
+                                                    modifier = Modifier.padding(vertical = 8.dp),
+                                                )
+                                            }
                                             Text(
                                                 text =
                                                     stringResource(
@@ -990,6 +991,15 @@ fun AlbumScreen(
                                     true,
                                 ) {
                                     navController.navigateUp()
+                                }
+                            }
+                        },
+                        actions = {
+                            BarPlayButton(isThisPlaying) {
+                                if (isThisQueue) {
+                                    sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                                } else {
+                                    uiState.listTrack.firstOrNull()?.let { viewModel.playTrack(it) }
                                 }
                             }
                         },

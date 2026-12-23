@@ -19,6 +19,9 @@
 
 package com.maxrave.simpmusic.ui.screen.library
 
+import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
+import simpmusic.composeapp.generated.resources.list_pause
+import simpmusic.composeapp.generated.resources.list_play
 import simpmusic.composeapp.generated.resources.playlist
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
@@ -820,8 +823,8 @@ fun LocalPlaylistScreen(
                                             Spacer(modifier = Modifier.height(20.dp))
                                             // Apple Music-style action row: [Shuffle][Play pill][Download][Suggest]
                                             // centered cluster. Suggest (AI) only shows when synced with YouTube.
-                                            val isThisPlaying =
-                                                isPlaying && playingPlaylistId == LOCAL_PLAYLIST_ID + uiState.id
+                                            val isThisQueue = playingPlaylistId == LOCAL_PLAYLIST_ID + uiState.id
+                                            val isThisPlaying = isPlaying && isThisQueue
                                             Row(
                                                 modifier =
                                                     Modifier
@@ -860,7 +863,7 @@ fun LocalPlaylistScreen(
                                                             .clip(CircleShape)
                                                             .background(Color.White)
                                                             .clickable {
-                                                                if (isThisPlaying) {
+                                                                if (isThisQueue) {
                                                                     sharedViewModel.onUIEvent(UIEvent.PlayPause)
                                                                 } else {
                                                                     viewModel.onUIEvent(LocalPlaylistUIEvent.PlayClick)
@@ -882,7 +885,7 @@ fun LocalPlaylistScreen(
                                                         )
                                                         Spacer(modifier = Modifier.width(4.dp))
                                                         Text(
-                                                            text = if (isThisPlaying) "Pause" else "Play",
+                                                            text = stringResource(if (isThisPlaying) Res.string.list_pause else Res.string.list_play),
                                                             color = Color.Black,
                                                             style = typo().labelLarge,
                                                         )
@@ -1067,8 +1070,8 @@ fun LocalPlaylistScreen(
                                 if (isPortrait) {
                                     // Apple Music-style action row: [Shuffle][Play pill][Download][Suggest]
                                     // centered cluster. Suggest (AI) only shows when synced with YouTube.
-                                    val isThisPlaying =
-                                        isPlaying && playingPlaylistId == LOCAL_PLAYLIST_ID + uiState.id
+                                    val isThisQueue = playingPlaylistId == LOCAL_PLAYLIST_ID + uiState.id
+                                    val isThisPlaying = isPlaying && isThisQueue
                                     Row(
                                         modifier =
                                             Modifier
@@ -1107,7 +1110,7 @@ fun LocalPlaylistScreen(
                                                     .clip(CircleShape)
                                                     .background(Color.White)
                                                     .clickable {
-                                                        if (isThisPlaying) {
+                                                        if (isThisQueue) {
                                                             sharedViewModel.onUIEvent(UIEvent.PlayPause)
                                                         } else {
                                                             viewModel.onUIEvent(LocalPlaylistUIEvent.PlayClick)
@@ -1129,7 +1132,7 @@ fun LocalPlaylistScreen(
                                                 )
                                                 Spacer(modifier = Modifier.width(4.dp))
                                                 Text(
-                                                    text = if (isThisPlaying) "Pause" else "Play",
+                                                    text = stringResource(if (isThisPlaying) Res.string.list_pause else Res.string.list_play),
                                                     color = Color.Black,
                                                     style = typo().labelLarge,
                                                 )
@@ -1771,6 +1774,16 @@ fun LocalPlaylistScreen(
                         true,
                     ) {
                         navController.navigateUp()
+                    }
+                }
+            },
+            actions = {
+                val isThisQueue = playingPlaylistId == LOCAL_PLAYLIST_ID + uiState.id
+                BarPlayButton(isPlaying && isThisQueue) {
+                    if (isThisQueue) {
+                        sharedViewModel.onUIEvent(UIEvent.PlayPause)
+                    } else {
+                        viewModel.onUIEvent(LocalPlaylistUIEvent.PlayClick)
                     }
                 }
             },

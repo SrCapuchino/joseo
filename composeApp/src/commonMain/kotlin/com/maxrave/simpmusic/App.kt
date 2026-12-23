@@ -151,6 +151,7 @@ import androidx.navigation.toRoute
 import com.maxrave.simpmusic.utils.isAppLinkAvailable
 import com.maxrave.simpmusic.utils.libraryTabOf
 import com.maxrave.simpmusic.utils.normalizedRoomCode
+import com.maxrave.simpmusic.viewModel.JoseoSearchViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownTypography
@@ -296,6 +297,7 @@ fun App(
         rememberHazeState()
 
     val playlistImporter: PlaylistImporter = koinInject()
+    val joseoSearch: JoseoSearchViewModel = koinInject()
     LaunchedEffect(intent) {
         val intent = intent ?: return@LaunchedEffect
         val data = intent.data
@@ -998,10 +1000,18 @@ fun App(
                 }
 
                 // Added for Joseo
-                PlaylistImportHost(playlistImporter, onSeePlaylists = {
-                    viewModel.requestLibraryTab(LibraryChipType.LOCAL_PLAYLIST)
-                    navController.navigate(LibraryDestination) { launchSingleTop = true }
-                })
+                PlaylistImportHost(
+                    importer = playlistImporter,
+                    onSeePlaylists = {
+                        viewModel.requestLibraryTab(LibraryChipType.LOCAL_PLAYLIST)
+                        navController.navigate(LibraryDestination) { launchSingleTop = true }
+                    },
+                    onSearch = { song ->
+                        playlistImporter.hide()
+                        joseoSearch.search(song)
+                        navController.navigate(SearchDestination) { launchSingleTop = true }
+                    },
+                )
                 if (showYouTubeSessionExpiredDialog) {
                     AlertDialog(
                         onDismissRequest = viewModel::dismissYouTubeSessionExpired,

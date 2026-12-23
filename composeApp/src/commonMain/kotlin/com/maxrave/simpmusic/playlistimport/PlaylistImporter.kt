@@ -88,6 +88,10 @@ internal sealed interface ImportStep {
         val missing: List<String>,
         /** Songs YouTube would not let us look up now. */
         val unsearched: Int = 0,
+        /** Brought over, but perhaps as another recording. */
+        val doubtful: List<String> = emptyList(),
+        /** Songs added to a playlist that was already here; null when it is new. */
+        val added: Int? = null,
     ) : ImportStep
 
     data class Failed(
@@ -189,7 +193,7 @@ class PlaylistImporter(
                     when (progress) {
                         is ImportProgress.Matching -> _step.value = ImportStep.Searching(progress.processed, progress.total, progress.waiting)
                         is ImportProgress.Success ->
-                            _step.value = ImportStep.Done(label, progress.result.songsImported, progress.result.missing, progress.result.unsearched)
+                            _step.value = progress.result.run { ImportStep.Done(label, songsImported, missing, unsearched, doubtful, added) }
                         // Only when every single search failed.
                         is ImportProgress.Error -> _step.value = ImportStep.Failed(ImportProblem.NO_CONNECTION)
                         else -> Unit

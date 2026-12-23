@@ -9,7 +9,7 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 - ✅ Cristal activado de serie, 18 paletas y fondo aurora fijo.
 - ✅ Reproductor propio en una sola pantalla.
 - ✅ Inicio propio y personalizable, carátulas de disco, nombre y logo de Joseo.
-- Repaso de Buscar, artista y álbum con el mismo criterio que Inicio.
+- ✅ Buscar y Biblioteca propios, y repaso ligero de álbum, playlist y artista.
 - Aurora animada (medir antes el rendimiento con el cristal) y nivel de animaciones.
 - Primera canción más rápida: preparar el descifrado al abrir la app (toca la reproducción, hay que aprobarlo antes).
 - Gota líquida en la barra inferior, estilos de barra de progreso y diseño Vinilo del reproductor.
@@ -18,7 +18,7 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 ## Playlists
 - Inteligentes, con reglas («más escuchadas este mes», «me gusta de 2024»…). SimpMusic trae listas automáticas fijas, sin reglas propias.
 - Carpetas, color, emoji y portada en collage.
-- ✅ Importar de Spotify, Deezer, Apple Music, CSV y texto. Falta elegir a mano entre las dudosas (reglas en `docs/diseno.md`).
+- ✅ Importar de Spotify, Deezer, Apple Music, CSV y texto. Reimportar completa la lista. Falta sustituir una dudosa desde la propia lista (reglas en `docs/diseno.md`).
 
 ## Modo DJ
 - Bloques de favoritas, descubrimientos y «hace tiempo que no la escuchas», sobre la radio y el crossfade que ya existen.

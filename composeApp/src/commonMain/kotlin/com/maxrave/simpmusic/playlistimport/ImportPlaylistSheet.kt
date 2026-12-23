@@ -24,6 +24,7 @@ package com.maxrave.simpmusic.playlistimport
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +86,7 @@ import com.maxrave.simpmusic.ui.component.SheetSurface
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.CheckCircle
 import com.maxrave.simpmusic.ui.icon.Error
+import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.readPickedFile
@@ -100,9 +102,12 @@ import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.import_again
+import simpmusic.composeapp.generated.resources.import_complete
+import simpmusic.composeapp.generated.resources.import_added
 import simpmusic.composeapp.generated.resources.import_background
 import simpmusic.composeapp.generated.resources.import_done
 import simpmusic.composeapp.generated.resources.import_done_named
+import simpmusic.composeapp.generated.resources.import_doubtful
 import simpmusic.composeapp.generated.resources.import_field
 import simpmusic.composeapp.generated.resources.import_file
 import simpmusic.composeapp.generated.resources.import_go
@@ -129,6 +134,7 @@ import simpmusic.composeapp.generated.resources.retry
 fun PlaylistImportHost(
     importer: PlaylistImporter,
     onSeePlaylists: () -> Unit,
+    onSearch: (String) -> Unit,
 ) {
     val visible by importer.visible.collectAsStateWithLifecycle()
     val step by importer.step.collectAsStateWithLifecycle()
@@ -143,12 +149,14 @@ fun PlaylistImportHost(
         )
     }
     if (visible) {
-        ImportPlaylistSheet(step, importer, onSeePlaylists)
+        ImportPlaylistSheet(step, importer, onSeePlaylists, onSearch)
     }
 }
 
 private suspend fun doneMessage(done: ImportStep.Done): String {
     val total = done.found + done.missing.size + done.unsearched
+    val label = done.name.ifBlank { getString(Res.string.import_unnamed) }
+    done.added?.let { return if (it == 0) getString(Res.string.import_complete, label) else getString(Res.string.import_added, label, it) }
     return if (done.name.isBlank()) {
         getString(Res.string.import_done, done.found, total)
     } else {
@@ -162,6 +170,7 @@ private fun ImportPlaylistSheet(
     step: ImportStep,
     importer: PlaylistImporter,
     onSeePlaylists: () -> Unit,
+    onSearch: (String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -203,6 +212,7 @@ private fun ImportPlaylistSheet(
                             importer.hide()
                             onSeePlaylists()
                         },
+                        onSearch = onSearch,
                         onClose = close,
                     )
                 }
@@ -217,6 +227,7 @@ internal fun ImportStepContent(
     step: ImportStep,
     importer: PlaylistImporter,
     onSeePlaylists: () -> Unit,
+    onSearch: (String) -> Unit,
     onClose: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
@@ -230,7 +241,7 @@ internal fun ImportStepContent(
                 }
             is ImportStep.Ready -> Ready(step, importer)
             is ImportStep.Searching -> Searching(step, importer, onClose)
-            is ImportStep.Done -> Done(step, importer, onSeePlaylists)
+            is ImportStep.Done -> Done(step, importer, onSeePlaylists, onSearch)
             is ImportStep.Failed -> Failed(step, importer)
         }
     }
@@ -376,6 +387,7 @@ private fun ColumnScope.Done(
     step: ImportStep.Done,
     importer: PlaylistImporter,
     onSeePlaylists: () -> Unit,
+    onSearch: (String) -> Unit,
 ) {
     var message by remember(step) { mutableStateOf("") }
     LaunchedEffect(step) { message = doneMessage(step) }
@@ -388,26 +400,39 @@ private fun ColumnScope.Done(
             modifier = Modifier.padding(top = 10.dp),
         )
     }
-    if (step.missing.isNotEmpty()) {
-        Text(
-            text = stringResource(Res.string.import_missing),
-            style = typo().labelMedium,
-            modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
-        )
-        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp)) {
-            items(step.missing) { song ->
-                Text(
-                    text = song,
-                    style = typo().bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
+    if (step.missing.isNotEmpty() || step.doubtful.isNotEmpty()) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp)) {
+            if (step.missing.isNotEmpty()) {
+                item { SongsTitle(stringResource(Res.string.import_missing)) }
+                items(step.missing) { song -> SongToSearch(song, onSearch) }
+            }
+            if (step.doubtful.isNotEmpty()) {
+                item { SongsTitle(stringResource(Res.string.import_doubtful)) }
+                items(step.doubtful) { song -> SongToSearch(song, onSearch) }
             }
         }
     }
     Buttons {
         TextButton(onClick = importer::reset) { ButtonText(stringResource(Res.string.import_again)) }
         Button(onClick = onSeePlaylists) { ButtonText(stringResource(Res.string.import_see_playlists)) }
+    }
+}
+
+@Composable
+private fun SongsTitle(text: String) = Text(text = text, style = typo().labelMedium, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+
+/** A tap looks the song up in Search, where its menu adds it to any playlist. */
+@Composable
+private fun SongToSearch(
+    song: String,
+    onSearch: (String) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { onSearch(song.replace(" · ", " ")) }.heightIn(min = 44.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = song, style = typo().bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Icon(SimpIcons.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
 }
 
