@@ -21,7 +21,6 @@
 
 package com.maxrave.simpmusic.ui.screen.player.content.joseo
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,7 +43,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.simpmusic.expect.ui.isLyricsBlurSupported
+import com.maxrave.simpmusic.ui.component.joseo.playerGlass
 import com.maxrave.simpmusic.ui.component.AppleMusicLyricPaddingX
 import com.maxrave.simpmusic.ui.component.LyricsOffsetFloatingControl
 import com.maxrave.simpmusic.ui.component.LyricsView
@@ -182,8 +181,7 @@ private fun JoseoNoLyrics(
             Box(
                 modifier =
                     Modifier
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(JoseoGlassFill)
+                        .playerGlass(RoundedCornerShape(24.dp))
                         .clickable(role = Role.Button, onClick = onFind)
                         .padding(horizontal = 22.dp, vertical = 13.dp),
             ) {

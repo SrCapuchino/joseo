@@ -25,10 +25,13 @@ android {
         applicationId = "com.musiquita.player"
         minSdk = 26
         targetSdk = 36
+        // Modified for Joseo: scripts/build-apk.sh passes the minute of the build, so each one is newer
+        // than the last and the app can tell that it has an update.
         versionCode =
-            libs.versions.version.code
-                .get()
-                .toInt()
+            providers.gradleProperty("joseoBuild").orNull?.toInt()
+                ?: libs.versions.version.code
+                    .get()
+                    .toInt()
         versionName =
             libs.versions.version.name
                 .get()

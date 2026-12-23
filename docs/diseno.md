@@ -22,6 +22,8 @@ Cinco capas, de abajo arriba:
 4. Borde de luz: 1 px blanco al 10 % (claro 70 %), más brillo interior arriba de blanco al 22 %.
 5. Sombra: `0 10 30` negro 0,45 y `0 2 6` negro 0,25.
 
+En Joseo (`JoseoGlass.kt`): reflejo blanco 0,16 → 0,04 (45 %) → 0 (75 %) → 0,05 en oscuro, y 0,5 en claro; borde de 1 px con degradado diagonal 0,55 → 0,14 → 0,34. Las tarjetas llevan tinte blanco al 7 % (claro 55 %) sin desenfoque.
+
 - Cristal con desenfoque solo en lo que flota (barra, mini-reproductor, hojas). Dentro de listas, tinte sin desenfoque.
 - Sin desenfoque, sumar 0,45 a la opacidad del tinte en lo flotante y 0,1 en listas, para que el texto se lea.
 - Calidad: Alta, Equilibrada (desenfoque × 0,55) y Ahorro (sin desenfoque).
@@ -33,7 +35,7 @@ Cinco capas, de abajo arriba:
   - Centros (x, y): (0,10, 0,08), (0,95, 0,35), (0,25, 0,85). Tamaño: 0,95 × lado mayor.
   - Ciclo de 26 s, fases 0, 0,33 y 0,66, amplitud 50–60 px, escala ± 12 %.
 - Otros: malla, foco, dúo, carátula desenfocada, degradado y sólido.
-- Viñeta inferior 0,85 para que se lea el texto.
+- Viñeta inferior 0,85 para que se lea el texto. En Joseo es 0,34 y la opacidad 0,56 (claro 0,42): con 0,85 la barra y el mini-reproductor quedaban sobre casi negro y el cristal no tenía nada que refractar.
 - Se pausa con el reproductor abierto y en segundo plano, y va **detrás** de la capa que se desenfoca. Si no, el cristal se recalcula en cada fotograma.
 
 ### Paletas

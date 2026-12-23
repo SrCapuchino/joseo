@@ -20,6 +20,8 @@
 package com.maxrave.simpmusic
 
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
+import com.maxrave.simpmusic.appupdate.AppUpdateHost
+import com.maxrave.simpmusic.appupdate.AppUpdater
 import com.maxrave.simpmusic.playlistimport.PlaylistImportHost
 import com.maxrave.simpmusic.ui.tips.TipLayer
 import com.maxrave.simpmusic.ui.tips.FeatureTipCoordinator
@@ -169,6 +171,7 @@ import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.koin.mp.KoinPlatform
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.do_not_show_again
@@ -999,6 +1002,9 @@ fun App(
                     }
                 }
 
+                // Added for Joseo: only the Android app has an updater.
+                val appUpdater = remember { KoinPlatform.getKoin().getOrNull<AppUpdater>() }
+                if (appUpdater != null) AppUpdateHost(appUpdater, blocked = appDialogOpen || isShowNowPlaylistScreen)
                 // Added for Joseo
                 PlaylistImportHost(
                     importer = playlistImporter,

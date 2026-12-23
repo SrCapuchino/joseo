@@ -23,8 +23,10 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 
 // Added for Musiquita: its palettes and its aurora page background (docs/diseno.md).
@@ -74,38 +76,60 @@ fun auroraFrom(accent: Color): List<Color> = listOf(accent, lerp(accent, Color(0
 private val AuroraBlobs = listOf(Offset(0.10f, 0.08f) to 1f, Offset(0.95f, 0.35f) to 0.9f, Offset(0.25f, 0.85f) to 0.8f)
 
 /**
- * Three soft blobs over [base] and a vignette that darkens towards the bottom, where text and the
- * player sit. Deliberately still: the glass surfaces refract this page, so moving it would make
- * every one of them redraw on every frame.
+ * Three soft blobs over [base] and a vignette that darkens towards the bottom, where the text ends. It
+ * stays light enough for the bar and the mini player to have colour to refract. Deliberately still: the
+ * glass surfaces refract this page, so moving it would make every one of them redraw on every frame.
+ *
+ * Keeps its brushes while the size stays the same, so a page and its glass can both draw it cheaply.
  */
-fun Modifier.auroraBackground(
-    colors: List<Color>,
-    base: Color,
-    isDark: Boolean,
-): Modifier =
-    drawWithCache {
-        val strength = (if (isDark) 0.55f else 0.4f) * 0.75f
+class AuroraPainter(
+    private val colors: List<Color>,
+    private val base: Color,
+    private val isDark: Boolean,
+) {
+    private var paintedFor = Size.Unspecified
+    private var layers: List<Brush> = emptyList()
+
+    fun draw(scope: DrawScope) =
+        with(scope) {
+            if (size != paintedFor) {
+                paintedFor = size
+                layers = brushes(size)
+            }
+            drawRect(base)
+            layers.forEach { drawRect(it) }
+        }
+
+    private fun brushes(size: Size): List<Brush> {
+        val strength = if (isDark) 0.56f else 0.42f
         val radius = size.maxDimension * 0.95f * 0.7071f
         val blobs =
             AuroraBlobs.zip(colors).map { (blob, color) ->
                 val (center, share) = blob
                 Brush.radialGradient(
                     0f to color.copy(alpha = strength * share),
-                    0.35f to color.copy(alpha = strength * share * 0.45f),
-                    0.7f to color.copy(alpha = 0f),
+                    0.35f to color.copy(alpha = strength * share * 0.5f),
+                    0.8f to color.copy(alpha = 0f),
                     center = Offset(size.width * center.x, size.height * center.y),
                     radius = radius,
                 )
             }
         val vignette =
             if (isDark) {
-                Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Black.copy(alpha = 0.15f), 1f to base.copy(alpha = 0.85f))
+                Brush.verticalGradient(0f to Color.Transparent, 0.4f to base.copy(alpha = 0.28f), 1f to base.copy(alpha = 0.34f))
             } else {
-                Brush.verticalGradient(0f to base.copy(alpha = 0f), 1f to base.copy(alpha = 0.6f))
+                Brush.verticalGradient(0f to base.copy(alpha = 0f), 1f to base.copy(alpha = 0.35f))
             }
-        onDrawBehind {
-            drawRect(base)
-            blobs.forEach { drawRect(it) }
-            drawRect(vignette)
-        }
+        return blobs + vignette
+    }
+}
+
+fun Modifier.auroraBackground(
+    colors: List<Color>,
+    base: Color,
+    isDark: Boolean,
+): Modifier =
+    drawWithCache {
+        val painter = AuroraPainter(colors, base, isDark)
+        onDrawBehind { painter.draw(this) }
     }

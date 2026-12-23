@@ -10,6 +10,7 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 - ✅ Reproductor propio en una sola pantalla.
 - ✅ Inicio propio y personalizable, carátulas de disco, nombre y logo de Joseo.
 - ✅ Buscar y Biblioteca propios, y repaso ligero de álbum, playlist y artista.
+- ✅ Cristal con borde de luz y reflejo en toda la interfaz.
 - Aurora animada (medir antes el rendimiento con el cristal) y nivel de animaciones.
 - Primera canción más rápida: preparar el descifrado al abrir la app (toca la reproducción, hay que aprobarlo antes).
 - Gota líquida en la barra inferior, estilos de barra de progreso y diseño Vinilo del reproductor.

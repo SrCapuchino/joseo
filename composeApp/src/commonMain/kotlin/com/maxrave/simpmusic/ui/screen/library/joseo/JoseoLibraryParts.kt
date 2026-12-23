@@ -50,6 +50,7 @@ import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.SleeveFan
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
+import com.maxrave.simpmusic.ui.component.joseo.glassCard
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
 import com.maxrave.simpmusic.ui.component.joseo.SubtitleText
 import com.maxrave.simpmusic.ui.component.joseo.playlistHolder
@@ -221,8 +222,7 @@ private fun CollectionTile(
     Column(
         modifier =
             modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(container)
+                .glassCard(RoundedCornerShape(16.dp))
                 .clickable(onClick = onClick)
                 .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 8.dp),
     ) {

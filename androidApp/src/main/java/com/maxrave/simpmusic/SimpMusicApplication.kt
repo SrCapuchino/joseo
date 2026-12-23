@@ -60,6 +60,7 @@ import org.koin.core.component.get
 import org.koin.core.component.inject
 import org.koin.core.context.loadKoinModules
 import org.koin.core.context.startKoin
+import com.maxrave.simpmusic.appupdate.appUpdateModule
 import com.maxrave.simpmusic.carlights.carLightsModule
 import org.koin.core.logger.Level
 import org.simpmusic.crashlytics.configCrashlytics
@@ -100,6 +101,8 @@ class SimpMusicApplication :
             )
             loadKoinModules(viewModelModule)
             loadKoinModules(carLightsModule)
+            // Added for Joseo
+            loadKoinModules(appUpdateModule)
         }
         // provide custom configuration
         val workConfig =

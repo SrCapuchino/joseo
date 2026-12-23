@@ -1,0 +1,34 @@
+# Joseo
+
+Reproductor de música para Android. Es un fork personal de [SimpMusic](https://github.com/maxrave-dev/SimpMusic), de maxrave-dev, con interfaz propia.
+
+## Instalar
+
+1. Descarga el `.apk` de la [última versión](https://github.com/SrCapuchino/joseo/releases/latest) desde el móvil. Hace falta Android 8 o superior y un procesador de 64 bits.
+2. Ábrelo y permite instalar aplicaciones de ese origen cuando Android lo pida.
+3. En Joseo, inicia sesión en *Ajustes* con tu cuenta de Google. Sin sesión, YouTube rechaza algunas canciones.
+
+A partir de ahí se actualiza sola: al abrirla mira si hay versión nueva, y basta con pulsar *Actualizar*. También puedes mirarlo en *Ajustes → Buscar actualizaciones*.
+
+## Qué cambia respecto a SimpMusic
+
+- Inicio, Buscar, Biblioteca y reproductor propios, con cristal y fondo aurora.
+- Carátulas de disco en lugar de miniaturas de vídeo.
+- Importar playlists de Spotify, Deezer, Apple Music, CSV o texto.
+- Me gusta, artistas seguidos y playlists se quedan en el móvil.
+
+El detalle está en [CHANGELOG.md](../CHANGELOG.md).
+
+## Compilar
+
+```bash
+git clone --recurse-submodules https://github.com/SrCapuchino/joseo.git
+cd joseo
+bash scripts/build-apk.sh
+```
+
+El submódulo `core` es la rama `core` de este mismo repositorio, y parte de [maxrave-dev/core](https://github.com/maxrave-dev/core).
+
+## Licencia y créditos
+
+Based on SimpMusic by maxrave-dev. Licencia GPLv3 con los términos adicionales de [LICENSE](../LICENSE). Joseo no está afiliado a SimpMusic, YouTube ni Google.

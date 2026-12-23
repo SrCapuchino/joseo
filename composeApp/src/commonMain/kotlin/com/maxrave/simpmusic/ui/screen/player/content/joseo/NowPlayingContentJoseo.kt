@@ -26,7 +26,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,7 +59,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -73,6 +71,7 @@ import androidx.compose.ui.util.lerp
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.component.joseo.playerGlass
 import com.maxrave.simpmusic.ui.component.hasTiming
 import com.maxrave.simpmusic.ui.icon.GraphicEq
 import com.maxrave.simpmusic.ui.icon.Headphones
@@ -437,9 +436,7 @@ private fun JoseoLyricPill(
             Modifier
                 .fillMaxWidth()
                 .height(40.dp)
-                .clip(shape)
-                .background(JoseoGlassFill)
-                .border(1.dp, JoseoGlassBorder, shape)
+                .playerGlass(shape)
                 .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.player_lyrics_open), onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {

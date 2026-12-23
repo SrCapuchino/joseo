@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Se actualiza sola**: al abrirse mira si hay versión nueva en GitHub, la descarga con wifi y solo queda pulsar *Actualizar*. También en *Ajustes → Buscar actualizaciones*.
 - **Buscar propio**: géneros y tus artistas al entrar, tu biblioteca y sugerencias mientras escribes, y un mejor resultado seguido de canciones, artistas, álbumes y playlists. Cada canción lleva su menú **⋮** (me gusta, añadir a playlist, mix…). Los vídeos solo salen en su propio filtro.
 - **Biblioteca propia**: favoritos, descargas y más escuchadas arriba, y debajo una sola lista con tus playlists, álbumes, artistas y podcasts, con filtros, orden y buscador.
 - Botón de reproducir en la barra superior de álbumes y playlists, a mano cuando la lista ya se ha desplazado.
@@ -23,6 +24,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
+- **El cristal se nota**: borde de luz en todo el contorno y reflejo en barra, botones, filtros, hojas, tarjetas y reproductor. Se tiñe menos de negro, y el fondo aurora tiene más color, también detrás de la barra inferior.
 - Al importar, la búsqueda es más permisiva: no se atasca con tildes, «Remastered», «feat.», unos segundos de diferencia o artistas escritos de otra forma. Las que podrían ser otra versión se importan y se señalan, y tocar una canción dudosa o no encontrada la busca.
 - El mix de una canción se lanza desde el menú de la propia canción.
 - Tres pestañas: Inicio, Biblioteca y Buscar. Las estadísticas están en Biblioteca.
@@ -34,6 +36,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - SimpMusic solo aparece en los créditos, como pide su licencia, y donde se nombra un servicio suyo.
 
 ### Corregido
+- Cargar una canción ya no puede estropear la petición de la siguiente mientras se prepara.
 - Si YouTube rechaza una canción pedida con la sesión, se vuelve a pedir como lo hace SimpMusic, sin ella.
 - Con la sesión de Google iniciada, las canciones se piden con esa sesión. SimpMusic las pide sin ella y YouTube puede rechazarlas por creer que eres un bot (sus avisos #2861 y #2946).
 

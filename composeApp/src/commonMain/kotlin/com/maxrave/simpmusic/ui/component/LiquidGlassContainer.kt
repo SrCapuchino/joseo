@@ -72,6 +72,7 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.ui.component.joseo.drawGlassLight
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import kotlinx.coroutines.CoroutineScope
@@ -122,7 +123,8 @@ fun Modifier.liquidGlass(
         isDark = isDark,
         backdrop = backdrop,
         layer = null,
-        luminance = { 0.5f },
+        // Modified for Joseo: 0.3, the mini player's over a dark page. At 0.5 these came out much blacker.
+        luminance = { if (isDark) 0.3f else 0.5f },
         shape = shape,
         interaction = if (interactive) interaction else null,
         highlight = highlight,
@@ -405,6 +407,8 @@ fun Modifier.drawInteractiveGlass(
                 // Stay "đục đen": darken more as the background brightens so the glass never washes
                 // out to white (shared by the bottom bar capsule, search FAB and detail-screen pills).
                 drawGlassVeil(isDark, lerp(minScrim, maxScrim, ((luminance() - 0.3f) / 0.5f).coerceIn(0f, 1f)))
+                // Modified for Joseo: every glass surface carries the same reflection and lit edge.
+                drawGlassLight(shape, isDark)
                 val press = interaction?.pressProgress ?: 0f
                 if (press > 0f) {
                     drawRect(

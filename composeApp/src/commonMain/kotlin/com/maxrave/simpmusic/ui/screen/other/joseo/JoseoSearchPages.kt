@@ -86,10 +86,10 @@ import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
 import com.maxrave.simpmusic.ui.component.joseo.ShelfHeader
 import com.maxrave.simpmusic.ui.component.joseo.SubtitleText
 import com.maxrave.simpmusic.ui.component.joseo.TitleText
+import com.maxrave.simpmusic.ui.component.joseo.glassCard
 import com.maxrave.simpmusic.ui.component.joseo.playlistHolder
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.component.selection.SongSelectionState
-import com.maxrave.simpmusic.ui.component.taste.libraryCardColor
 import com.maxrave.simpmusic.ui.icon.ArrowOutward
 import com.maxrave.simpmusic.ui.icon.Close
 import com.maxrave.simpmusic.ui.icon.History
@@ -446,8 +446,7 @@ private fun BestResult(
                 Modifier
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(libraryCardColor())
+                    .glassCard(RoundedCornerShape(16.dp))
                     .combinedClickable(
                         onClick = { result.open(actions) },
                         onLongClick = song?.let { { actions.onSongMenu(it.toSongEntity()) } },

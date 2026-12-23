@@ -112,4 +112,18 @@
     <string name="import_doubtful">May be another version. Tap one to look for the right one</string>
     <string name="import_added">%1$s was already here. New songs added: %2$d</string>
     <string name="import_complete">%1$s was already here and has no new songs</string>
+    <string name="app_update_title">Update available</string>
+    <string name="app_update_size">%1$d MB to download.</string>
+    <string name="app_update_downloading">Downloading…</string>
+    <string name="app_update_ready">Already downloaded. Joseo closes to install it; just open it again.</string>
+    <string name="app_update_installing">Installing…</string>
+    <string name="app_update_failed">It could not be downloaded or installed.</string>
+    <string name="app_update_download">Download</string>
+    <string name="app_update_install">Update</string>
+    <string name="app_update_later">Later</string>
+    <string name="app_update_check">Check for updates</string>
+    <string name="app_update_auto">Joseo also checks each time it opens</string>
+    <string name="app_update_checking">Checking…</string>
+    <string name="app_update_none">You have the latest version</string>
+    <string name="app_update_no_answer">Could not check. Try again later</string>
 </resources>

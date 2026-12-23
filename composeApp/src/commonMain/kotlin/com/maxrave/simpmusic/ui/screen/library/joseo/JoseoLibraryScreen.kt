@@ -76,7 +76,7 @@ import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
-import com.maxrave.simpmusic.expect.ui.rememberBackdrop
+import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
 import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
@@ -216,7 +216,7 @@ fun JoseoLibraryScreen(
     PlatformBackHandler(enabled = finding, onBack = stopFinding)
 
     val hazeState = rememberHazeState()
-    val backdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val backdrop = rememberPageBackdrop()
     var barHeight by remember { mutableIntStateOf(0) }
     val top = with(LocalDensity.current) { barHeight.toDp() }
 

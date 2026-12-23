@@ -85,7 +85,8 @@ import com.maxrave.domain.extension.now
 import com.maxrave.domain.utils.connectArtists
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
-import com.maxrave.simpmusic.expect.ui.rememberBackdrop
+import com.maxrave.simpmusic.ui.component.joseo.glassCard
+import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
 import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.ui.component.CreateActions
@@ -191,7 +192,7 @@ fun MusiquitaHomeScreen(
     val isScrollingUp by listState.isScrollingUp()
     val atTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
     val hazeState = rememberHazeState()
-    val backdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val backdrop = rememberPageBackdrop()
     var headerHeight by remember { mutableIntStateOf(0) }
 
     var menuSong by remember { mutableStateOf<SongEntity?>(null) }
@@ -440,8 +441,7 @@ private fun Tile(
         modifier =
             modifier
                 .height(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(libraryCardColor())
+                .glassCard(RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {

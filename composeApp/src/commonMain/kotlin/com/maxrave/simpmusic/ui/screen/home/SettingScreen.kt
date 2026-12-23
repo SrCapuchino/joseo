@@ -211,6 +211,7 @@ import com.maxrave.simpmusic.ui.component.MusiquitaPaletteDialog
 import com.maxrave.simpmusic.ui.theme.MusiquitaPalette
 import com.maxrave.simpmusic.ui.theme.parseThemeColorHex
 import com.maxrave.simpmusic.ui.theme.typo
+import com.maxrave.simpmusic.appupdate.AppUpdateSetting
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.ImportViewModel
 import com.maxrave.simpmusic.viewModel.SettingAlertState
@@ -3184,6 +3185,8 @@ fun SettingScreen(
                             navController.navigate(CreditDestination)
                         },
                     )
+                    // Added for Joseo: absent where the app cannot update itself.
+                    AppUpdateSetting()
                     // Only builds that can report have the switch: FOSS installs no sink.
                     if (Telemetry.isAvailable) {
                         SettingItem(

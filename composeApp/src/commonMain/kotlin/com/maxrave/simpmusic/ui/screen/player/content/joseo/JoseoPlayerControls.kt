@@ -28,7 +28,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MarqueeAnimationMode
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -68,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import com.maxrave.domain.mediaservice.handler.RepeatState
 import com.maxrave.simpmusic.extension.LeftToRight
 import com.maxrave.simpmusic.extension.titleMarquee
+import com.maxrave.simpmusic.ui.component.joseo.playerGlass
 import com.maxrave.simpmusic.ui.component.ExplicitBadge
 import com.maxrave.simpmusic.ui.component.heartBurst
 import com.maxrave.simpmusic.ui.component.rememberHeartBurstState
@@ -109,8 +109,6 @@ internal data class JoseoPlayerColors(
 )
 
 internal val JoseoSecondaryText = Color.White.copy(alpha = 0.72f)
-internal val JoseoGlassFill = Color.White.copy(alpha = 0.10f)
-internal val JoseoGlassBorder = Color.White.copy(alpha = 0.14f)
 private val LikedColor = Color(0xFFFF5C7A)
 
 /** A bare icon in a 48dp target: big enough to hit without looking, and always named for TalkBack. */
@@ -380,9 +378,7 @@ internal fun JoseoActionBar(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(shape)
-                .background(JoseoGlassFill)
-                .border(1.dp, JoseoGlassBorder, shape)
+                .playerGlass(shape)
                 .padding(5.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -448,7 +444,7 @@ internal fun JoseoToolButton(
                 .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.size(36.dp).background(JoseoGlassFill, CircleShape), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(36.dp).playerGlass(CircleShape), contentAlignment = Alignment.Center) {
             Icon(imageVector = icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
         }
     }

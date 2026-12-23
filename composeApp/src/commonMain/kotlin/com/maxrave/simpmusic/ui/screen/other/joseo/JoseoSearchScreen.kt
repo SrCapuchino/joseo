@@ -78,7 +78,7 @@ import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.expect.ui.SongRecognitionSheet
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
-import com.maxrave.simpmusic.expect.ui.rememberBackdrop
+import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
 import com.maxrave.simpmusic.extension.toAppDeepLinkOrNull
 import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
@@ -278,7 +278,7 @@ fun JoseoSearchScreen(
         )
 
     val hazeState = rememberHazeState()
-    val backdrop = rememberBackdrop(MaterialTheme.colorScheme.background)
+    val backdrop = rememberPageBackdrop()
     var barHeight by remember { mutableIntStateOf(0) }
     val top = with(LocalDensity.current) { barHeight.toDp() }
     val loading = state.parts.values.any { it is SearchPart.Loading }
