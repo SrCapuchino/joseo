@@ -127,4 +127,8 @@ data class ImportResult(
     val songsImported: Int,
     val skippedEntries: Int,
     val notFound: Int = 0,
+    /** Modified for Joseo: those songs by name ("Title · Artist"), so the user can look for them. */
+    val missing: List<String> = emptyList(),
+    /** Modified for Joseo: songs never looked up, because YouTube would not take more searches. */
+    val unsearched: Int = 0,
 )

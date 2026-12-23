@@ -27,6 +27,18 @@ import kotlin.test.assertNull
 
 /** How a track of a Spotify or Apple Music link file is matched to a YouTube Music search result. */
 class LinkImportMatchTest {
+    // Added for Joseo: real pairs that were missed, YouTube Music answering in Spanish.
+    @Test
+    fun `a guest credit written in another language still matches`() {
+        val vogue = track("v1", "VOGUE (con Tame Impala y FKA Twigs)", 188, "Don Toliver")
+        assertEquals(vogue, pickLinkImportMatch("VOGUE (feat. Tame Impala & FKA Twigs)", listOf("Don Toliver"), 187, listOf(vogue)))
+        val winter = track("v2", "Winter Ahead", 235, "V")
+        assertEquals(winter, pickLinkImportMatch("Winter Ahead (with PARK HYO SHIN)", listOf("V"), 234, listOf(winter)))
+        // "Con" is also how a title may start.
+        assertEquals("Con Altura", "Con Altura".withoutCredit())
+        assertEquals("(Con Calma)", "(Con Calma)".withoutCredit())
+    }
+
     @Test
     fun `a whole credit is split into its artists`() {
         assertEquals(listOf("KAROL G", "Judeline", "rusowsky"), linkImportArtists(listOf("KAROL G, Judeline & rusowsky")))

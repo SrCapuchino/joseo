@@ -39,11 +39,9 @@ import com.maxrave.domain.utils.toTrack
 import com.maxrave.domain.utils.trackMatchScore
 import com.maxrave.kotlinytmusicscraper.YouTube
 import com.maxrave.logger.Logger
+import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -65,10 +63,17 @@ private const val TAG = "ImportRepositoryImpl"
 private const val SONG_BATCH_SIZE = 500
 
 /**
- * How many tracks of a link file are searched on YouTube Music at once. Kept low because a 10,000
- * track file means 10,000+ searches from one connection, and YouTube throttles bursts.
+ * How a link file is searched on YouTube Music: two songs at a time and about a hundred a minute.
+ * Modified for Joseo: four at a time with no pause between them got the connection turned away.
  */
-private const val MATCH_PARALLELISM = 4
+private const val MATCH_PARALLELISM = 2
+private const val MATCH_GROUP_MILLIS = 1_200L
+
+/** How long to wait each time YouTube turns the searches away, before giving up on the rest. */
+private val MATCH_WAITS_MILLIS = listOf(60_000L, 180_000L, 300_000L)
+
+/** What YouTube answers to a connection that has asked too much. */
+private val REFUSAL_CODES = setOf(403, 429)
 
 /** How far apart, in seconds, a source track and a YouTube Music result may run and still match. */
 private const val MATCH_DURATION_TOLERANCE_SECONDS = 3
@@ -159,37 +164,25 @@ internal class ImportRepositoryImpl(
             return
         }
 
-        val matches = HashMap<String, Track>(songs.size)
-        var searched = 0
-        var failed = 0
-        var lastFailure: Throwable? = null
-        emit(ImportProgress.Matching(processed = 0, total = songs.size))
-        // Each group is searched in parallel and progress is emitted between groups: a flow may only
-        // emit from its own coroutine, so the searches cannot report progress themselves.
-        songs.chunked(MATCH_PARALLELISM).forEach { group ->
-            val results = coroutineScope { group.map { song -> async { song to findOnYouTubeMusic(song) } }.awaitAll() }
-            results.forEach { (song, result) ->
-                result
-                    .onSuccess { track ->
-                        if (track != null) {
-                            matches[song.key] = track
-                        } else {
-                            Logger.d(TAG, "import: not found on YouTube Music: ${song.title}")
-                        }
-                    }.onFailure { throwable ->
-                        failed++
-                        lastFailure = throwable
-                    }
-            }
-            searched += group.size
-            emit(ImportProgress.Matching(processed = searched, total = songs.size))
-        }
-        Logger.i(TAG, "import: link file, ${matches.size} of ${songs.size} tracks found, $failed searches failed")
+        // Modified for Joseo: at a walking pace, waiting when YouTube asks for a pause (see searchPaced).
+        val searched =
+            searchPaced(
+                items = songs,
+                parallelism = MATCH_PARALLELISM,
+                groupMillis = MATCH_GROUP_MILLIS,
+                waits = MATCH_WAITS_MILLIS,
+                isRefusal = { (it as? ResponseException)?.response?.status?.value in REFUSAL_CODES },
+                search = ::findOnYouTubeMusic,
+                onProgress = { done, waiting -> emit(ImportProgress.Matching(processed = done, total = songs.size, waiting = waiting)) },
+            )
+        val matches = searched.found.mapKeys { (song, _) -> song.key }
+        val unsearched = searched.unsearched.mapTo(HashSet()) { it.key }
+        Logger.i(TAG, "import: link file, ${matches.size} of ${songs.size} tracks found, ${searched.failures} failed, ${unsearched.size} not searched")
 
         // Every search failing means YouTube Music could not be reached, not that nothing exists
         // there; saying "N songs not found" would send the user looking in the wrong place.
-        if (failed == songs.size) {
-            emit(ImportProgress.Error(lastFailure?.message ?: invalidFileMessage))
+        if (matches.isEmpty() && searched.failures + unsearched.size == songs.size) {
+            emit(ImportProgress.Error(searched.lastFailure?.message ?: invalidFileMessage))
             return
         }
 
@@ -205,7 +198,10 @@ internal class ImportRepositoryImpl(
                         ImportPlaylist(title = playlist.title, thumbnail = playlist.thumbnail, videoIds = videoIds)
                     }
                 },
-            notFound = songs.size - matches.size,
+            notFound = songs.size - matches.size - unsearched.size,
+            // Modified for Joseo
+            missing = songs.filter { it.key !in matches && it.key !in unsearched }.map { song -> listOfNotNull(song.title, song.artistName?.joinToString()).joinToString(" · ") },
+            unsearched = unsearched.size,
             invalidFileMessage = invalidFileMessage,
         )
     }
@@ -239,6 +235,8 @@ internal class ImportRepositoryImpl(
         playlists: List<ImportPlaylist>,
         notFound: Int,
         invalidFileMessage: String,
+        missing: List<String> = emptyList(),
+        unsearched: Int = 0,
     ) {
         runCatching {
             val songIds = songs.mapTo(HashSet()) { it.videoId }
@@ -272,9 +270,11 @@ internal class ImportRepositoryImpl(
                 songsImported = written,
                 skippedEntries = skippedEntries,
                 notFound = notFound,
+                missing = missing,
+                unsearched = unsearched,
             )
         }.onSuccess { result ->
-            Logger.i(TAG, "import: $result")
+            Logger.i(TAG, "import: ${result.copy(missing = emptyList())}")
             emit(ImportProgress.Success(result))
         }.onFailure { throwable ->
             Logger.e(TAG, "import: failed while writing - ${throwable.message}")
@@ -296,6 +296,11 @@ internal fun linkImportArtists(artistName: List<String>?): List<String> =
         .map { it.trim() }
         .filter { it.isNotEmpty() }
 
+// Modified for Joseo: "(feat. X)" on one side is "(con X)" on the other, since YouTube Music translates it.
+private val BRACKETED_CREDIT = Regex("""\s*[(\[](?:feat|ft|featuring|with|con)\b[^)\]]*[)\]]""", RegexOption.IGNORE_CASE)
+
+internal fun String.withoutCredit(): String = replace(BRACKETED_CREDIT, "").ifBlank { this }
+
 /**
  * The YouTube Music result that is the same recording as a source track, or null. The rule the
  * lyrics and canvas lookups use: lengths within [MATCH_DURATION_TOLERANCE_SECONDS] when both are
@@ -315,7 +320,7 @@ internal fun pickLinkImportMatch(
             durationSeconds <= 0 || candidateSeconds <= 0 ||
                 abs(candidateSeconds - durationSeconds) <= MATCH_DURATION_TOLERANCE_SECONDS
         }.map { candidate ->
-            candidate to trackMatchScore(title, artists, candidate.title, candidate.artists.orEmpty().map { it.name })
+            candidate to trackMatchScore(title.withoutCredit(), artists, candidate.title.withoutCredit(), candidate.artists.orEmpty().map { it.name })
         }.filter { (_, score) -> score > 0f }
         .maxByOrNull { (_, score) -> score }
         ?.first
