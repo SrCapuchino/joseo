@@ -1818,6 +1818,9 @@ class YouTube {
 
             if (playsNatively) return@runCatching nativeStreams(videoId, cpn, preferredAudioLanguage)
 
+            // Added for Joseo: the links are looked for while the request below is under way, not after it.
+            ytMusic.prepareLinks(videoId)
+
             var decodedSigResponse: PlayerResponse? = null
             val tempRes =
                 ytMusic

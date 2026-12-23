@@ -37,6 +37,9 @@ expect class Extractor() {
     /** Added for Joseo: prepares the deciphering ahead of the first song. False when it could not. */
     suspend fun warmUp(): Boolean
 
+    /** Added for Joseo: starts looking for a song's links before they are asked for. */
+    fun prepare(videoId: String)
+
     fun newPipePlayer(videoId: String): List<Pair<Int, String>>
 
     /**

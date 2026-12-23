@@ -19,6 +19,8 @@
 
 package com.maxrave.data.repository
 
+import kotlinx.coroutines.flow.lastOrNull
+import com.maxrave.ktorext.network.AppNetwork
 import com.maxrave.common.ITAG
 import com.maxrave.common.MERGING_DATA_TYPE
 import com.maxrave.common.QUALITY
@@ -149,6 +151,18 @@ internal class StreamRepositoryImpl(
         val start = TimeSource.Monotonic.markNow()
         val ready = withContext(Dispatchers.IO) { youTube.warmUp() }
         Logger.i("WarmUp", if (ready) "Ready in ${start.elapsedNow().inWholeMilliseconds} ms" else "Not ready, the first song will do it")
+    }
+
+    // Added for Joseo
+    override suspend fun prepare(
+        dataStoreManager: DataStoreManager,
+        videoId: String,
+    ) {
+        if (AppNetwork.current.offlineOnly) return
+        val stored = getNewFormat(videoId).lastOrNull()
+        val ready = stored?.audioUrl != null && stored.expiredTime > now() && storedFormatFitsNetwork(dataStoreManager, videoId, isVideo = false)
+        if (ready || LiveStreamRegistry.isLive(videoId)) return
+        getStream(dataStoreManager, videoId, isDownloading = false, isVideo = false).lastOrNull()
     }
 
     override suspend fun getCastStream(
