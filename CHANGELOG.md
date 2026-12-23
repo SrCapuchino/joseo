@@ -33,6 +33,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - `scripts/actualizar-simpmusic.sh`, para traer las novedades de SimpMusic en una rama aparte, y `scripts/marca.py`, que les pone nuestra marca a sus textos.
 
 ### Cambiado
+- **Las 8 siguientes de la cola quedan preparadas**: además de las 2 que ya preparaba el reproductor, se buscan los enlaces de las 6 de después, de una en una y cuando la canción lleva unos segundos sonando. Al pasar de canción no hay que esperar a YouTube. Si YouTube deja de responder, para un cuarto de hora. Cómo se carga la canción que se toca no cambia.
 - **El mix de la canción que suena está en la pestaña *Cola***. Deja sonando la canción y llena la cola con parecidas.
 - **La primera canción arranca antes**: el descifrado de YouTube se prepara al abrir la app, en segundo plano. No cambia cómo se reproducen las canciones.
 - La copia de seguridad automática en *Descargas/Joseo* viene activada, ya no necesita conexión, y Ajustes avisa de que lleva la sesión dentro.
