@@ -793,6 +793,8 @@ internal class LocalDataSource(
         null
     }
 
+    suspend fun spreadPlaylistTimes(playlistId: Long) = databaseDao.spreadPlaylistTimes(playlistId)
+
     suspend fun getNewestPlaylistPairSong(playlistId: Long) = databaseDao.getNewestPlaylistPairSong(playlistId)
 
     suspend fun moveSongInPlaylist(

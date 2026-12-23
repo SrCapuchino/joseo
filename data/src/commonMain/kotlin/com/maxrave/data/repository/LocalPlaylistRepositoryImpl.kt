@@ -64,6 +64,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -169,16 +170,22 @@ internal class LocalPlaylistRepositoryImpl(
                 },
             ).flow
         } else {
-            return Pager(
-                config = PagingConfig(pageSize = 100, prefetchDistance = 5),
-                pagingSourceFactory = {
-                    LocalPlaylistTimeBasedPagingSource(
-                        playlistId = id,
-                        filter = filter,
-                        localDataSource = localDataSource,
-                    )
-                },
-            ).flow
+            val pages =
+                Pager(
+                    config = PagingConfig(pageSize = 100, prefetchDistance = 5),
+                    pagingSourceFactory = {
+                        LocalPlaylistTimeBasedPagingSource(
+                            playlistId = id,
+                            filter = filter,
+                            localDataSource = localDataSource,
+                        )
+                    },
+                ).flow
+            // Modified for Joseo: these pages are cut by time, and an imported playlist has only one.
+            return flow {
+                localDataSource.spreadPlaylistTimes(id)
+                emitAll(pages)
+            }
         }
     }
 

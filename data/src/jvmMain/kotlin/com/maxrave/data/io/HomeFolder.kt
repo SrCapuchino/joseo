@@ -29,8 +29,9 @@ fun getHomeFolderPath(
     } else {
         buildString {
             append(it)
+            // Modified for Joseo: a folder of our own, so it never shares one with an installed SimpMusic.
             additionalPath.forEach { path ->
-                append(File.separator).append(path)
+                append(File.separator).append(if (path == ".simpmusic") ".joseo" else path)
             }
         }
     }

@@ -26,6 +26,7 @@ import androidx.room.RawQuery
 import androidx.room.RoomRawQuery
 import androidx.room.Transaction
 import androidx.room.Update
+import com.maxrave.data.db.Converters
 import com.maxrave.domain.data.entities.AlbumEntity
 import com.maxrave.domain.data.entities.ArtistEntity
 import com.maxrave.domain.data.entities.ArtistMotionEntity
@@ -1106,6 +1107,28 @@ interface DatabaseDao {
         "SELECT * FROM pair_song_local_playlist WHERE playlistId = :playlistId ORDER BY position DESC LIMIT 1",
     )
     suspend fun getNewestPlaylistPairSong(playlistId: Long): PairSongLocalPlaylist?
+
+    @Query("UPDATE pair_song_local_playlist SET inPlaylist = :inPlaylist WHERE id = :id")
+    suspend fun updatePairSongTime(
+        id: Int,
+        inPlaylist: LocalDateTime,
+    )
+
+    /**
+     * Modified for Joseo: gives every song of a playlist a later time than the one before it. The
+     * page and the queue ask for the songs after the last time they have, 50 at a time, and an import
+     * writes hundreds in the same millisecond: past the first 50 there was nothing "later" to show.
+     */
+    @Transaction
+    suspend fun spreadPlaylistTimes(playlistId: Long) {
+        val converters = Converters()
+        var last = Long.MIN_VALUE
+        getAllPlaylistPairSongByPosition(playlistId).forEach { row ->
+            val time = converters.dateToTimestamp(row.inPlaylist) ?: 0L
+            last = maxOf(time, last + 1)
+            if (last != time) updatePairSongTime(row.id, converters.fromTimestamp(last)!!)
+        }
+    }
 
     @Query(
         "UPDATE pair_song_local_playlist SET position = :newPosition WHERE playlistId = :playlistId AND songId = :videoId",

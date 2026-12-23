@@ -22,7 +22,10 @@ package com.maxrave.data.repository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.paging.PagingSource
+import com.maxrave.data.paging.LocalPlaylistTimeBasedPagingSource
 import androidx.room.Room
+import com.maxrave.domain.utils.FilterState
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.maxrave.data.db.Converters
 import com.maxrave.data.db.MusicDatabase
@@ -94,6 +97,39 @@ class ImportAgainTest {
             assertEquals(listOf("v1", "v2", "v3", "v4"), source.getLocalPlaylist(first)?.tracks)
             assertEquals(listOf("v4", "v5"), source.getLocalPlaylist(second)?.tracks)
             assertEquals(listOf("v1" to 0, "v2" to 1, "v3" to 2, "v4" to 3), dao.getPlaylistPairSong(first, 10, 0).map { it.songId to it.position })
+            database.close()
+        }
+
+    @Test
+    fun `a long imported playlist shows every song`() =
+        runBlocking {
+            val database = Room.inMemoryDatabaseBuilder<MusicDatabase>().addTypeConverter(Converters()).setDriver(BundledSQLiteDriver()).build()
+            val dao = database.getDatabaseDao()
+            val source = LocalDataSource(dao, database, SyncChangeRecorder(database.getSyncDao(), SyncPrefs(nothingPaired)))
+            source.insertSongs((1..259).map(::song))
+            val ids = (1..259).map { "v$it" }
+            val id = source.insertLocalPlaylistWithTracks(LocalPlaylistEntity(title = "Larga", tracks = ids), ids)
+
+            suspend fun shown(filter: FilterState): List<String> {
+                val pages = LocalPlaylistTimeBasedPagingSource(id, filter, source)
+                val found = mutableListOf<String>()
+                var key: Long? = null
+                do {
+                    val page = pages.load(PagingSource.LoadParams.Refresh(key, 100, false)) as PagingSource.LoadResult.Page
+                    found += page.data.map { it.first.videoId }
+                    key = page.nextKey
+                } while (key != null)
+                return found
+            }
+
+            // What the friend saw: every song written in the same instant, so only the first page.
+            assertEquals(50, shown(FilterState.OlderFirst).size)
+            source.spreadPlaylistTimes(id)
+            assertEquals(ids, shown(FilterState.OlderFirst))
+            assertEquals(ids.reversed(), shown(FilterState.NewerFirst))
+            val times = dao.getAllPlaylistPairSongByPosition(id).map { it.inPlaylist }
+            source.spreadPlaylistTimes(id)
+            assertEquals(times, dao.getAllPlaylistPairSongByPosition(id).map { it.inPlaylist })
             database.close()
         }
 }

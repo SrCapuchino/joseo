@@ -155,7 +155,7 @@ private fun moveIntoPlace(
 }
 
 private fun reverbFolderPath(): String =
-    System.getProperty("user.home") + File.separator + ".simpmusic" + File.separator + "reverb"
+    System.getProperty("user.home") + File.separator + ".joseo" + File.separator + "reverb"
 
 /**
  * The exact length [floatWav] produces for [preset], and so the only length a healthy cache file

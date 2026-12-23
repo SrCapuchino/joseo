@@ -73,7 +73,7 @@ internal object MpvWaveformReader {
     private val UNSAFE_FILE_CHARS = Regex("[^A-Za-z0-9_-]")
 
     private val dir: File by lazy {
-        File(System.getProperty("user.home"), ".simpmusic" + File.separator + "waveforms").apply { mkdirs() }
+        File(System.getProperty("user.home"), ".joseo" + File.separator + "waveforms").apply { mkdirs() }
     }
 
     /**
