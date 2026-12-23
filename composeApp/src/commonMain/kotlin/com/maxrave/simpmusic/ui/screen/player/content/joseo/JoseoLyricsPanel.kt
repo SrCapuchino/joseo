@@ -91,6 +91,7 @@ internal fun JoseoLyricsPanel(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
     modifier: Modifier = Modifier,
+    fullscreenButton: Boolean = true,
     dataStoreManager: DataStoreManager = koinInject(),
 ) {
     val lyricsData = state.screenData.lyricsData
@@ -126,7 +127,7 @@ internal fun JoseoLyricsPanel(
                 JoseoToolButton(SimpIcons.ThumbsUpDown, stringResource(Res.string.player_lyrics_vote), onClick = actions.onShowVoteDialog)
             }
             JoseoToolButton(SimpIcons.Share, stringResource(Res.string.player_lyrics_share)) { showShareSheet = true }
-            JoseoToolButton(SimpIcons.OpenInFull, stringResource(Res.string.player_lyrics_fullscreen), onClick = actions.onShowFullscreenLyrics)
+            if (fullscreenButton) JoseoToolButton(SimpIcons.OpenInFull, stringResource(Res.string.player_lyrics_fullscreen), onClick = actions.onShowFullscreenLyrics)
         }
         LyricsView(
             lyricsData = lyricsData,

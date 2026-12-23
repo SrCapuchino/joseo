@@ -54,7 +54,7 @@
     <string name="import_playlist">Importar música</string>
     <string name="import_playlist_description">Tus me gusta de YouTube Music, o playlists de Spotify, Deezer, Apple Music o un archivo</string>
     <string name="import_field">Pega el enlace de la playlist</string>
-    <string name="import_help">La playlist tiene que ser pública. Para tus me gusta de Spotify, o playlists suyas de más de 100 canciones, expórtalas a CSV en exportify.net y elige aquí el archivo. También puedes pegar una canción por línea: Artista - Título.</string>
+    <string name="import_help">La playlist tiene que ser pública. También vale el enlace de tus favoritas de Deezer. Para tus me gusta de Spotify, o playlists suyas de más de 100 canciones, expórtalas a CSV en exportify.net y elige aquí el archivo. También puedes pegar una canción por línea: Artista - Título.</string>
     <string name="import_file">Elegir archivo</string>
     <string name="import_next">Seguir</string>
     <string name="import_go">Importar</string>
@@ -223,4 +223,11 @@
     <string name="pc_phone_connect_description">Tus me gusta, tus playlists y tu historial, iguales en los dos. Escaneas un código y listo.</string>
     <string name="pc_sign_in">Trae tu sesión de Google</string>
     <string name="pc_sign_in_description">Sin ella muchas canciones no suenan. En el móvil: Ajustes → Enviar inicio de sesión al escritorio. O pulsa aquí para entrar en este ordenador.</string>
+    <string name="import_to">Guardar en</string>
+    <string name="import_to_playlist">Una playlist</string>
+    <string name="import_to_likes">Mis favoritos</string>
+    <string name="pc_bar_empty">Elige una canción para empezar</string>
+    <string name="pc_mini_window">Ventana pequeña</string>
+    <string name="pc_mute">Silenciar</string>
+    <string name="pc_open_player">Abrir el reproductor</string>
 </resources>

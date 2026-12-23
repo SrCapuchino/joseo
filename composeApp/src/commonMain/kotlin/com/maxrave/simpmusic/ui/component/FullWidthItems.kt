@@ -35,6 +35,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,6 +89,9 @@ import com.maxrave.domain.repository.SongRepository
 import com.maxrave.domain.utils.connectArtists
 import com.maxrave.domain.utils.isLive
 import com.maxrave.domain.utils.toListName
+import com.maxrave.simpmusic.escritorio.HoverPlay
+import com.maxrave.simpmusic.escritorio.LocalSongColumns
+import com.maxrave.simpmusic.escritorio.SongColumns
 import com.maxrave.simpmusic.escritorio.onRightClick
 import com.maxrave.simpmusic.extension.titleMarquee
 import com.maxrave.simpmusic.queue.SongSwipeBackground
@@ -154,6 +159,8 @@ fun SongFullWidthItems(
     val swipe =
         rememberSongSwipe(track, songEntity, liked = storedSong?.liked == true, enabled = onAddToQueue != null && !selectionMode)
 
+    val pointer = remember { MutableInteractionSource() }
+
     Box(
         modifier =
         modifier,
@@ -166,7 +173,8 @@ fun SongFullWidthItems(
                     .songSwipe(swipe)
                     .background(
                         if (isSelected) seed.copy(alpha = 0.18f) else Color.Transparent,
-                    ).combinedClickable(
+                    ).hoverable(pointer)
+                    .combinedClickable(
                         onClick = {
                             if (selectionMode) {
                                 onSelectToggle?.invoke(itemVideoId)
@@ -261,13 +269,20 @@ fun SongFullWidthItems(
                             )
                         }
                     }
+                    // Modified for Joseo: on the computer the pointer brings up the play mark.
+                    if (!isPlaying && !selectionMode) HoverPlay(pointer)
                 }
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp, end = 10.dp)
-                        .align(Alignment.CenterVertically),
-                    verticalArrangement = Arrangement.SpaceEvenly,
+                // Modified for Joseo: on the computer the album and the length get columns of their own.
+                SongColumns(
+                    track = track,
+                    song = songEntity ?: storedSong,
+                    color = subtitleColor,
+                    enabled = LocalSongColumns.current && rightView == null,
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(start = 12.dp, end = 10.dp)
+                            .align(Alignment.CenterVertically),
                 ) {
                     Text(
                         text = track?.title ?: songEntity?.title ?: "",

@@ -95,6 +95,8 @@ internal sealed interface ImportStep {
         val doubtful: List<String> = emptyList(),
         /** Songs added to a playlist that was already here; null when it is new. */
         val added: Int? = null,
+        /** Songs newly in Favorites; null when a playlist was made instead. */
+        val liked: Int? = null,
     ) : ImportStep
 
     data class Failed(
@@ -213,10 +215,11 @@ class PlaylistImporter(
         _step.value = ImportStep.Failed(problem)
     }
 
-    /** Looks the songs up and saves the lists. [name] renames a single list. */
+    /** Looks the songs up and saves the lists, or likes their songs. [name] renames a single list. */
     internal fun start(
         playlists: List<SourcePlaylist>,
         name: String,
+        toLikes: Boolean = false,
     ) {
         val named = if (playlists.size == 1 && name.isNotBlank()) listOf(playlists.single().copy(name = name.trim())) else playlists
         val label = named.singleOrNull()?.name.orEmpty()
@@ -224,11 +227,11 @@ class PlaylistImporter(
         _step.value = ImportStep.Searching(0, named.sumOf { it.songs.size })
         job =
             scope.launch {
-                importRepository.import(named.toImportFile(), "").collect { progress ->
+                importRepository.import(named.toImportFile(), "", toLikes).collect { progress ->
                     when (progress) {
                         is ImportProgress.Matching -> _step.value = ImportStep.Searching(progress.processed, progress.total, progress.waiting)
                         is ImportProgress.Success ->
-                            _step.value = progress.result.run { ImportStep.Done(label, songsImported, missing, unsearched, doubtful, added) }
+                            _step.value = progress.result.run { ImportStep.Done(label, songsImported, missing, unsearched, doubtful, added, liked) }
                         // Only when every single search failed.
                         is ImportProgress.Error -> _step.value = ImportStep.Failed(ImportProblem.NO_CONNECTION)
                         else -> Unit
@@ -241,6 +244,8 @@ class PlaylistImporter(
         when (link) {
             is PlaylistLink.Spotify -> page("https://open.spotify.com/embed/${if (link.album) "album" else "playlist"}/${link.id}")?.let(::parseSpotifyEmbed)
             is PlaylistLink.Deezer -> fetchDeezer(link)
+            is PlaylistLink.DeezerLoved ->
+                page("https://api.deezer.com/user/${link.user}/playlists?limit=$DEEZER_PAGE")?.let(::parseDeezerLoved)?.let { fetchDeezer(PlaylistLink.Deezer(album = false, id = it)) }
             is PlaylistLink.Apple -> page(link.url)?.let(::parseApplePage)
             is PlaylistLink.Short -> {
                 val response = request(link.url)
@@ -259,7 +264,10 @@ class PlaylistImporter(
             songs += more
             if (more.isEmpty() || (index + 1) * DEEZER_PAGE >= header.size) break
         }
+        // Deezer lists favourites from the oldest on, and Joseo shows the newest first.
+        if (header.loved) songs.reverse()
         return SourcePlaylist(
+            loved = header.loved,
             name = header.name,
             songs = songs.map { if (it.artists.isEmpty()) it.copy(artists = listOfNotNull(header.artist)) else it },
             cover = header.cover,

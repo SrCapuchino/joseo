@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 
@@ -66,14 +67,20 @@ internal fun parseDeezerHeader(body: String): DeezerHeader? {
         size = root.number("nb_tracks")?.toInt() ?: 0,
         // An album's songs do not repeat its cover artist when they have their own.
         artist = (root["artist"] as? JsonObject)?.text("name"),
+        loved = root.flag("is_loved_track"),
     )
 }
+
+/** Among somebody's Deezer lists, the number of the one with their favourites. */
+internal fun parseDeezerLoved(body: String): String? =
+    (parse(body) as? JsonObject).list("data").firstOrNull { it.flag("is_loved_track") }?.number("id")?.toString()
 
 internal data class DeezerHeader(
     val name: String,
     val cover: String?,
     val size: Int,
     val artist: String?,
+    val loved: Boolean = false,
 )
 
 /** One page of a Deezer list's songs, or null when it is not one. */
@@ -160,5 +167,7 @@ private fun JsonElement?.path(vararg keys: String): JsonElement? = keys.fold(thi
 private fun JsonObject?.list(key: String): List<JsonObject> = (this?.get(key) as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
 private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+
+private fun JsonObject.flag(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
 
 private fun JsonObject.number(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull

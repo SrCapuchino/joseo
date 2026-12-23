@@ -2,6 +2,8 @@
 
 Estado a 2026-12-23. **Hecho:** identidad y carpeta de datos propias (`.joseo`), lateral con Sala y Mi móvil, sala a dos columnas, clic derecho y teclado, instalador `.msi` por usuario con su actualizador, doble clic en `.joseo` y publicación junto al APK (`scripts/build-pc.sh`).
 
+**Interfaz (rediseño del 2026-12-23):** fuera la cápsula flotante y el panel derecho. `escritorio/ReproductorPc.kt` pone la barra fija y abre la página grande (`JoseoDesktopPage`: portada a la izquierda, Letra o Cola a la derecha) sobre todo lo demás. `escritorio/TablaCanciones.kt` da a las canciones columnas de álbum y duración, y a las páginas de playlist, álbum y artista un tinte arriba en vez de un color entero. Ventana mínima de 980×620.
+
 **Comprobado:** la app entera dibujada sin ventana, con su base de datos real, y pruebas automáticas del teclado, los archivos y el script de actualización. **Sin comprobar:** el instalador en un PC, que suene con sesión, la sincronización con un móvil, una sala entre móvil y PC, y el consumo con el cristal.
 
 Lo que sigue es el plan original.
@@ -22,7 +24,7 @@ SimpMusic ya tiene versión de Windows, macOS y Linux, y Joseo comparte con ella
 |---|---|---|
 | Nombre, icono e identificador | `desktopApp/build.gradle.kts`, `conveyor.conf`, `DesktopApp.kt`, `WindowsProtocolRegistrar.kt` | Dicen SimpMusic |
 | Carpeta de datos | `getHomeFolderPath(".simpmusic")` y tres rutas en `core/media/media-jvm` | La misma que SimpMusic: con los dos instalados se pisarían |
-| Reproductor | `NowPlayingContentJoseo` | Se ve en el panel derecho, sin probar. Los controles van en la cápsula de abajo |
+| Reproductor | `escritorio/ReproductorPc.kt`, `JoseoDesktopPage.kt` | Hecho: barra fija y página a dos columnas |
 | Barra lateral | `DesktopSidebar.kt` | La de SimpMusic, con sus secciones |
 | Actualizaciones | `appupdate/AppUpdater.kt` | Solo hay versión de Android |
 | Copia de la biblioteca | `librarycopy/` | Solo Android: usa la copia de Google del móvil |

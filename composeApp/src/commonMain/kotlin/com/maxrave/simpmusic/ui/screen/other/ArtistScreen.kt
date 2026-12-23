@@ -142,6 +142,7 @@ import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.expect.ui.rememberBackdrop
 import com.maxrave.simpmusic.expect.ui.toImageBitmap
 import com.maxrave.simpmusic.extension.artworkScrimBrush
+import com.maxrave.simpmusic.escritorio.pageTint
 import com.maxrave.simpmusic.extension.barBlurStyle
 import com.maxrave.simpmusic.extension.getColorFromPalette
 import com.maxrave.simpmusic.extension.getScreenSizeInfo
@@ -358,7 +359,7 @@ fun ArtistScreen(
                         modifier =
                             Modifier
                                 .fillMaxWidth()
-                                .background(mutedPaletteBg)
+                                .pageTint(mutedPaletteBg)
                                 .hazeSource(hazeState),
                         state = lazyState,
                     ) {

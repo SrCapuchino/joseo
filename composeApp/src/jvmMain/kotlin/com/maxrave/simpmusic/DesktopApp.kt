@@ -481,6 +481,7 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
             },
             onKeyEvent = { event -> JoseoDesktop.shortcut(event) { sharedViewModel.onUIEvent(it) } },
         ) {
+            LaunchedEffect(window) { window.minimumSize = JoseoDesktop.smallestWindow }
             DisposableEffect(window, windowState) {
                 DesktopFullscreen.attach(window, windowState)
                 onDispose { DesktopFullscreen.detach() }

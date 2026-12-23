@@ -90,6 +90,9 @@ import com.kmpalette.rememberPaletteState
 import com.kyant.backdrop.highlight.Highlight
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
+import com.maxrave.simpmusic.escritorio.pageTint
+import com.maxrave.simpmusic.escritorio.wideHeaderCover
+import com.maxrave.simpmusic.escritorio.wideHeaderTitle
 import com.maxrave.simpmusic.extension.barBlurStyle
 import com.maxrave.simpmusic.extension.titleMarquee
 import com.maxrave.simpmusic.ui.component.DownloadingIndicator
@@ -257,7 +260,7 @@ fun AlbumScreen(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .background(mutedPaletteBg)
+                            .pageTint(mutedPaletteBg)
                             .hazeSource(hazeState),
                     state = lazyState,
                 ) {
@@ -466,7 +469,7 @@ fun AlbumScreen(
                                                         },
                                                         modifier =
                                                             Modifier
-                                                                .size(280.dp)
+                                                                .size(wideHeaderCover)
                                                                 .clip(ArtworkShape),
                                                     )
                                                     Column(
@@ -474,7 +477,7 @@ fun AlbumScreen(
                                                     ) {
                                                         Text(
                                                             text = uiState.title,
-                                                            style = typo().headlineSmall,
+                                                            style = wideHeaderTitle(),
                                                             color = Color.White,
                                                             maxLines = 2,
                                                         )

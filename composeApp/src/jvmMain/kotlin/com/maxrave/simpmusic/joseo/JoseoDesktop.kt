@@ -31,6 +31,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
 import com.maxrave.logger.Logger
 import com.maxrave.simpmusic.appupdate.AppUpdater
+import com.maxrave.simpmusic.escritorio.DesktopPlayerPage
 import com.maxrave.simpmusic.escritorio.Teclado
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -86,12 +87,16 @@ object JoseoDesktop {
      * A text field lets the press of a space through and takes only the character that follows, while a
      * button does the opposite, so the space counts when neither was used.
      */
+    /** The smallest window the computer's layout fits in, with its sidebar and its player bar. */
+    val smallestWindow = java.awt.Dimension(980, 620)
+
     fun shortcut(
         event: KeyEvent,
         send: (UIEvent) -> Unit,
     ): Boolean {
         if (event.type == KeyEventType.KeyDown) {
             spaceUnused = event.key == Key.Spacebar && !event.isCtrlPressed && !event.isAltPressed
+            if (event.key == Key.Escape) return DesktopPlayerPage.onEscape?.invoke() != null
             if (!event.isCtrlPressed) return false
             when (event.key) {
                 Key.DirectionRight -> send(UIEvent.Next)

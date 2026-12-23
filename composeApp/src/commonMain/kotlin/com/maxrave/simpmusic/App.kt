@@ -19,6 +19,9 @@
 
 package com.maxrave.simpmusic
 
+import com.maxrave.simpmusic.escritorio.DesktopPlayer
+import com.maxrave.simpmusic.escritorio.DesktopPlayerBarSpace
+import com.maxrave.simpmusic.escritorio.LocalSongColumns
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.appupdate.AppUpdateHost
 import com.maxrave.simpmusic.appupdate.AppUpdater
@@ -559,6 +562,8 @@ fun App(
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     LaunchedEffect(navBackStackEntry?.id) { tipCoordinator.onNavigated() }
+    // Modified for Joseo: on the computer the big player covers the pages, so going to one closes it.
+    LaunchedEffect(navBackStackEntry?.id) { if (isDesktopShell) isShowNowPlaylistScreen = false }
     LaunchedEffect(navBackStackEntry) {
         Logger.d("MainActivity", "Current destination: ${navBackStackEntry?.destination?.route}")
         navBackStackEntry?.let { entry ->
@@ -800,8 +805,10 @@ fun App(
                             }
                         }
                     }
+                    // Modified for Joseo: the computer has a player bar under everything (escritorio/ReproductorPc.kt).
+                    val desktopPlayer = isDesktopShell && isTablet && !isInFullscreen
                     Row(
-                        Modifier.fillMaxSize(),
+                        Modifier.fillMaxSize().padding(bottom = if (desktopPlayer) DesktopPlayerBarSpace else 0.dp),
                     ) {
                         // Everything left of Now Playing. On Desktop the capsule player sits on the centre of
                         // this whole area, sidebar included, so it lives here rather than in the content panel,
@@ -886,6 +893,7 @@ fun App(
                                             // Glass action sheets opened from these screens refract it.
                                             LocalAppBackdrop provides backdrop,
                                             LocalAppWindowHeight provides LocalWindowInfo.current.containerSize.height,
+                                            LocalSongColumns provides isDesktopShell,
                                         ) {
                                             AppNavigationGraph(
                                                 innerPadding = innerPadding,
@@ -910,11 +918,8 @@ fun App(
                                     }
                                 }
                             }
-                            if (isDesktopShell) {
-                                tabletMiniPlayer(Modifier.padding(innerPadding).align(Alignment.BottomCenter))
-                            }
                         }
-                        if (isTablet && isTabletLandscape && !isInFullscreen) {
+                        if (isTablet && isTabletLandscape && !isInFullscreen && !isDesktopShell) {
                             AnimatedVisibility(
                                 isShowNowPlaylistScreen,
                                 enter = expandHorizontally() + fadeIn(),
@@ -994,9 +999,12 @@ fun App(
                             }
                         }
                     }
+                    if (desktopPlayer) {
+                        DesktopPlayer(navController, viewModel, desktopPanel, open = isShowNowPlaylistScreen) { isShowNowPlaylistScreen = it }
+                    }
                 }
 
-                if (isShowNowPlaylistScreen && !isTabletLandscape) {
+                if (isShowNowPlaylistScreen && !isTabletLandscape && !(isDesktopShell && isTablet)) {
                     ForceDarkContent {
                         NowPlayingScreen(
                             navController = navController,

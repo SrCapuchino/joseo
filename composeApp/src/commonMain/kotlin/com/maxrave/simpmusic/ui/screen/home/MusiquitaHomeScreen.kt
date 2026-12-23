@@ -83,6 +83,8 @@ import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.extension.now
 import com.maxrave.domain.utils.connectArtists
+import com.maxrave.simpmusic.Platform
+import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.sala.SalaBanner
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
@@ -409,10 +411,12 @@ private fun QuickTiles(
         modifier = Modifier.padding(horizontal = SHELF_EDGE),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        tiles.chunked(2).forEach { row ->
+        // A computer's window has room for more of them side by side.
+        val across = if (getPlatform() == Platform.Desktop) 3 else 2
+        tiles.chunked(across).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { it(Modifier.weight(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+                repeat(across - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

@@ -94,6 +94,8 @@ internal fun JoseoCoverPager(
     onTap: () -> Unit,
     tapLabel: String,
     modifier: Modifier = Modifier,
+    // Beside other things lined up with it, the cover keeps its size while paused.
+    breathes: Boolean = true,
 ) = LeftToRight {
     HorizontalPager(
         state = state.artworkPagerState,
@@ -106,7 +108,7 @@ internal fun JoseoCoverPager(
         val showsMedia = current && atRest && state.hasMovingPicture()
         // The cover breathes: a little smaller while paused.
         val breath by animateFloatAsState(
-            targetValue = if (state.controllerState.isPlaying || showsMedia || !current) 1f else PAUSED_SCALE,
+            targetValue = if (!breathes || state.controllerState.isPlaying || showsMedia || !current) 1f else PAUSED_SCALE,
             animationSpec = spring(dampingRatio = 0.7f, stiffness = 240f),
             label = "joseoCoverBreath",
         )

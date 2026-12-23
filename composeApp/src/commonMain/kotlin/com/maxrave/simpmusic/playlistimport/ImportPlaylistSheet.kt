@@ -57,6 +57,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -129,6 +132,9 @@ import simpmusic.composeapp.generated.resources.import_searching
 import simpmusic.composeapp.generated.resources.import_see_playlists
 import simpmusic.composeapp.generated.resources.import_shared
 import simpmusic.composeapp.generated.resources.import_songs
+import simpmusic.composeapp.generated.resources.import_to
+import simpmusic.composeapp.generated.resources.import_to_likes
+import simpmusic.composeapp.generated.resources.import_to_playlist
 import simpmusic.composeapp.generated.resources.import_unnamed
 import simpmusic.composeapp.generated.resources.import_unsearched
 import simpmusic.composeapp.generated.resources.import_waiting
@@ -198,6 +204,14 @@ private suspend fun likesMessage(state: AccountLikes): String? =
 private suspend fun doneMessage(done: ImportStep.Done): String {
     val total = done.found + done.missing.size + done.unsearched
     val label = done.name.ifBlank { getString(Res.string.import_unnamed) }
+    done.liked?.let { liked ->
+        val already = done.found - liked
+        return when {
+            liked == 0 -> getString(Res.string.likes_up_to_date, already)
+            already <= 0 -> getString(Res.string.likes_done, liked)
+            else -> getString(Res.string.likes_done_some, liked, already)
+        }
+    }
     done.added?.let { return if (it == 0) getString(Res.string.import_complete, label) else getString(Res.string.import_added, label, it) }
     return if (done.name.isBlank()) {
         getString(Res.string.import_done, done.found, total)
@@ -295,7 +309,7 @@ internal fun ImportStepContent(
                 }
             is ImportStep.Ready -> Ready(step, importer)
             is ImportStep.Searching -> Searching(step, importer, onClose)
-            is ImportStep.Done -> Done(step, importer, onSeePlaylists, onSearch)
+            is ImportStep.Done -> Done(step, importer, if (step.liked != null) onSeeLikes else onSeePlaylists, onSearch)
             is ImportStep.Failed -> Failed(step, importer)
             is ImportStep.Likes -> Likes(step.state, importer, onClose, onSeeLikes, onSignIn)
         }
@@ -427,6 +441,8 @@ private fun ColumnScope.Ready(
 ) {
     val single = step.playlists.singleOrNull()
     var name by rememberSaveable(single?.name) { mutableStateOf(single?.name.orEmpty()) }
+    var toLikes by rememberSaveable(single?.name) { mutableStateOf(single?.loved == true) }
+    Destination(toLikes) { toLikes = it }
     if (single != null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(
@@ -440,13 +456,18 @@ private fun ColumnScope.Ready(
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text(stringResource(Res.string.playlist_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                if (toLikes) {
+                    // Nothing gets this name: the songs go to the likes one by one.
+                    Text(text = single.name, style = typo().titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                } else {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text(stringResource(Res.string.playlist_name)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Text(
                     text = stringResource(Res.string.import_songs, single.songs.size),
                     style = typo().bodySmall,
@@ -493,7 +514,31 @@ private fun ColumnScope.Ready(
     }
     Buttons {
         TextButton(onClick = importer::reset) { ButtonText(stringResource(Res.string.cancel)) }
-        Button(onClick = { importer.start(step.playlists, name) }) { ButtonText(stringResource(if (single?.exact != null) Res.string.save else Res.string.import_go)) }
+        Button(onClick = { importer.start(step.playlists, name, toLikes) }) { ButtonText(stringResource(if (single?.exact != null) Res.string.save else Res.string.import_go)) }
+    }
+}
+
+/** Where the songs go: a playlist of their own, or one by one to Favorites. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Destination(
+    toLikes: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Text(
+        text = stringResource(Res.string.import_to),
+        style = typo().bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 6.dp),
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+        listOf(false to Res.string.import_to_playlist, true to Res.string.import_to_likes).forEachIndexed { index, (value, label) ->
+            SegmentedButton(
+                selected = toLikes == value,
+                onClick = { onChange(value) },
+                shape = SegmentedButtonDefaults.itemShape(index, 2),
+            ) { ButtonText(stringResource(label)) }
+        }
     }
 }
 
@@ -581,7 +626,9 @@ private fun ColumnScope.Done(
     }
     Buttons {
         TextButton(onClick = importer::reset) { ButtonText(stringResource(Res.string.import_again)) }
-        Button(onClick = onSeePlaylists) { ButtonText(stringResource(Res.string.import_see_playlists)) }
+        Button(onClick = onSeePlaylists) {
+            ButtonText(stringResource(if (step.liked != null) Res.string.likes_see else Res.string.import_see_playlists))
+        }
     }
 }
 

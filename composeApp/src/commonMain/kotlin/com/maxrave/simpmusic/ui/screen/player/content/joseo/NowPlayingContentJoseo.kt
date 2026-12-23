@@ -179,6 +179,10 @@ fun NowPlayingContentJoseo(
         }
         Unit
     }
+    if (getPlatform() == Platform.Desktop) {
+        JoseoDesktopPage(state, actions, onStartMix = startMix, mixing = mixing, room = room)
+        return
+    }
     JoseoPlayerPage(state = state, actions = actions, tab = tab, onSelectTab = { tab = it }, onStartMix = startMix, mixing = mixing, room = room)
 }
 
@@ -196,12 +200,8 @@ internal fun JoseoPlayerPage(
     showTransport: Boolean = getPlatform() != Platform.Desktop,
 ) {
     val typography = rememberAppleMusicTypography()
-    val palette = state.startColor.value
-    val coverColor = if (palette == Color.Black) seed else palette
-    val colors =
-        remember(coverColor) {
-            JoseoPlayerColors(accent = lerp(coverColor, Color.White, 0.75f), onAccent = lerp(coverColor, Color.Black, 0.6f))
-        }
+    val coverColor = joseoCoverColor(state)
+    val colors = rememberJoseoColors(coverColor)
     var showOutputs by rememberSaveable { mutableStateOf(false) }
 
     val queueTop = @Composable { MixButton(mixing, onStartMix) }
@@ -258,8 +258,16 @@ internal fun JoseoPlayerPage(
     if (showOutputs) AudioOutputSheetHost(castState = state.castState, onDismiss = { showOutputs = false })
 }
 
+internal fun joseoCoverColor(state: NowPlayingContentState): Color = state.startColor.value.let { if (it == Color.Black) seed else it }
+
 @Composable
-private fun JoseoTopBar(
+internal fun rememberJoseoColors(coverColor: Color): JoseoPlayerColors =
+    remember(coverColor) {
+        JoseoPlayerColors(accent = lerp(coverColor, Color.White, 0.75f), onAccent = lerp(coverColor, Color.Black, 0.6f))
+    }
+
+@Composable
+internal fun JoseoTopBar(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
     modifier: Modifier = Modifier,
@@ -299,7 +307,7 @@ private fun JoseoTopBar(
 }
 
 @Composable
-private fun JoseoTitleBlock(
+internal fun JoseoTitleBlock(
     state: NowPlayingContentState,
     actions: NowPlayingContentActions,
     modifier: Modifier = Modifier,
@@ -372,27 +380,8 @@ private fun JoseoStage(
                     JoseoLikeButton(state, actions)
                 }
                 Crossfade(targetState = panel, animationSpec = tween(200), label = "joseoPanel", modifier = Modifier.weight(1f).fillMaxWidth()) { shown ->
-                    if (shown == JoseoPlayerTab.QUEUE && room.active) {
-                        SalaPlayerQueue(room)
-                    } else if (shown == JoseoPlayerTab.QUEUE) {
-                        Column(Modifier.fillMaxSize()) {
-                            queueTop()
-                            Box(Modifier.weight(1f).fillMaxWidth()) {
-                                AppleMusicQueueView(
-                                    state = state,
-                                    actions = actions,
-                                    typography = typography,
-                                    viewState = AppleMusicView.QUEUE,
-                                    onSelectView = {},
-                                    activePillContainer = colors.accent,
-                                    activePillContent = colors.onAccent,
-                                    deviceVolumeController = null,
-                                    outputName = null,
-                                    onOpenOutput = {},
-                                    embedded = true,
-                                )
-                            }
-                        }
+                    if (shown == JoseoPlayerTab.QUEUE) {
+                        JoseoQueuePanel(state, actions, typography, colors, room, queueTop)
                     } else {
                         JoseoLyricsPanel(state, actions)
                     }
@@ -436,9 +425,43 @@ private fun JoseoStage(
     }
 }
 
+/** What is coming: the room's shared queue, or this player's own under [top]. */
+@Composable
+internal fun JoseoQueuePanel(
+    state: NowPlayingContentState,
+    actions: NowPlayingContentActions,
+    typography: AppleMusicTypography,
+    colors: JoseoPlayerColors,
+    room: SalaState,
+    top: @Composable () -> Unit,
+) {
+    if (room.active) {
+        SalaPlayerQueue(room)
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        top()
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            AppleMusicQueueView(
+                state = state,
+                actions = actions,
+                typography = typography,
+                viewState = AppleMusicView.QUEUE,
+                onSelectView = {},
+                activePillContainer = colors.accent,
+                activePillContent = colors.onAccent,
+                deviceVolumeController = null,
+                outputName = null,
+                onOpenOutput = {},
+                embedded = true,
+            )
+        }
+    }
+}
+
 /** On top of the queue, since the queue is what it changes. */
 @Composable
-private fun MixButton(
+internal fun MixButton(
     mixing: Boolean,
     onClick: () -> Unit,
 ) {

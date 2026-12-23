@@ -75,6 +75,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
+import com.maxrave.simpmusic.escritorio.pageTint
+import com.maxrave.simpmusic.escritorio.wideHeaderCover
+import com.maxrave.simpmusic.escritorio.wideHeaderTitle
 import com.maxrave.simpmusic.extension.barBlurStyle
 import com.maxrave.simpmusic.ui.component.DownloadingIndicator
 import com.maxrave.simpmusic.ui.icon.Search
@@ -468,7 +471,7 @@ fun LocalPlaylistScreen(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(mutedPaletteBg)
+                .pageTint(mutedPaletteBg)
                 .hazeSource(hazeState)
                 .pointerInput(changingOrder) {
                     if (!changingOrder) return@pointerInput
@@ -776,7 +779,7 @@ fun LocalPlaylistScreen(
                                             },
                                             modifier =
                                                 Modifier
-                                                    .size(280.dp)
+                                                    .size(wideHeaderCover)
                                                     .clip(ArtworkShape),
                                         )
                                         Column(
@@ -784,7 +787,7 @@ fun LocalPlaylistScreen(
                                         ) {
                                             Text(
                                                 text = uiState.title,
-                                                style = typo().headlineSmall,
+                                                style = wideHeaderTitle(),
                                                 color = Color.White,
                                                 maxLines = 2,
                                             )

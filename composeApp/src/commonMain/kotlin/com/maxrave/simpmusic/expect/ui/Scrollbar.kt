@@ -57,8 +57,8 @@ expect fun HorizontalScrollBar(
     itemCount: Int,
 )
 
-/** Space the Desktop capsule player takes at the bottom of a page (App.kt: 60dp tall, 20dp off the bottom). */
-val DesktopMiniPlayerClearance = 80.dp
+/** Modified for Joseo: the Desktop player is a bar under the pages (ReproductorPc.kt), so nothing covers their end. */
+val DesktopMiniPlayerClearance = 8.dp
 
 /**
  * Desktop only: a bar along the right edge of a vertical list, dragged by its thumb or held on its

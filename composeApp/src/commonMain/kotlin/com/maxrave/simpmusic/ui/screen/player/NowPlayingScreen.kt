@@ -1025,7 +1025,8 @@ fun NowPlayingScreenContent(
         )
     }
 
-    when (nowPlayingStyle) {
+    // Modified for Joseo: on the computer the player is always ours, the others are drawn for a phone's shape.
+    when (if (getPlatform() == Platform.Desktop) NOW_PLAYING_STYLE_JOSEO else nowPlayingStyle) {
         // Modified for Joseo: our own player
         NOW_PLAYING_STYLE_JOSEO -> NowPlayingContentJoseo(state = state, actions = actions)
 

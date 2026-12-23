@@ -1074,6 +1074,8 @@ fun SettingScreen(
                                     stringResource(Res.string.now_playing_style_apple_music) + requiresAndroid12,
                                 DataStoreManager.NOW_PLAYING_STYLE_SOUNDCLOUD to stringResource(Res.string.now_playing_style_soundcloud),
                             )
+                        // Modified for Joseo: the computer has one player, drawn for its window.
+                        if (getPlatform() != Platform.Desktop) {
                         SettingItem(
                             title = stringResource(Res.string.now_playing_style),
                             subtitle = nowPlayingStyleLabels.firstOrNull { it.first == nowPlayingStyle }?.second ?: "",
@@ -1097,6 +1099,7 @@ fun SettingScreen(
                                 )
                             },
                         )
+                        }
                         // Android only: the launcher entry is an activity-alias the app switches, and
                         // Desktop keeps its packaged icon, so there currentAppIcon() is null and the row is gone.
                         val appIcon = remember { currentAppIcon() }

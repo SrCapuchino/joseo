@@ -54,7 +54,7 @@
     <string name="import_playlist">Import music</string>
     <string name="import_playlist_description">Your YouTube Music likes, or playlists from Spotify, Deezer, Apple Music or a file</string>
     <string name="import_field">Paste the playlist link</string>
-    <string name="import_help">The playlist has to be public. For your Spotify Liked Songs, or its playlists of more than 100 songs, export them to CSV at exportify.net and choose the file here. You can also paste one song per line: Artist - Title.</string>
+    <string name="import_help">The playlist has to be public. Deezer favorites work with their link too. For your Spotify Liked Songs, or its playlists of more than 100 songs, export them to CSV at exportify.net and choose the file here. You can also paste one song per line: Artist - Title.</string>
     <string name="import_file">Choose a file</string>
     <string name="import_next">Next</string>
     <string name="import_go">Import</string>
@@ -223,4 +223,11 @@
     <string name="pc_phone_connect_description">Your likes, playlists and history, the same on both. Scan a code and that is it.</string>
     <string name="pc_sign_in">Bring your Google sign-in</string>
     <string name="pc_sign_in_description">Many songs do not play without it. On your phone: Settings → Send sign-ins to desktop. Or click here to sign in on this computer.</string>
+    <string name="import_to">Save to</string>
+    <string name="import_to_playlist">A playlist</string>
+    <string name="import_to_likes">My favorites</string>
+    <string name="pc_bar_empty">Choose a song to start</string>
+    <string name="pc_mini_window">Mini window</string>
+    <string name="pc_mute">Mute</string>
+    <string name="pc_open_player">Open the player</string>
 </resources>

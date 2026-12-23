@@ -34,6 +34,7 @@ class PlaylistImportTest {
         assertEquals(PlaylistLink.Spotify(false, id), PlaylistLink.find("Mira esto https://open.spotify.com/intl-es/playlist/$id"))
         assertEquals(PlaylistLink.Spotify(true, id), PlaylistLink.find("spotify:album:$id"))
         assertEquals(PlaylistLink.Deezer(false, "3155776842"), PlaylistLink.find("https://www.deezer.com/es/playlist/3155776842?utm=1"))
+        assertEquals(PlaylistLink.DeezerLoved("637006841"), PlaylistLink.find("https://www.deezer.com/es/profile/637006841/loved"))
         assertEquals(PlaylistLink.Deezer(true, "6155526"), PlaylistLink.find("https://www.deezer.com/album/6155526"))
         assertEquals(PlaylistLink.Short("https://link.deezer.com/s/30abc"), PlaylistLink.find("Escucha X en Deezer https://link.deezer.com/s/30abc"))
         assertEquals(
@@ -69,6 +70,9 @@ class PlaylistImportTest {
             parseDeezerSongs("""{"data":[{"title":"Columbia","duration":186,"artist":{"name":"Quevedo"},"album":{"title":"DQE"}}]}"""),
         )
         assertNull(parseDeezerSongs("""{"error":{"code":4}}"""))
+        assertEquals(true, parseDeezerHeader("""{"title":"Canciones favoritas","nb_tracks":3,"is_loved_track":true}""")?.loved)
+        assertEquals("22", parseDeezerLoved("""{"data":[{"id":11,"is_loved_track":false},{"id":22,"is_loved_track":true}]}"""))
+        assertNull(parseDeezerLoved("""{"data":[{"id":11}]}"""))
     }
 
     @Test

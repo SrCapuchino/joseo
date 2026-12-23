@@ -35,6 +35,11 @@ internal sealed interface PlaylistLink {
         val id: String,
     ) : PlaylistLink
 
+    /** The favourites in a Deezer profile, whose list has a number of its own. */
+    data class DeezerLoved(
+        val user: String,
+    ) : PlaylistLink
+
     /** Apple's address carries the country and the name, so it is kept whole. */
     data class Apple(
         val url: String,
@@ -49,6 +54,7 @@ internal sealed interface PlaylistLink {
         private val SPOTIFY =
             Regex("""(?:https?://open\.spotify\.com/(?:intl-[a-z-]+/)?(?:embed/)?(?:user/[^/\s]+/)?|\bspotify:)(playlist|album)[/:]([A-Za-z0-9]{22})""")
         private val DEEZER = Regex("""https?://(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?(playlist|album)/(\d+)""")
+        private val DEEZER_LOVED = Regex("""https?://(?:www\.)?deezer\.com/(?:[a-z]{2}(?:-[a-z]{2})?/)?profile/(\d+)""")
         private val APPLE = Regex("""https?://music\.apple\.com/[a-z]{2}/(?:playlist|album)/[^\s?#"'<>]+""")
         private val SHORT = Regex("""https?://(?:link\.deezer\.com|deezer\.page\.link|spotify\.link|spotify\.app\.link)/[^\s"'<>]+""")
 
@@ -56,6 +62,7 @@ internal sealed interface PlaylistLink {
         fun find(text: String): PlaylistLink? {
             SPOTIFY.find(text)?.let { return Spotify(it.groupValues[1] == "album", it.groupValues[2]) }
             DEEZER.find(text)?.let { return Deezer(it.groupValues[1] == "album", it.groupValues[2]) }
+            DEEZER_LOVED.find(text)?.let { return DeezerLoved(it.groupValues[1]) }
             APPLE.find(text)?.let { return Apple(it.value.replaceFirst("http://", "https://")) }
             SHORT.find(text)?.let { return Short(it.value.replaceFirst("http://", "https://")) }
             return null
@@ -80,4 +87,6 @@ internal data class SourcePlaylist(
     val partial: Boolean = false,
     /** Sent from another Joseo: the very songs, so there is nothing to look up. */
     val exact: ImportData? = null,
+    /** The person's favourites there, newest first: they belong in the likes here. */
+    val loved: Boolean = false,
 )
