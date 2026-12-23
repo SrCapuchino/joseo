@@ -7,6 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Importar playlists** de Spotify, Deezer y Apple Music con su enlace (+ → *Importar playlist*, o compartiéndola con Joseo desde la otra app), de un CSV de Exportify, TuneMyMusic o Soundiiz, o pegando una canción por línea. Dice qué canciones no ha encontrado. Busca unas 100 por minuto y espera si YouTube pide una pausa.
 - **Reproductor propio**, en una sola pantalla y sin deslizar hacia abajo. Al tocar la carátula o *Letras*, la carátula se encoge a la esquina y aparece la letra; con *Cola* pasa lo mismo. Los controles no se mueven, y *Mix* y la salida de audio quedan a un toque. Compartir la letra como foto, ajustarla y verla a pantalla completa están encima de la letra. Los demás estilos siguen en *Ajustes → Estilo de Sonando Ahora*.
 - **Inicio propio**, hecho con lo que escuchas en la app y no con lo que manda YouTube: accesos a favoritos, descargas y playlists, *Volver a escuchar*, tus más escuchadas, favoritos olvidados, novedades de los artistas que sigues, álbumes para ti, playlists y artistas.
 - *Personalizar Inicio*: elegir qué secciones se ven y en qué orden.
@@ -28,6 +29,7 @@ La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMu
 - SimpMusic solo aparece en los créditos, como pide su licencia, y donde se nombra un servicio suyo.
 
 ### Corregido
+- Si YouTube rechaza una canción pedida con la sesión, se vuelve a pedir como lo hace SimpMusic, sin ella.
 - Con la sesión de Google iniciada, las canciones se piden con esa sesión. SimpMusic las pide sin ella y YouTube puede rechazarlas por creer que eres un bot (sus avisos #2861 y #2946).
 
 ### Eliminado

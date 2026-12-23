@@ -18,7 +18,7 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 ## Playlists
 - Inteligentes, con reglas («más escuchadas este mes», «me gusta de 2024»…). SimpMusic trae listas automáticas fijas, sin reglas propias.
 - Carpetas, color, emoji y portada en collage.
-- Importar CSV (Exportify, TuneMyMusic, Soundiiz) y texto pegado dentro de la app. Reglas de emparejado en `docs/diseno.md`.
+- ✅ Importar de Spotify, Deezer, Apple Music, CSV y texto. Falta elegir a mano entre las dudosas (reglas en `docs/diseno.md`).
 
 ## Modo DJ
 - Bloques de favoritas, descubrimientos y «hace tiempo que no la escuchas», sobre la radio y el crossfade que ya existen.
