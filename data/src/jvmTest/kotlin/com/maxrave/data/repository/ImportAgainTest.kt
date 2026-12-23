@@ -101,6 +101,34 @@ class ImportAgainTest {
         }
 
     @Test
+    fun `a list can go to the likes, in its own order and without a playlist`() =
+        runBlocking {
+            val database = Room.inMemoryDatabaseBuilder<MusicDatabase>().addTypeConverter(Converters()).setDriver(BundledSQLiteDriver()).build()
+            val dao = database.getDatabaseDao()
+            val source = LocalDataSource(dao, database, SyncChangeRecorder(database.getSyncDao(), SyncPrefs(nothingPaired)))
+            source.insertSongs((1..2).map(::song))
+            source.likeInOrder(listOf("v1", "v2"))
+            val importer = ImportRepositoryImpl(source, YouTube())
+
+            // Songs that come with their ids.
+            val songs = (1..5).joinToString { """{"videoId":"v$it","title":"Tema numero$it","artistName":["Quevedo"],"durationSeconds":200}""" }
+            val file = """{"songs":[$songs],"playlists":[{"title":"Favoritas","videoIds":["v5","v4","v1","v3"]}]}"""
+            val first = (importer.import(file, "bad file", toLikes = true).last() as ImportProgress.Success).result
+            assertEquals(3, first.liked)
+            assertEquals(listOf("v5", "v4", "v1", "v2", "v3"), source.allLikedSongs().sortedByDescending { it.favoriteAt }.map { it.videoId })
+            assertEquals(0, source.getAllLocalPlaylists(10, 0).size)
+
+            // Songs named by another service, all of them liked already: nothing to search, nothing new.
+            val named = (3..5).joinToString { """{"key":"k$it","title":"Tema numero$it","artistName":["Quevedo"],"durationSeconds":200}""" }
+            val link = """{"songs":[$named],"playlists":[{"title":"Canciones favoritas","keys":["k5","k4","k3"]}]}"""
+            val again = (importer.import(link, "bad file", toLikes = true).last() as ImportProgress.Success).result
+            assertEquals(0 to 3, again.liked to again.songsImported)
+            assertEquals(5, source.allLikedSongs().size)
+            assertEquals(0, source.getAllLocalPlaylists(10, 0).size)
+            database.close()
+        }
+
+    @Test
     fun `a long imported playlist shows every song`() =
         runBlocking {
             val database = Room.inMemoryDatabaseBuilder<MusicDatabase>().addTypeConverter(Converters()).setDriver(BundledSQLiteDriver()).build()

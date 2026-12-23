@@ -135,4 +135,6 @@ data class ImportResult(
     val doubtful: List<String> = emptyList(),
     /** Modified for Joseo: songs put in playlists that were already there; null when every playlist is new. */
     val added: Int? = null,
+    /** Modified for Joseo: songs newly liked, when they were brought to the likes; null otherwise. */
+    val liked: Int? = null,
 )

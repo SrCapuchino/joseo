@@ -92,15 +92,13 @@ internal class AccountLikesRepositoryImpl(
             }
             if (songs.isEmpty()) return@flow emit(AccountLikes.Nothing)
 
-            val here = likesHere()
-            val dates = likeDates(songs.keys.toList(), here.keys, here.values.filterNotNull().minOrNull(), now())
-            dates.forEach { (id, at) ->
-                // Kept out of "recently added", like every song that comes in a list.
-                local.insertSong(songs.getValue(id).copy(inLibrary = Config.REMOVED_SONG_DATE_TIME))
-                local.updateLiked(1, id, at)
-            }
-            Logger.i(TAG, "${songs.size} likes read, ${dates.size} new, whole=$whole")
-            emit(AccountLikes.Done(added = dates.size, already = songs.size - dates.size, whole = whole))
+            val added =
+                local.likeInOrder(songs.keys.toList()) { id ->
+                    // Kept out of "recently added", like every song that comes in a list.
+                    local.insertSong(songs.getValue(id).copy(inLibrary = Config.REMOVED_SONG_DATE_TIME))
+                }
+            Logger.i(TAG, "${songs.size} likes read, $added new, whole=$whole")
+            emit(AccountLikes.Done(added = added, already = songs.size - added, whole = whole))
         }.flowOn(Dispatchers.IO)
 
     private suspend fun readPatiently(next: String?): LikesPage? {
@@ -113,19 +111,31 @@ internal class AccountLikesRepositoryImpl(
         }
         return null
     }
+}
 
-    private suspend fun likesHere(): Map<String, LocalDateTime?> {
-        val all = mutableMapOf<String, LocalDateTime?>()
-        while (true) {
-            val some = local.getLikedSongs(READ_AT_ONCE, all.size)
-            all += some.map { it.videoId to it.favoriteAt }
-            if (some.size < READ_AT_ONCE) return all
-        }
-    }
+private const val READ_AT_ONCE = 500
 
-    private companion object {
-        const val READ_AT_ONCE = 500
+internal suspend fun LocalDataSource.allLikedSongs(): List<SongEntity> {
+    val all = mutableListOf<SongEntity>()
+    while (true) {
+        val some = getLikedSongs(READ_AT_ONCE, all.size)
+        all += some
+        if (some.size < READ_AT_ONCE) return all
     }
+}
+
+/** Likes the songs of [newestFirst] that are not liked yet, keeping that order, and says how many those were. */
+internal suspend fun LocalDataSource.likeInOrder(
+    newestFirst: List<String>,
+    prepare: suspend (String) -> Unit = {},
+): Int {
+    val here = allLikedSongs()
+    val dates = likeDates(newestFirst.distinct(), here.mapTo(HashSet()) { it.videoId }, here.mapNotNull { it.favoriteAt }.minOrNull(), now())
+    dates.forEach { (id, at) ->
+        prepare(id)
+        updateLiked(1, id, at)
+    }
+    return dates.size
 }
 
 /**

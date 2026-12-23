@@ -102,12 +102,13 @@ internal class ImportRepositoryImpl(
     override fun import(
         json: String,
         invalidFileMessage: String,
+        toLikes: Boolean,
     ): Flow<ImportProgress> =
         flow {
             emit(ImportProgress.Preparing)
 
             if (isLinkFile(json)) {
-                importLinkFile(json, invalidFileMessage)
+                importLinkFile(json, invalidFileMessage, toLikes)
                 return@flow
             }
 
@@ -130,6 +131,16 @@ internal class ImportRepositoryImpl(
 
             // Modified for Joseo: a playlist that is already here is completed, not repeated.
             val titles = data.songs.associate { it.videoId to it.title }
+            if (toLikes) {
+                write(
+                    songs = data.songs.map { it.toSongEntity() },
+                    playlists = emptyList(),
+                    likes = data.playlists.flatMap { it.videoIds }.ifEmpty { data.songs.map { it.videoId } },
+                    notFound = 0,
+                    invalidFileMessage = invalidFileMessage,
+                )
+                return@flow
+            }
             val earlier = data.playlists.associateWith { playlist -> earlierImport(playlist.title, playlist.videoIds.mapNotNull { titles[it] }) }
             write(
                 songs = data.songs.map { it.toSongEntity() },
@@ -161,6 +172,7 @@ internal class ImportRepositoryImpl(
     private suspend fun FlowCollector<ImportProgress>.importLinkFile(
         json: String,
         invalidFileMessage: String,
+        toLikes: Boolean,
     ) {
         val data =
             runCatching { jsonFormat.decodeFromString<LinkImportData>(json) }
@@ -178,17 +190,16 @@ internal class ImportRepositoryImpl(
 
         // Modified for Joseo: a playlist brought over before is completed, not repeated. The songs it
         // already has are not looked up again.
-        val earlier = data.playlists.associateWith { playlist -> playlist.keys.toSet().let { keys -> earlierImport(playlist.title, songs.filter { it.key in keys }.map { it.title }) } }
+        val earlier =
+            data.playlists.associateWith { playlist ->
+                if (toLikes) null else playlist.keys.toSet().let { keys -> earlierImport(playlist.title, songs.filter { it.key in keys }.map { it.title }) }
+            }
         val known = HashMap<String, ImportMatch>()
+        if (toLikes) known += amongThese(songs, localDataSource.allLikedSongs().map { it.toTrack() })
         earlier.forEach { (playlist, copy) ->
             if (copy == null) return@forEach
-            val byWord = HashMap<String, MutableList<Track>>()
-            copy.tracks.forEach { track -> foldedWords(track.title).toSet().forEach { byWord.getOrPut(it) { mutableListOf() } += track } }
             val keys = playlist.keys.toSet()
-            songs.filter { it.key in keys && it.key !in known }.forEach { song ->
-                val near = foldedWords(song.title).flatMap { byWord[it].orEmpty() }.distinctBy { it.videoId }
-                findImportMatch(song.title, linkImportArtists(song.artistName), song.durationSeconds, near)?.takeIf { it.sure }?.let { known[song.key] = it }
-            }
+            known += amongThese(songs.filter { it.key in keys && it.key !in known }, copy.tracks)
         }
 
         // Modified for Joseo: at a walking pace, waiting when YouTube asks for a pause (see searchPaced).
@@ -217,7 +228,7 @@ internal class ImportRepositoryImpl(
             songs = matches.values.map { it.track }.distinctBy { it.videoId }.map { it.toSongEntity() },
             // A playlist none of whose tracks were found would only be an empty shell.
             playlists =
-                data.playlists.filter { earlier[it] == null }.mapNotNull { playlist ->
+                data.playlists.filter { !toLikes && earlier[it] == null }.mapNotNull { playlist ->
                     val videoIds = playlist.keys.mapNotNull { matches[it]?.track?.videoId }
                     if (videoIds.isEmpty()) {
                         null
@@ -230,6 +241,8 @@ internal class ImportRepositoryImpl(
                     copy ?: return@mapNotNull null
                     PlaylistAddition(copy.playlistId, playlist.keys.mapNotNull { matches[it]?.track?.videoId })
                 },
+            likes =
+                if (toLikes) data.playlists.flatMap { it.keys }.ifEmpty { songs.map { it.key } }.mapNotNull { matches[it]?.track?.videoId } else null,
             notFound = songs.size - matches.size - unsearched.size,
             // Modified for Joseo
             missing = songs.filter { it.key !in matches && it.key !in unsearched }.map { song -> listOfNotNull(song.title, song.artistName?.joinToString()).joinToString(" · ") },
@@ -241,6 +254,20 @@ internal class ImportRepositoryImpl(
                 },
             invalidFileMessage = invalidFileMessage,
         )
+    }
+
+    /** Added for Joseo: which of [songs] are surely one of [tracks], so they need no search. */
+    private fun amongThese(
+        songs: List<LinkImportSong>,
+        tracks: List<Track>,
+    ): Map<String, ImportMatch> {
+        val byWord = HashMap<String, MutableList<Track>>()
+        tracks.forEach { track -> foldedWords(track.title).toSet().forEach { byWord.getOrPut(it) { mutableListOf() } += track } }
+        return songs
+            .mapNotNull { song ->
+                val near = foldedWords(song.title).flatMap { byWord[it].orEmpty() }.distinctBy { it.videoId }
+                findImportMatch(song.title, linkImportArtists(song.artistName), song.durationSeconds, near)?.takeIf { it.sure }?.let { song.key to it }
+            }.toMap()
     }
 
     /** Added for Joseo: the user's own copy of the playlist [name] from an earlier import, if there is one. */
@@ -314,6 +341,7 @@ internal class ImportRepositoryImpl(
         unsearched: Int = 0,
         doubtful: List<String> = emptyList(),
         additions: List<PlaylistAddition> = emptyList(),
+        likes: List<String>? = null,
     ) {
         runCatching {
             val songIds = songs.mapTo(HashSet()) { it.videoId }
@@ -360,6 +388,9 @@ internal class ImportRepositoryImpl(
                 localDataSource.updateLocalPlaylistTracks(tracks + videoIds, playlist.id)
             }
 
+            // Modified for Joseo: straight to the likes, in the order the list had.
+            val liked = likes?.let { ids -> localDataSource.likeInOrder(ids.filter { it in songIds }) }
+
             ImportResult(
                 playlistsCreated = playlistsCreated,
                 songsImported = written,
@@ -369,6 +400,7 @@ internal class ImportRepositoryImpl(
                 unsearched = unsearched,
                 doubtful = doubtful,
                 added = if (additions.isEmpty()) null else added,
+                liked = liked,
             )
         }.onSuccess { result ->
             Logger.i(TAG, "import: ${result.copy(missing = emptyList(), doubtful = emptyList())}")

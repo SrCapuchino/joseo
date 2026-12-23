@@ -41,6 +41,8 @@ interface ImportRepository {
     fun import(
         json: String,
         invalidFileMessage: String,
+        /** Modified for Joseo: like the songs, in the order the lists give them, instead of making playlists. */
+        toLikes: Boolean = false,
     ): Flow<ImportProgress>
 }
 
