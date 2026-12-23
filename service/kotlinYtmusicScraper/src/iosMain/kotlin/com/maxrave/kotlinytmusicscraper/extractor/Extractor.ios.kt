@@ -30,8 +30,6 @@ actual class Extractor {
 
     actual suspend fun warmUp(): Boolean = false
 
-    actual fun prepare(videoId: String) = Unit
-
     actual fun newPipePlayer(videoId: String): List<Pair<Int, String>> = emptyList()
 
     actual fun liveHlsUrl(videoId: String): String? = null

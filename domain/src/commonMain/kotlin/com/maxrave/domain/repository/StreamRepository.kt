@@ -101,12 +101,6 @@ interface StreamRepository {
      */
     suspend fun warmUp()
 
-    /** Added for Joseo: gets a song's link ready, without its audio, so a tap on it starts at once. */
-    suspend fun prepare(
-        dataStoreManager: DataStoreManager,
-        videoId: String,
-    )
-
     /**
      * An AAC stream for a LAN receiver (DLNA, Sonos, FCast), kept in memory only: unlike [getStream]
      * nothing is written to the format table this device plays from. With [itag] set (a refresh after

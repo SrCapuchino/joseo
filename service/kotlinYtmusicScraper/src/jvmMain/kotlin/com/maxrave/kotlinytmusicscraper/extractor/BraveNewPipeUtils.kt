@@ -30,7 +30,6 @@ import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import java.io.IOException
 import java.net.Proxy
-import java.util.concurrent.TimeUnit
 
 internal fun List<Pair<Int, String>>.hasRequiredItags(): Boolean {
     val itags = this.mapTo(HashSet()) { it.first }
@@ -43,8 +42,6 @@ private val streamHealthCheckClient: OkHttpClient by lazy {
     OkHttpClient
         .Builder()
         .applyAppNetwork()
-        // Modified for Joseo: a check that never answers used to hold a song for 10 s and more.
-        .callTimeout(3, TimeUnit.SECONDS)
         .build()
 }
 
@@ -66,8 +63,7 @@ internal fun List<Pair<Int, String>>.headCheckRandomStream(): Boolean {
         streamHealthCheckClient.newCall(request).execute().use { response ->
             response.code in 200..299
         }
-        // Modified for Joseo: no answer says nothing about the link, and the player retries a bad one itself.
-    }.getOrDefault(true)
+    }.getOrDefault(false)
 }
 
 class BraveNewPipeDownloaderImpl(

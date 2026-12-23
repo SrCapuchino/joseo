@@ -19,12 +19,6 @@
 
 package com.maxrave.kotlinytmusicscraper.extractor
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.runBlocking
-import kotlin.concurrent.thread
-import dev.maxrave.pipepipe.extractor.exceptions.AntiBotLoginRequiredException
 import com.arthenica.ffmpegkit.FFmpegKit
 import com.arthenica.ffmpegkit.ReturnCode
 import com.maxrave.kotlinytmusicscraper.models.SongItem
@@ -74,52 +68,51 @@ actual class Extractor {
     // Added for Joseo
     actual suspend fun warmUp(): Boolean = faradayDecoder.warmUp()
 
-    // Modified for Joseo: the tries SimpMusic makes one after another, overlapped (see SongLinks).
-    private val songLinks =
-        SongLinks(
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
-            signedIn = { !ServiceList.YouTube.tokens.isNullOrEmpty() },
-            attempt = ::attempt,
-        )
+    actual fun newPipePlayer(videoId: String): List<Pair<Int, String>> {
+        // Three attempts, kept separate on purpose. PipePipe's own local-then-server fallback lives
+        // inside a single StreamInfo call and only fires when the local decoder THROWS — but the
+        // failure that actually happens is a stale player table, where the signature is well-formed
+        // and merely rejected by the CDN. Nothing throws, so the server tier is never asked, and a
+        // 403 used to skip straight to BravePipe. Driving the two as separate attempts is what
+        // stops that jump.
 
-    actual fun prepare(videoId: String) = songLinks.prepare(videoId)
+        // Tier 1 — ciphers solved locally.
+        // Re-registered every time: PipePipe drops the local decoder for good the first time it
+        // throws, and the getter is package-private so its state cannot be read from here. Setting
+        // it again turns "disabled forever" into "skipped for one track".
+        YoutubeApiDecoder.setLocalDecoder(faradayDecoder)
+        clientLock.read { pipePipeStreams(videoId, LOCAL_TIER) }?.let { return it }
 
-    actual fun newPipePlayer(videoId: String): List<Pair<Int, String>> = runBlocking { songLinks.find(videoId) }
+        // Tier 2 — same extractor with no local decoder at all, so every challenge is solved at
+        // api.pipepipe.dev. This is the tier a 403 from tier 1 must reach.
+        //
+        // Clearing it is what `setLocalDecoder(null)` does: both call sites read the field and
+        // null-check it before use — `decodeBatch` and `getPlayerMetadata` each branch straight to
+        // the API path when it is absent (verified in the bytecode of the pinned f8982ca9e7 jar).
+        // PipePipe's own `disableLocalDecoder` does exactly this but is private, which is why it
+        // cannot simply be called from here.
+        YoutubeApiDecoder.setLocalDecoder(null)
+        clientLock.read { pipePipeStreams(videoId, REMOTE_TIER) }?.let { return it }
 
-    private fun attempt(
-        videoId: String,
-        way: LinkWay,
-    ): LinkAttempt =
-        when (way) {
-            LinkWay.LOCAL -> {
-                // Re-registered every time: PipePipe drops the local decoder for good the first time it
-                // throws, and the getter is package-private so its state cannot be read from here.
-                YoutubeApiDecoder.setLocalDecoder(faradayDecoder)
-                clientLock.read { pipePipeStreams(videoId, LOCAL_TIER) }
-            }
+        // Modified for Joseo: a song refused with the login is asked for once more the way SimpMusic
+        // asks for all of them, so signing in never leaves a song with fewer chances than before.
+        clientLock.write { stockClientStreams(videoId) }?.let { return it }
 
-            LinkWay.REMOTE -> {
-                // With no local decoder every challenge is solved at api.pipepipe.dev.
-                YoutubeApiDecoder.setLocalDecoder(null)
-                clientLock.read { pipePipeStreams(videoId, REMOTE_TIER) }
-            }
-
-            LinkWay.OTHER -> braveStreams(videoId)
-
-            LinkWay.STOCK -> clientLock.write { stockClientStreams(videoId) }
-        }
+        // Tier 3 — a different extractor entirely.
+        return braveStreams(videoId)
+    }
 
     // Added for Joseo: the client is one setting for the whole library, and the next song is prepared
     // while this one loads. Switching it for the second try waits for the requests under way and holds
     // back new ones, or the other song would be asked for without the login and refused.
     private val clientLock = ReentrantReadWriteLock()
 
-    private fun stockClientStreams(videoId: String): LinkAttempt {
-        if (NewPipe.getYoutubePlayerClient() != SIGNED_IN_CLIENT) return LinkAttempt.Failed
+    private fun stockClientStreams(videoId: String): List<Pair<Int, String>>? {
+        if (NewPipe.getYoutubePlayerClient() != SIGNED_IN_CLIENT) return null
         NewPipe.setYoutubePlayerClient(STOCK_CLIENT)
         YoutubeApiDecoder.setLocalDecoder(faradayDecoder)
         return try {
-            pipePipeStreams(videoId, LOCAL_TIER).also { if (it is LinkAttempt.Found) ExtractSource.record(videoId, "PipePipe · $LOCAL_TIER · no login") }
+            pipePipeStreams(videoId, LOCAL_TIER)?.also { ExtractSource.record(videoId, "PipePipe · $LOCAL_TIER · no login") }
         } finally {
             // Signing out meanwhile leaves no login, and then the stock client is the right one to keep.
             if (ServiceList.YouTube.tokens.isNotEmpty()) NewPipe.setYoutubePlayerClient(SIGNED_IN_CLIENT)
@@ -163,13 +156,13 @@ actual class Extractor {
             }
 
     /**
-     * One PipePipe extraction with whatever decoder is currently registered. Anything but
-     * [LinkAttempt.Found] sends the search on to the next way.
+     * One PipePipe extraction with whatever decoder is currently registered. Returns null when the
+     * attempt produced nothing usable, so the caller moves on to the next tier.
      */
     private fun pipePipeStreams(
         videoId: String,
         tier: String,
-    ): LinkAttempt {
+    ): List<Pair<Int, String>>? {
         try {
             val streamInfo =
                 StreamInfo.getInfo(ServiceList.YouTube, "https://music.youtube.com/watch?v=$videoId")
@@ -180,51 +173,41 @@ actual class Extractor {
                 }
             if (!pipeResult.hasRequiredItags()) {
                 Logger.d(TAG, "PipePipe[$tier] missing required itags for $videoId (got=${pipeResult.map { it.first }})")
-                return LinkAttempt.Failed
+                return null
             }
             if (!pipeResult.headCheckRandomStream()) {
                 Logger.d(TAG, "PipePipe[$tier] stream URL HEAD check failed (non 2xx) for $videoId")
                 // A rejected URL is the one symptom of a stale player table: the signature is
                 // well-formed and still wrong, so nothing threw on the way here. Only the on-device
                 // table can go stale, so only that tier is worth invalidating.
-                // Modified for Joseo: thrown away and rebuilt in the background, which takes seconds.
-                if (tier == LOCAL_TIER) {
-                    thread(isDaemon = true) {
-                        runCatching {
-                            faradayDecoder.invalidate()
-                            runBlocking { faradayDecoder.warmUp() }
-                        }
-                    }
-                }
-                return LinkAttempt.Failed
+                if (tier == LOCAL_TIER) faradayDecoder.invalidate()
+                return null
             }
             val label = if (tier == LOCAL_TIER) faradayDecoder.lastOutcomeLabel else REMOTE_TIER
             ExtractSource.record(videoId, "PipePipe · $label")
             Logger.d(TAG, "extract source=PipePipe[$tier] itags=${pipeResult.map { it.first }} for $videoId")
-            return LinkAttempt.Found(pipeResult, "PipePipe · $label")
+            return pipeResult
         } catch (e: Throwable) {
             Logger.w(TAG, "PipePipe[$tier] extractor failed for $videoId: ${e.message}")
-            return if (e is AntiBotLoginRequiredException) LinkAttempt.Refused else LinkAttempt.Failed
+            return null
         }
     }
 
-    private fun braveStreams(videoId: String): LinkAttempt =
-        runCatching<LinkAttempt> {
+    private fun braveStreams(videoId: String): List<Pair<Int, String>> =
+        runCatching {
             val streamInfo =
                 BraveStreamInfo.getInfo(BraveServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
             val streamsList = streamInfo.audioStreams + streamInfo.videoStreams + streamInfo.videoOnlyStreams
-            val links =
-                streamsList.mapNotNull {
+            streamsList
+                .mapNotNull {
                     (it.itagItem?.id ?: return@mapNotNull null) to it.content
+                }.also {
+                    ExtractSource.record(videoId, "BravePipe")
+                    Logger.d(TAG, "extract source=BravePipe itags=${it.map { pair -> pair.first }} for $videoId")
                 }
-            // Modified for Joseo: it now runs beside the others, so it may only win with links that work.
-            if (!links.hasRequiredItags() || !links.headCheckRandomStream()) return LinkAttempt.Failed
-            ExtractSource.record(videoId, "BravePipe")
-            Logger.d(TAG, "extract source=BravePipe itags=${links.map { pair -> pair.first }} for $videoId")
-            LinkAttempt.Found(links, "BravePipe")
         }.onFailure {
             Logger.w(TAG, "BravePipe extractor failed for $videoId: ${it.message}")
-        }.getOrElse { LinkAttempt.Failed }
+        }.getOrElse { emptyList() }
 
     actual fun mergeAudioVideoDownload(filePath: String): DownloadProgress {
         val command =

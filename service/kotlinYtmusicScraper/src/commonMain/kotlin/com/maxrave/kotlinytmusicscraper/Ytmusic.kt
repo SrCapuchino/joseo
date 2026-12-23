@@ -318,8 +318,6 @@ class Ytmusic {
     // Added for Joseo
     suspend fun warmUp(): Boolean = extractor.warmUp()
 
-    fun prepareLinks(videoId: String) = extractor.prepare(videoId)
-
     fun getLiveHlsUrl(videoId: String): String? = extractor.liveHlsUrl(videoId)
 
     fun mergeAudioVideoDownload(filePath: String): DownloadProgress = extractor.mergeAudioVideoDownload(filePath)
