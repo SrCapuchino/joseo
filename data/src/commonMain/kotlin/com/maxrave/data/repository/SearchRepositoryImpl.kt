@@ -64,6 +64,11 @@ internal class SearchRepositoryImpl(
             localDataSource.deleteSearchHistory()
         }
 
+    override suspend fun deleteSearchHistory(query: String) =
+        withContext(Dispatchers.IO) {
+            localDataSource.deleteSearchHistory(query)
+        }
+
     override fun getSearchDataSong(query: String): Flow<Resource<ArrayList<SongsResult>>> =
         flow {
             runCatching {
@@ -75,6 +80,8 @@ internal class SearchRepositoryImpl(
                         parseSearchSong(result).let { list ->
                             listSongs.addAll(list)
                         }
+                        // Modified for Joseo: the first page is shown while the others load.
+                        if (countinueParam != null) emit(Resource.Success(ArrayList(listSongs)))
                         var count = 0
                         while (count < 2 && countinueParam != null) {
                             youTube
@@ -219,6 +226,8 @@ internal class SearchRepositoryImpl(
                         parseSearchArtist(result).let { list ->
                             listArtist.addAll(list)
                         }
+                        // Modified for Joseo: the first page is shown while the others load.
+                        if (countinueParam != null) emit(Resource.Success(ArrayList(listArtist)))
                         var count = 0
                         while (count < 2 && countinueParam != null) {
                             youTube
@@ -254,6 +263,8 @@ internal class SearchRepositoryImpl(
                         parseSearchAlbum(result).let { list ->
                             listAlbum.addAll(list)
                         }
+                        // Modified for Joseo: the first page is shown while the others load.
+                        if (countinueParam != null) emit(Resource.Success(ArrayList(listAlbum)))
                         var count = 0
                         while (count < 2 && countinueParam != null) {
                             youTube
@@ -289,6 +300,8 @@ internal class SearchRepositoryImpl(
                         parseSearchPlaylist(result).let { list ->
                             listPlaylist.addAll(list)
                         }
+                        // Modified for Joseo: the first page is shown while the others load.
+                        if (countinueParam != null) emit(Resource.Success(ArrayList(listPlaylist)))
                         var count = 0
                         while (count < 2 && countinueParam != null) {
                             youTube

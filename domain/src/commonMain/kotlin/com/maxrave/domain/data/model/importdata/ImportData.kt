@@ -131,4 +131,8 @@ data class ImportResult(
     val missing: List<String> = emptyList(),
     /** Modified for Joseo: songs never looked up, because YouTube would not take more searches. */
     val unsearched: Int = 0,
+    /** Modified for Joseo: songs brought over that may be another recording, by the name of what was found. */
+    val doubtful: List<String> = emptyList(),
+    /** Modified for Joseo: songs put in playlists that were already there; null when every playlist is new. */
+    val added: Int? = null,
 )

@@ -1,0 +1,99 @@
+/*
+ * SimpMusic - https://github.com/maxrave-dev/SimpMusic
+ * Copyright (C) 2023-present maxrave-dev and contributors
+ *
+ * Licensed under the GNU General Public License v3.0 with additional terms
+ * under section 7 (see the LICENSE file). In short:
+ * - Do not use this code in closed-source or non-GPL software. Any software
+ *   that includes it and is distributed must be released, with its full
+ *   source code, under the GPL v3.
+ * - Keep this notice intact and show "Based on SimpMusic by maxrave-dev"
+ *   in the app's About or Credits screen.
+ * - Give modified versions a different name, application ID and icon, and do
+ *   not use the SimpMusic name or logo.
+ * - Do not use this code to train, fine-tune or evaluate AI models.
+ *
+ * Violations will be reported, including DMCA takedown notices to the
+ * hosting service or app store.
+ */
+
+package com.maxrave.data.repository
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.room.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.maxrave.data.db.Converters
+import com.maxrave.data.db.MusicDatabase
+import com.maxrave.data.db.datasource.LocalDataSource
+import com.maxrave.data.librarysync.SyncChangeRecorder
+import com.maxrave.data.librarysync.SyncPrefs
+import com.maxrave.domain.data.entities.LocalPlaylistEntity
+import com.maxrave.domain.data.entities.SongEntity
+import com.maxrave.domain.data.model.importdata.ImportResult
+import com.maxrave.domain.repository.ImportProgress
+import com.maxrave.kotlinytmusicscraper.YouTube
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.runBlocking
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * Added for Joseo: importing a playlist again, against a real database in memory. Every song is already
+ * in one of the two playlists, so nothing is ever searched and the test never reaches YouTube.
+ */
+class ImportAgainTest {
+    private val nothingPaired =
+        object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flowOf(emptyPreferences())
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = transform(emptyPreferences())
+        }
+
+    private fun song(n: Int) =
+        SongEntity(
+            videoId = "v$n",
+            artistName = listOf("Quevedo"),
+            duration = "3:20",
+            durationSeconds = 200,
+            isAvailable = true,
+            isExplicit = false,
+            likeStatus = "",
+            title = "Tema numero$n",
+            videoType = "",
+            category = null,
+            resultType = null,
+        )
+
+    @Test
+    fun `importing again adds what was missing and repeats nothing`() =
+        runBlocking {
+            val database = Room.inMemoryDatabaseBuilder<MusicDatabase>().addTypeConverter(Converters()).setDriver(BundledSQLiteDriver()).build()
+            val dao = database.getDatabaseDao()
+            val source = LocalDataSource(dao, database, SyncChangeRecorder(database.getSyncDao(), SyncPrefs(nothingPaired)))
+            source.insertSongs((1..5).map(::song))
+            val first = source.insertLocalPlaylistWithTracks(LocalPlaylistEntity(title = "Verano", tracks = listOf("v1", "v2", "v3")), listOf("v1", "v2", "v3"))
+            val second = source.insertLocalPlaylistWithTracks(LocalPlaylistEntity(title = "Fiesta", tracks = listOf("v4", "v5")), listOf("v4", "v5"))
+
+            val songs = (1..5).joinToString { """{"key":"k$it","title":"Tema numero$it","artistName":["Quevedo"],"durationSeconds":200}""" }
+            val file =
+                """{"songs":[$songs],"playlists":[
+                {"title":"verano ","keys":["k4","k1","k2","k3"]},{"title":"Fiesta","keys":["k4","k5"]}]}"""
+
+            suspend fun run(): ImportResult {
+                val end = ImportRepositoryImpl(source, YouTube()).import(file, "bad file").last()
+                return (end as ImportProgress.Success).result
+            }
+
+            assertEquals(1, run().added)
+            assertEquals(0, run().added)
+            assertEquals(2, source.getAllLocalPlaylists(10, 0).size)
+            assertEquals(listOf("v1", "v2", "v3", "v4"), source.getLocalPlaylist(first)?.tracks)
+            assertEquals(listOf("v4", "v5"), source.getLocalPlaylist(second)?.tracks)
+            assertEquals(listOf("v1" to 0, "v2" to 1, "v3" to 2, "v4" to 3), dao.getPlaylistPairSong(first, 10, 0).map { it.songId to it.position })
+            database.close()
+        }
+}

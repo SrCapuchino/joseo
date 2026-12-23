@@ -85,6 +85,66 @@ class LinkImportMatchTest {
         assertEquals(first, pickLinkImportMatch("One More Time", listOf("Daft Punk"), 320, listOf(first, second)))
     }
 
+    // Added for Joseo: what an import used to leave behind.
+    private fun found(
+        title: String,
+        artist: String,
+        seconds: Int,
+        vararg results: Track,
+    ) = findImportMatch(title, listOf(artist), seconds, results.toList())
+
+    @Test
+    fun `accents remaster notes and a few seconds do not hide a song`() {
+        val partio = track("v1", "Corazon Partio", 346, "Alejandro Sanz")
+        assertEquals(true, found("Corazón Partío", "Alejandro Sanz", 345, partio)?.sure)
+        val faded = track("v2", "Faded", 212, "Alan Walker")
+        assertEquals(true, found("Faded - Remastered 2011 Version", "Alan Walker", 212, faded)?.sure)
+        assertEquals(true, found("Faded - Radio Edit", "Alan Walker", 205, faded)?.sure)
+        val film = track("v3", "Shallow", 216, "Lady Gaga")
+        assertEquals(true, found("Shallow - From \"A Star Is Born\" Soundtrack", "Lady Gaga", 215, film)?.sure)
+    }
+
+    @Test
+    fun `an artist can be written otherwise or only in the title of an upload`() {
+        assertEquals(true, found("Dynamite", "BTS", 199, track("v1", "Dynamite", 199, "방탄소년단"))?.sure)
+        assertEquals(true, found("Un beso", "Rosalia", 180, track("v2", "ROSALÍA - Un Beso (Video Oficial)", 185, "Canal X"))?.sure)
+    }
+
+    @Test
+    fun `another length is taken but marked`() = assertEquals(false, found("Song", "Artist", 200, track("v1", "Song", 240, "Artist"))?.sure)
+
+    @Test
+    fun `another song or another recording is still not taken`() {
+        assertNull(found("One More Time", "Daft Punk", 320, track("v1", "One More Time", 300, "Someone Else")))
+        assertNull(found("Yesterday", "Beatles", 125, track("v2", "Today", 125, "Beatles")))
+        assertNull(found("Faded", "Alan Walker", 212, track("v3", "Faded (Remix)", 212, "Alan Walker")))
+        assertNull(found("Faded", "Alan Walker", 212, track("v4", "Faded (En Vivo)", 212, "Alan Walker")))
+        assertEquals("v5", found("Live Forever", "Oasis", 276, track("v5", "Live Forever (Remastered)", 277, "Oasis"))?.track?.videoId)
+    }
+
+    @Test
+    fun `another recording is only a last resort and never karaoke`() {
+        val live = track("v1", "Faded (Live)", 260, "Alan Walker")
+        assertEquals(false, findOtherVersion("Faded", listOf("Alan Walker"), listOf(live))?.sure)
+        assertNull(findOtherVersion("Faded", listOf("Alan Walker"), listOf(track("v2", "Faded (Karaoke)", 212, "Alan Walker"))))
+        assertNull(findOtherVersion("Faded", listOf("Alan Walker"), listOf(track("v3", "Faded", 212, "Nobody"))))
+    }
+
+    @Test
+    fun `the bare title drops what services add`() {
+        assertEquals("Shallow", plainTitle("Shallow (feat. X) - From the film"))
+        assertEquals("(Con Calma)", plainTitle("(Con Calma)"))
+    }
+
+    @Test
+    fun `an earlier import is recognised and a short list of one's own is not`() {
+        val source = songKeys((1..30).map { "Song number $it" })
+        assertEquals(true, isEarlierImport(source, songKeys((1..22).map { "Song number $it (Remastered)" }), sameName = true))
+        assertEquals(true, isEarlierImport(source, songKeys((1..25).map { "Song number $it" }), sameName = false))
+        assertEquals(false, isEarlierImport(source, songKeys((1..6).map { "Song number $it" }), sameName = false))
+        assertEquals(false, isEarlierImport(source, songKeys((1..20).map { "Other $it" }), sameName = true))
+    }
+
     private fun track(
         videoId: String,
         title: String,

@@ -23,6 +23,7 @@ import com.maxrave.data.db.datasource.LocalDataSource
 import com.maxrave.data.parser.search.parseSearchSong
 import com.maxrave.data.parser.search.parseSearchVideo
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
+import com.maxrave.domain.data.entities.PairSongLocalPlaylist
 import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.importdata.ImportData
@@ -30,7 +31,9 @@ import com.maxrave.domain.data.model.importdata.ImportPlaylist
 import com.maxrave.domain.data.model.importdata.ImportResult
 import com.maxrave.domain.data.model.importdata.ImportSong
 import com.maxrave.domain.data.model.importdata.LinkImportData
+import com.maxrave.domain.data.model.importdata.LinkImportPlaylist
 import com.maxrave.domain.data.model.importdata.LinkImportSong
+import com.maxrave.domain.extension.now
 import com.maxrave.domain.repository.ImportProgress
 import com.maxrave.domain.repository.ImportRepository
 import com.maxrave.domain.utils.MusicVideoType
@@ -42,6 +45,7 @@ import com.maxrave.logger.Logger
 import io.ktor.client.plugins.ResponseException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
@@ -73,6 +77,11 @@ private const val MATCH_GROUP_MILLIS = 1_200L
 private val MATCH_WAITS_MILLIS = listOf(60_000L, 180_000L, 300_000L)
 
 /** What YouTube answers to a connection that has asked too much. */
+private const val LOCAL_PLAYLISTS_READ = 1_000
+
+/** Modified for Joseo: a search that failed on the way is asked once more after this. */
+private const val RETRY_AFTER_MILLIS = 1_500L
+
 private val REFUSAL_CODES = setOf(403, 429)
 
 /** How far apart, in seconds, a source track and a YouTube Music result may run and still match. */
@@ -164,18 +173,33 @@ internal class ImportRepositoryImpl(
             return
         }
 
+        // Modified for Joseo: a playlist brought over before is completed, not repeated. The songs it
+        // already has are not looked up again.
+        val earlier = data.playlists.associateWith { playlist -> earlierImport(playlist, songs) }
+        val known = HashMap<String, ImportMatch>()
+        earlier.forEach { (playlist, copy) ->
+            if (copy == null) return@forEach
+            val byWord = HashMap<String, MutableList<Track>>()
+            copy.tracks.forEach { track -> foldedWords(track.title).toSet().forEach { byWord.getOrPut(it) { mutableListOf() } += track } }
+            val keys = playlist.keys.toSet()
+            songs.filter { it.key in keys && it.key !in known }.forEach { song ->
+                val near = foldedWords(song.title).flatMap { byWord[it].orEmpty() }.distinctBy { it.videoId }
+                findImportMatch(song.title, linkImportArtists(song.artistName), song.durationSeconds, near)?.takeIf { it.sure }?.let { known[song.key] = it }
+            }
+        }
+
         // Modified for Joseo: at a walking pace, waiting when YouTube asks for a pause (see searchPaced).
         val searched =
             searchPaced(
-                items = songs,
+                items = songs.filter { it.key !in known },
                 parallelism = MATCH_PARALLELISM,
                 groupMillis = MATCH_GROUP_MILLIS,
                 waits = MATCH_WAITS_MILLIS,
-                isRefusal = { (it as? ResponseException)?.response?.status?.value in REFUSAL_CODES },
+                isRefusal = ::isRefusal,
                 search = ::findOnYouTubeMusic,
-                onProgress = { done, waiting -> emit(ImportProgress.Matching(processed = done, total = songs.size, waiting = waiting)) },
+                onProgress = { done, waiting -> emit(ImportProgress.Matching(processed = known.size + done, total = songs.size, waiting = waiting)) },
             )
-        val matches = searched.found.mapKeys { (song, _) -> song.key }
+        val matches = known + searched.found.mapKeys { (song, _) -> song.key }
         val unsearched = searched.unsearched.mapTo(HashSet()) { it.key }
         Logger.i(TAG, "import: link file, ${matches.size} of ${songs.size} tracks found, ${searched.failures} failed, ${unsearched.size} not searched")
 
@@ -187,44 +211,93 @@ internal class ImportRepositoryImpl(
         }
 
         write(
-            songs = matches.values.distinctBy { it.videoId }.map { it.toSongEntity() },
+            songs = matches.values.map { it.track }.distinctBy { it.videoId }.map { it.toSongEntity() },
             // A playlist none of whose tracks were found would only be an empty shell.
             playlists =
-                data.playlists.mapNotNull { playlist ->
-                    val videoIds = playlist.keys.mapNotNull { matches[it]?.videoId }
+                data.playlists.filter { earlier[it] == null }.mapNotNull { playlist ->
+                    val videoIds = playlist.keys.mapNotNull { matches[it]?.track?.videoId }
                     if (videoIds.isEmpty()) {
                         null
                     } else {
                         ImportPlaylist(title = playlist.title, thumbnail = playlist.thumbnail, videoIds = videoIds)
                     }
                 },
+            additions =
+                earlier.mapNotNull { (playlist, copy) ->
+                    copy ?: return@mapNotNull null
+                    PlaylistAddition(copy.playlistId, playlist.keys.mapNotNull { matches[it]?.track?.videoId })
+                },
             notFound = songs.size - matches.size - unsearched.size,
             // Modified for Joseo
             missing = songs.filter { it.key !in matches && it.key !in unsearched }.map { song -> listOfNotNull(song.title, song.artistName?.joinToString()).joinToString(" · ") },
             unsearched = unsearched.size,
+            doubtful =
+                songs.mapNotNull { song ->
+                    val match = matches[song.key]?.takeIf { !it.sure } ?: return@mapNotNull null
+                    listOfNotNull(match.track.title, match.track.artists?.joinToString { it.name }).joinToString(" · ")
+                },
             invalidFileMessage = invalidFileMessage,
         )
     }
 
-    /**
-     * Searches songs first and falls back to videos, since some tracks exist on YouTube Music only as
-     * an upload. Success with null means searched and not found; failure means a search did not
-     * complete.
-     */
-    private suspend fun findOnYouTubeMusic(song: LinkImportSong): Result<Track?> {
-        val query = listOfNotNull(song.title, song.artistName?.firstOrNull()).joinToString(" ")
-        val artists = linkImportArtists(song.artistName)
-        val songResults =
-            youTube
-                .search(query, YouTube.SearchFilter.FILTER_SONG)
-                .mapCatching { result -> parseSearchSong(result).map { it.toTrack() } }
-                .getOrElse { return Result.failure(it) }
-        pickLinkImportMatch(song.title, artists, song.durationSeconds, songResults)?.let { return Result.success(it) }
-        return youTube
-            .search(query, YouTube.SearchFilter.FILTER_VIDEO)
-            .mapCatching { result -> parseSearchVideo(result).map { it.toTrack() } }
-            .map { videos -> pickLinkImportMatch(song.title, artists, song.durationSeconds, videos) }
+    /** Added for Joseo: the user's own copy of [playlist] from an earlier import, if there is one. */
+    private suspend fun earlierImport(
+        playlist: LinkImportPlaylist,
+        songs: List<LinkImportSong>,
+    ): EarlierImport? {
+        val keys = playlist.keys.toSet()
+        val source = songKeys(songs.filter { it.key in keys }.map { it.title })
+        val title = foldedWords(playlist.title)
+        // The same name first, then the longest.
+        val mine = localDataSource.getAllLocalPlaylists(LOCAL_PLAYLISTS_READ, 0).sortedWith(compareBy({ foldedWords(it.title) != title }, { -(it.tracks?.size ?: 0) }))
+        for (copy in mine) {
+            val tracks = copy.tracks.orEmpty().distinct().chunked(SONG_BATCH_SIZE).flatMap { localDataSource.getSongByListVideoIdFull(it) }
+            if (isEarlierImport(source, songKeys(tracks.map { it.title }), foldedWords(copy.title) == title)) return EarlierImport(copy.id, tracks.map { it.toTrack() })
+        }
+        return null
     }
+
+    /**
+     * Modified for Joseo: songs with the title as given, songs with the bare title, then videos, since
+     * some tracks exist on YouTube Music only as an upload. The first sure match ends it, so most songs
+     * cost one search; what is left is settled with the best of everything seen. Success with null means
+     * searched and not found; failure means a search did not complete.
+     */
+    private suspend fun findOnYouTubeMusic(song: LinkImportSong): Result<ImportMatch?> {
+        val artists = linkImportArtists(song.artistName)
+        val artist = artists.firstOrNull().orEmpty()
+        val full = "${song.title} $artist".trim()
+        val plain = "${plainTitle(song.title)} $artist".trim()
+        val seen = mutableListOf<Track>()
+        var doubtful: ImportMatch? = null
+        for ((query, video) in listOf(full to false, plain to false, plain to true).distinct()) {
+            val found = searchTracks(query, video).getOrElse { return Result.failure(it) }
+            seen += found
+            val match = findImportMatch(song.title, artists, song.durationSeconds, found)
+            if (match?.sure == true) return Result.success(match)
+            doubtful = doubtful ?: match
+        }
+        return Result.success(doubtful ?: findOtherVersion(song.title, artists, seen))
+    }
+
+    /** One search, asked again once when it fails for anything but YouTube turning us away. */
+    private suspend fun searchTracks(
+        query: String,
+        video: Boolean,
+    ): Result<List<Track>> {
+        suspend fun ask() =
+            youTube
+                .search(query, if (video) YouTube.SearchFilter.FILTER_VIDEO else YouTube.SearchFilter.FILTER_SONG)
+                .mapCatching { result ->
+                    if (video) parseSearchVideo(result).map { it.toTrack() } else parseSearchSong(result).map { it.toTrack() }
+                }
+        val first = ask()
+        if (first.isSuccess || isRefusal(first.exceptionOrNull())) return first
+        delay(RETRY_AFTER_MILLIS)
+        return ask()
+    }
+
+    private fun isRefusal(error: Throwable?) = (error as? ResponseException)?.response?.status?.value in REFUSAL_CODES
 
     /**
      * Writes songs in batches, then one local playlist per entry. Shared by both kinds of file: an
@@ -237,6 +310,8 @@ internal class ImportRepositoryImpl(
         invalidFileMessage: String,
         missing: List<String> = emptyList(),
         unsearched: Int = 0,
+        doubtful: List<String> = emptyList(),
+        additions: List<PlaylistAddition> = emptyList(),
     ) {
         runCatching {
             val songIds = songs.mapTo(HashSet()) { it.videoId }
@@ -265,6 +340,24 @@ internal class ImportRepositoryImpl(
                 if (playlistId != -1L) playlistsCreated++
             }
 
+            // Modified for Joseo: the missing songs go to the end of the playlist that was already there.
+            // Read again: the search takes minutes and the user may have changed it meanwhile.
+            var added = 0
+            additions.forEach { (playlistId, found) ->
+                val playlist = localDataSource.getLocalPlaylist(playlistId) ?: return@forEach
+                val videoIds = found.distinct() - playlist.tracks.orEmpty().toSet()
+                if (videoIds.isEmpty()) return@forEach
+                added += videoIds.size
+                val tracks = playlist.tracks.orEmpty()
+                val addedAt = now()
+                videoIds.forEachIndexed { index, videoId ->
+                    localDataSource.insertPairSongLocalPlaylist(
+                        PairSongLocalPlaylist(playlistId = playlist.id, songId = videoId, position = tracks.size + index, inPlaylist = addedAt),
+                    )
+                }
+                localDataSource.updateLocalPlaylistTracks(tracks + videoIds, playlist.id)
+            }
+
             ImportResult(
                 playlistsCreated = playlistsCreated,
                 songsImported = written,
@@ -272,9 +365,11 @@ internal class ImportRepositoryImpl(
                 notFound = notFound,
                 missing = missing,
                 unsearched = unsearched,
+                doubtful = doubtful,
+                added = if (additions.isEmpty()) null else added,
             )
         }.onSuccess { result ->
-            Logger.i(TAG, "import: ${result.copy(missing = emptyList())}")
+            Logger.i(TAG, "import: ${result.copy(missing = emptyList(), doubtful = emptyList())}")
             emit(ImportProgress.Success(result))
         }.onFailure { throwable ->
             Logger.e(TAG, "import: failed while writing - ${throwable.message}")
@@ -282,6 +377,18 @@ internal class ImportRepositoryImpl(
         }
     }
 }
+
+/** Added for Joseo. */
+private class EarlierImport(
+    val playlistId: Long,
+    val tracks: List<Track>,
+)
+
+/** Added for Joseo: songs to put in a playlist that already exists. */
+private data class PlaylistAddition(
+    val playlistId: Long,
+    val videoIds: List<String>,
+)
 
 /**
  * The artists of a link song as separate names. Spotify albums and Apple Music give the whole
