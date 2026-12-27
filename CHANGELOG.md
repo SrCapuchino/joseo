@@ -7,7 +7,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
-- **Las canciones cargan antes y dejan de fallar porque sí**: la app comprobaba cada enlace de una forma que algunos servidores de YouTube rechazan aunque el enlace sea bueno, así que tiraba canciones buenas, repetía la búsqueda o las daba por perdidas. Ahora lo comprueba igual que lo reproduce. En la prueba, 8 de 8 canciones a la primera y en torno a 1 segundo cada una.
+- **Las canciones cargan antes y dejan de fallar porque sí**: la app probaba un enlace al azar de los que da YouTube, así que uno malo tiraba la canción entera y uno bueno dejaba pasar los malos. Ahora prueba uno de cada tipo, pidiendo la canción entera como hace el reproductor, y descarta solo los que no van. La primera versión de esto (b29972924) pedía solo un trocito y daba por buenos enlaces que YouTube corta: con la sesión iniciada no sonaba nada en el PC. Corregido el mismo día.
 - La app recuerda qué forma de pedir canciones le está funcionando y empieza por esa, y saltar a una canción que ya se estaba preparando aprovecha ese trabajo en vez de empezar de cero.
 - **Calidad de serie: media (unos 130 kbps) en vez de baja (66 kbps)**, también en descargas. Quien ya hubiera elegido una la conserva.
 - **Una canción guardada en caché en calidad baja ya no se queda así**: con wifi se cambia sola por la calidad elegida, sin hacerla esperar. Las descargas no se tocan.
