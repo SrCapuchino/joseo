@@ -26,8 +26,10 @@ import com.maxrave.domain.data.model.radiobuilder.RadioSeed
 import com.maxrave.kotlinytmusicscraper.YouTube.Companion.DEFAULT_VISITOR_DATA
 import com.maxrave.kotlinytmusicscraper.extension.toListFormat
 import com.maxrave.kotlinytmusicscraper.extractor.ExtractSource
+import com.maxrave.kotlinytmusicscraper.extractor.SharedLookup
 import com.maxrave.kotlinytmusicscraper.extractor.audioTrackRank
 import com.maxrave.kotlinytmusicscraper.extractor.contentLengthOf
+import com.maxrave.kotlinytmusicscraper.extractor.keepLivingAudio
 import com.maxrave.kotlinytmusicscraper.extractor.orderByAudioTrack
 import com.maxrave.kotlinytmusicscraper.models.AccountInfo
 import com.maxrave.kotlinytmusicscraper.models.AlbumItem
@@ -125,8 +127,10 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.URLBuilder
 import io.ktor.http.parseQueryString
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -157,6 +161,7 @@ import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 private const val TAG = "YouTubeScraper"
 
@@ -1493,8 +1498,9 @@ class YouTube {
         videoId: String,
         tempRes: PlayerResponse,
         preferredAudioLanguage: String? = null,
+        // Added for Joseo: the links when they are already on their way.
+        links: suspend () -> List<Pair<Int, String>> = { ytMusic.getNewPipePlayer(videoId) },
     ): PlayerResponse? {
-        val listUrlSig = mutableListOf<String>()
         var decodedSigResponse: PlayerResponse?
         var sigResponse: PlayerResponse?
         Logger.d(TAG, "YouTube TempRes ${tempRes.playabilityStatus}")
@@ -1503,8 +1509,14 @@ class YouTube {
         } else {
             sigResponse = tempRes
         }
-        val streamsList = ytMusic.getNewPipePlayer(videoId).orderByAudioTrack(preferredAudioLanguage)
-        if (streamsList.isEmpty()) return null
+        // Modified for Joseo: every sound is tried instead of one link at random, see keepLivingAudio.
+        val found = links().orderByAudioTrack(preferredAudioLanguage)
+        if (found.isEmpty()) return null
+        val streamsList = found.keepLivingAudio { is403Url(it) }
+        if (streamsList == null) {
+            Logger.w("Stream", "$videoId: none of its ${found.size} links plays")
+            return null
+        }
 
         decodedSigResponse =
             sigResponse.copy(
@@ -1568,32 +1580,9 @@ class YouTube {
                             },
                     ),
             )
-        listUrlSig.addAll(
-            (
-                decodedSigResponse
-                    .streamingData
-                    ?.adaptiveFormats
-                    ?.mapNotNull { it.url }
-                    ?.toMutableList() ?: mutableListOf()
-            ).apply {
-                decodedSigResponse
-                    .streamingData
-                    ?.formats
-                    ?.mapNotNull { it.url }
-                    ?.let { addAll(it) }
-            },
-        )
-        listUrlSig.forEach {
-            Logger.d(TAG, "YouTube NewPipe URL $it")
-        }
-        val randomUrl = listUrlSig.randomOrNull() ?: return null
-        if (listUrlSig.isNotEmpty() && !is403Url(randomUrl)) {
-            Logger.d(TAG, "YouTube NewPipe Found URL $randomUrl")
-            return decodedSigResponse
-        } else {
-            Logger.d(TAG, "YouTube NewPipe No URL Found")
-            return null
-        }
+        val hasSound = decodedSigResponse.streamingData?.adaptiveFormats.orEmpty().any { it.isAudio && !it.url.isNullOrEmpty() }
+        if (!hasSound) Logger.w("Stream", "$videoId: YouTube lists no sound for its links")
+        return decodedSigResponse.takeIf { hasSound }
     }
 
     fun isManifestUrl(url: String): Boolean = url.contains(".m3u8") || url.contains(".mpd") || url.contains("manifest")
@@ -1797,12 +1786,26 @@ class YouTube {
         )
     }
 
-    @OptIn(ExperimentalTime::class)
+    // Added for Joseo: a song asked for while it is already being looked up shares that lookup.
+    private val lookupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lookups = SharedLookup<List<Any?>, Result<Triple<String?, PlayerResponse, MediaType>>>(lookupScope)
+
     suspend fun player(
         videoId: String,
         playlistId: String? = null,
         noLogIn: Boolean = false,
         preferredAudioLanguage: String? = null,
+    ): Result<Triple<String?, PlayerResponse, MediaType>> =
+        lookups.get(listOf(videoId, playlistId, preferredAudioLanguage, cookie)) {
+            lookUpPlayer(videoId, playlistId, noLogIn, preferredAudioLanguage)
+        }
+
+    @OptIn(ExperimentalTime::class)
+    private suspend fun lookUpPlayer(
+        videoId: String,
+        playlistId: String?,
+        noLogIn: Boolean,
+        preferredAudioLanguage: String?,
     ): Result<Triple<String?, PlayerResponse, MediaType>> =
         runCatching {
             val cpn =
@@ -1819,6 +1822,10 @@ class YouTube {
             if (playsNatively) return@runCatching nativeStreams(videoId, cpn, preferredAudioLanguage)
 
             var decodedSigResponse: PlayerResponse? = null
+            // Modified for Joseo: the song's links and its data are asked for together, not one after the
+            // other. The same requests as before.
+            val start = TimeSource.Monotonic.markNow()
+            val links = lookupScope.async { ytMusic.getNewPipePlayer(videoId) }
             val tempRes =
                 ytMusic
                     .player(
@@ -1903,7 +1910,13 @@ class YouTube {
                 return@runCatching Triple(cpn, tempRes.asLiveStream(liveHlsUrl), MediaType.Video)
             }
 
-            val response = newPipePlayer(videoId, tempRes, preferredAudioLanguage)
+            val dataAfter = start.elapsedNow().inWholeMilliseconds
+            val response = newPipePlayer(videoId, tempRes, preferredAudioLanguage) { links.await() }
+            Logger.i(
+                "Stream",
+                "$videoId: ${if (response != null) "found" else "not found"} in ${start.elapsedNow().inWholeMilliseconds} ms " +
+                    "(its data in $dataAfter), ${tempRes.playabilityStatus.status}, ${ExtractSource.of(videoId) ?: "no source"}",
+            )
             if (response != null) {
                 decodedSigResponse = response
                 Logger.d(TAG, "YouTube Player found URL")

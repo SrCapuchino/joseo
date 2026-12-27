@@ -299,6 +299,7 @@ private fun provideResolvingDataSourceFactory(
     coroutineScope: CoroutineScope,
 ): DataSource.Factory {
     val chunkLength = 10 * 512 * 1024L
+    val cachedQuality = CachedQuality(PlayerCachedBytes(playerCache, downloadCache), dataStoreManager, streamRepository) // Added for Joseo
     return ResolvingDataSource.Factory(cacheDataSourceFactory) { dataSpec ->
         val mediaId = dataSpec.key ?: error("No media id")
         val videoId = mediaId.removePrefix(MERGING_DATA_TYPE.VIDEO)
@@ -325,9 +326,21 @@ private fun provideResolvingDataSourceFactory(
             Logger.d("Stream", "Downloaded $mediaId")
             return@Factory dataSpec.subrange(dataSpec.uriPositionOffset, chunkLength)
         }
+        // Added for Joseo: a song cached in low does not stay low for ever.
+        val couldSoundBetter =
+            !mediaId.startsWith(MERGING_DATA_TYPE.VIDEO) &&
+                runBlocking(Dispatchers.IO) {
+                    runCatching { cachedQuality.beforeReading(mediaId, dataSpec.position) }.getOrDefault(false)
+                }
+        if (couldSoundBetter) {
+            coroutineScope.launch(Dispatchers.IO) {
+                streamRepository.getStream(dataStoreManager, mediaId, isDownloading = false, isVideo = false).lastOrNull()
+            }
+        }
         if (playerCache.isFullyCached(mediaId, dataSpec.position)) {
             // See the note above: once per track, not once per chunk.
-            if (dataSpec.position == 0L) {
+            // Modified for Joseo: not while its better link is looked up, which writes the same row.
+            if (dataSpec.position == 0L && !couldSoundBetter) {
                 coroutineScope.launch(Dispatchers.IO) {
                     streamRepository.updateFormat(
                         if (mediaId.contains(MERGING_DATA_TYPE.VIDEO)) {

@@ -3722,7 +3722,11 @@ class MpvPlayerAdapter(
                         audioSlaveUrl = audioSlave,
                     )
                 }
-            } else if (!shouldFindVideo && !audioUrl.isNullOrEmpty()) {
+            } else if (
+                !shouldFindVideo && !audioUrl.isNullOrEmpty() &&
+                // Added for Joseo: a link of another quality than the one chosen now is not used again.
+                streamRepository.storedFormatFitsNetwork(dataStoreManager, videoId, isVideo = false)
+            ) {
                 val is403Url = streamRepository.is403Url(audioUrl).firstOrNull() != false
                 if (!is403Url) {
                     Logger.w("Stream", "Audio from format")

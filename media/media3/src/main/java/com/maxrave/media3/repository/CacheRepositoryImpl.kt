@@ -24,6 +24,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import com.maxrave.common.Config
 import com.maxrave.common.MERGING_DATA_TYPE
 import com.maxrave.domain.repository.CacheRepository
+import com.maxrave.media3.di.cachedStreamItag
 import com.maxrave.media3.extension.isFullyCached
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -91,6 +92,10 @@ internal class CacheRepositoryImpl(
                 !key.startsWith(MERGING_DATA_TYPE.VIDEO) && playerCache.isFullyCached(key, 0L)
             }
         }
+
+    // Added for Joseo
+    override suspend fun cachedAudioItag(videoId: String): Int? =
+        withContext(Dispatchers.IO) { cachedStreamItag(playerCache, videoId) }
 
     override suspend fun removeCachedSong(videoId: String) =
         withContext(Dispatchers.IO) {

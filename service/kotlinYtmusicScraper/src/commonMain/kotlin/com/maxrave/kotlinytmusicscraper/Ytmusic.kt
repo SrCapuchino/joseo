@@ -19,6 +19,8 @@
 
 package com.maxrave.kotlinytmusicscraper
 
+import io.ktor.client.request.prepareGet
+import com.maxrave.kotlinytmusicscraper.extractor.CHECK_RANGE
 import com.maxrave.domain.extension.now
 import com.maxrave.kotlinytmusicscraper.extractor.Extractor
 import com.maxrave.kotlinytmusicscraper.models.Context
@@ -1605,7 +1607,8 @@ class Ytmusic {
 
     suspend fun is403Url(url: String): Boolean {
         return try {
-            return httpClient.head(url).status.value in 400..499
+            // Modified for Joseo: read as the player reads it. Good links may refuse a HEAD (see CHECK_RANGE).
+            return httpClient.prepareGet(url) { header(HttpHeaders.Range, CHECK_RANGE) }.execute { it.status.value in 400..499 }
         } catch (e: Exception) {
             e.printStackTrace()
             true

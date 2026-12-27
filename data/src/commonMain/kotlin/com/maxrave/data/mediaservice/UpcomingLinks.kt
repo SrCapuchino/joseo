@@ -173,7 +173,11 @@ internal fun MediaPlayerHandler.keepUpcomingLinksReady(
                             streamRepository.storedFormatFitsNetwork(dataStoreManager, id, isVideo = false)
                     ) ||
                     songRepository.getSongById(id).firstOrNull()?.downloadState == DownloadState.STATE_DOWNLOADED ||
-                    id in cacheRepository.getFullyCachedSongIds()
+                    (
+                        id in cacheRepository.getFullyCachedSongIds() &&
+                            // One kept in a lower quality than chosen gets its link, and with it the better one.
+                            !streamRepository.canSoundBetter(dataStoreManager, cacheRepository.cachedAudioItag(id))
+                    )
             },
             // The same request the player would make when the song's turn came.
             prepare = { id -> streamRepository.getStream(dataStoreManager, id, isDownloading = false, isVideo = false).lastOrNull() != null },

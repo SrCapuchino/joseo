@@ -71,12 +71,22 @@ actual class Extractor {
         // 403 used to skip straight to BravePipe. Driving the two as separate attempts is what
         // stops that jump.
 
+        // Added for Joseo: the way that is working goes first, the rest stay behind it (see RouteMemory).
+        val stockTried = routes.stockFirst()
+        if (stockTried) {
+            clientLock.write { stockClientStreams(videoId) }?.let { return it }
+            routes.stockFailed()
+        }
+
         // Tier 1 — ciphers solved locally.
         // Re-registered every time: PipePipe drops the local decoder for good the first time it
         // throws, and the getter is package-private so its state cannot be read from here. Setting
         // it again turns "disabled forever" into "skipped for one track".
         YoutubeApiDecoder.setLocalDecoder(faradayDecoder)
-        clientLock.read { pipePipeStreams(videoId, LOCAL_TIER) }?.let { return it }
+        clientLock.read { pipePipeStreams(videoId, LOCAL_TIER) }?.let {
+            routes.signedInWorked()
+            return it
+        }
 
         // Tier 2 — same extractor with no local decoder at all, so every challenge is solved at
         // api.pipepipe.dev. This is the tier a 403 from tier 1 must reach.
@@ -87,11 +97,19 @@ actual class Extractor {
         // PipePipe's own `disableLocalDecoder` does exactly this but is private, which is why it
         // cannot simply be called from here.
         YoutubeApiDecoder.setLocalDecoder(null)
-        clientLock.read { pipePipeStreams(videoId, REMOTE_TIER) }?.let { return it }
+        clientLock.read { pipePipeStreams(videoId, REMOTE_TIER) }?.let {
+            routes.signedInWorked()
+            return it
+        }
 
         // Modified for Joseo: a song refused with the login is asked for once more the way SimpMusic
         // asks for all of them, so signing in never leaves a song with fewer chances than before.
-        clientLock.write { stockClientStreams(videoId) }?.let { return it }
+        if (!stockTried) {
+            clientLock.write { stockClientStreams(videoId) }?.let {
+                routes.onlyStockWorked()
+                return it
+            }
+        }
 
         // Tier 3 — a different extractor entirely.
         return braveStreams(videoId)
@@ -101,6 +119,7 @@ actual class Extractor {
     // while this one loads. Switching it for the second try waits for the requests under way and holds
     // back new ones, or the other song would be asked for without the login and refused.
     private val clientLock = ReentrantReadWriteLock()
+    private val routes = RouteMemory()
 
     private fun stockClientStreams(videoId: String): List<Pair<Int, String>>? {
         if (NewPipe.getYoutubePlayerClient() != SIGNED_IN_CLIENT) return null
@@ -175,7 +194,7 @@ actual class Extractor {
                 return null
             }
             if (!pipeResult.headCheckRandomStream()) {
-                Logger.d(TAG, "PipePipe[$tier] stream URL HEAD check failed (non 2xx) for $videoId")
+                Logger.w(TAG, "PipePipe[$tier] links refused for $videoId")
                 // A rejected URL is the one symptom of a stale player table: the signature is
                 // well-formed and still wrong, so nothing threw on the way here. Only the on-device
                 // table can go stale, so only that tier is worth invalidating.

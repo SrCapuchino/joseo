@@ -32,6 +32,9 @@ interface CacheRepository {
      */
     suspend fun getFullyCachedSongIds(): List<String>
 
+    /** Added for Joseo: the itag of a song's cached audio, null when unknown or not cached. */
+    suspend fun cachedAudioItag(videoId: String): Int? = null
+
     /** Drops a song's cached audio, and its cached video if there is one, from the player cache. */
     suspend fun removeCachedSong(videoId: String)
 }

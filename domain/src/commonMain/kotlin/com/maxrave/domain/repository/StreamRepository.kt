@@ -58,6 +58,15 @@ interface StreamRepository {
         isVideo: Boolean,
     ): Boolean
 
+    /**
+     * Added for Joseo: true when a song kept in the cache as [cachedItag] could be had in a better quality,
+     * by the settings and without spending mobile data.
+     */
+    suspend fun canSoundBetter(
+        dataStoreManager: DataStoreManager,
+        cachedItag: Int?,
+    ): Boolean
+
     fun initPlayback(
         playback: String,
         atr: String,

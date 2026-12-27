@@ -19,6 +19,7 @@
 
 package com.maxrave.data.repository
 
+import com.maxrave.common.AudioStep
 import com.maxrave.common.ITAG
 import com.maxrave.common.MERGING_DATA_TYPE
 import com.maxrave.common.QUALITY
@@ -133,6 +134,17 @@ internal class StreamRepositoryImpl(
             row.itag == wanted || row.itag == ITAG.highQualityTwinOf(wanted)
         }
     }
+
+    // Added for Joseo
+    override suspend fun canSoundBetter(
+        dataStoreManager: DataStoreManager,
+        cachedItag: Int?,
+    ): Boolean {
+        val cached = AudioStep.of(cachedItag)
+        if (cached == 0 || isOnMeteredNetwork()) return false
+        return AudioStep.of(QUALITY.itagOf(audioQualityLabel(dataStoreManager, metered = false))) > cached
+    }
+
     override suspend fun insertNewFormat(newFormat: NewFormatEntity) =
         withContext(Dispatchers.IO) {
             localDataSource.insertNewFormat(newFormat)
@@ -305,18 +317,15 @@ internal class StreamRepositoryImpl(
                             ?: formatList.find { it.itag == ITAG.VIDEO_720P }
                             ?: formatList.find { it.itag == ITAG.VIDEO_360P }
                             ?: formatList.find { !it.isAudio && it.url.isNullOrEmpty().not() }
-                    val audioTwinItag = ITAG.highQualityTwinOf(itag)
                     // Only a caller that names a decodable audio type (iOS/AVFoundation) narrows the choice;
                     // with none, Android and Desktop pick exactly as before.
                     val compatibleAudio = if (audioMimeType == null) formatList else
                         formatList.filter { it.isAudio && it.mimeType?.startsWith(audioMimeType) == true }
                     val audioFormat =
                         if (audioMimeType == null) {
-                            formatList.find { it.itag == itag } ?: if (audioTwinItag != null) {
-                                formatList.find { it.itag == audioTwinItag }
-                            } else {
-                                formatList.find { it.isAudio && it.url.isNullOrEmpty().not() }
-                            }
+                            // Modified for Joseo: "High" without Premium found no sound at all here.
+                            AudioStep.nearest(itag).firstNotNullOfOrNull { near -> formatList.find { it.itag == near } }
+                                ?: formatList.find { it.isAudio && it.url.isNullOrEmpty().not() }
                         } else {
                             // The Opus itags the settings name are not AAC, so each step maps to its AAC
                             // rendition: Low 139 (~48 kbps), Medium 140 (~128 kbps), High 141 (256 kbps).
@@ -340,7 +349,17 @@ internal class StreamRepositoryImpl(
                         if (format == null) { emit(null); return@onSuccess }
                     }
                     if (format == null) {
-                        format = formatList.lastOrNull { it.url.isNullOrEmpty().not() }
+                        format =
+                            if (isVideo || muxed) {
+                                formatList.lastOrNull { it.url.isNullOrEmpty().not() }
+                            } else {
+                                // The adaptive rest is picture only here: played as the song it is silent (#3168).
+                                response.streamingData?.formats?.lastOrNull { it.url.isNullOrEmpty().not() }
+                            }
+                        if (format == null && !isVideo && !muxed) {
+                            emit(null)
+                            return@onSuccess
+                        }
                     }
                     if (muxed) {
                         format = formatList

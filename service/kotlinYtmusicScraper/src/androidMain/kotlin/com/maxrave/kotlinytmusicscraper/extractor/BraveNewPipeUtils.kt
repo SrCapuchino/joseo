@@ -51,19 +51,22 @@ private val streamHealthCheckClient: OkHttpClient by lazy {
  * they are the ones the player will actually use; lower-quality extras can stay unverified.
  */
 internal fun List<Pair<Int, String>>.headCheckRandomStream(): Boolean {
-    val required = ITAG.AUDIO + ITAG.VIDEO
-    val candidate = this.filter { it.first in required }.randomOrNull() ?: return false
-    return runCatching {
-        val request =
-            okhttp3.Request
-                .Builder()
-                .head()
-                .url(candidate.second)
-                .build()
-        streamHealthCheckClient.newCall(request).execute().use { response ->
-            response.code in 200..299
-        }
-    }.getOrDefault(false)
+    // Modified for Joseo: one sound link of each client instead of any link at random. A picture or
+    // another client's link being refused says nothing about the song, and used to throw it away.
+    // Read as the player reads it, not with a HEAD, which good links may refuse (see CHECK_RANGE).
+    return oneAudioLinkPerClient().any { url ->
+        runCatching {
+            val request =
+                okhttp3.Request
+                    .Builder()
+                    .header("Range", CHECK_RANGE)
+                    .url(url)
+                    .build()
+            streamHealthCheckClient.newCall(request).execute().use { response ->
+                response.code in 200..299
+            }
+        }.getOrDefault(false)
+    }
 }
 
 class BraveNewPipeDownloaderImpl(
