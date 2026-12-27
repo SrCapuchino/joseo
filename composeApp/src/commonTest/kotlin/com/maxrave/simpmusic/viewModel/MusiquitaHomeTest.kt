@@ -58,12 +58,12 @@ class MusiquitaHomeTest {
     }
 
     @Test
-    fun aShelfTheStoredTextLacksGoesLastAndShows() {
+    fun aShelfTheStoredTextLacksGoesInItsPlaceAndShows() {
         val sections = parseHomeSections("artists:0,unknown:1,recent:1")
+        assertEquals(HomeSection.entries.toSet(), sections.map { it.section }.toSet())
         assertEquals(HomeSection.entries.size, sections.size)
-        assertEquals(HomeSectionSetting(HomeSection.ARTISTS, false), sections[0])
-        assertEquals(HomeSection.RECENT, sections[1].section)
-        assertFalse(sections.drop(2).any { !it.visible })
+        assertEquals(listOf(HomeSection.FLOW, HomeSection.INSPIRED, HomeSection.DAILY, HomeSection.ARTISTS), sections.take(4).map { it.section })
+        assertEquals(listOf(HomeSection.ARTISTS), sections.filterNot { it.visible }.map { it.section })
     }
 
     @Test

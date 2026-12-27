@@ -41,7 +41,6 @@ import com.maxrave.domain.mediaservice.handler.upcomingTracks
 import com.maxrave.domain.repository.AnalyticsRepository
 import com.maxrave.domain.repository.HomeRepository
 import com.maxrave.domain.repository.ListenTogetherRepository
-import com.maxrave.domain.repository.SearchRepository
 import com.maxrave.domain.repository.SongRepository
 import com.maxrave.domain.utils.Resource
 import com.maxrave.domain.utils.toTrack
@@ -113,7 +112,7 @@ class Sala(
     private val handler: MediaPlayerHandler,
     private val songRepository: SongRepository,
     private val homeRepository: HomeRepository,
-    private val searchRepository: SearchRepository,
+    private val listas: ListasDeEstilo,
     private val analyticsRepository: AnalyticsRepository,
     private val dataStoreManager: DataStoreManager,
     private val say: suspend (SalaNews) -> Unit,
@@ -129,8 +128,6 @@ class Sala(
     private val heard = mutableSetOf<String>()
     private val answered = mutableSetOf<String>()
     private var radio: List<Track> = emptyList()
-    private val playlists = mutableMapOf<SalaStyle, List<Pair<String, String>>>()
-    private val usedLists = mutableSetOf<String>()
     private val editing = Mutex()
     private var started = false
     private var opening: Job? = null
@@ -429,10 +426,10 @@ class Sala(
                 if (ajustes.styles.isEmpty()) {
                     val seeds = tastes.values.mapNotNull { it.randomOrNull()?.videoId }.shuffled().take(MAX_SEEDS)
                     val songs = seeds.ifEmpty { listOf(handler.playingId() ?: SalaStyle.POP.song) }
-                    homeRepository.radioId(songs.map { "RDATv$it" }, listOfNotNull(ajustes.mood?.chip))?.let { songsOf(it) }.orEmpty()
+                    homeRepository.radioId(songs.map { "RDATv$it" }, listOfNotNull(ajustes.mood?.chip))?.let { listas.songsOf(it) }.orEmpty()
                 } else {
                     ajustes.styles.shuffled().take(MAX_SEEDS).flatMap { style ->
-                        nextList(style, ajustes.mood)?.let { songsOf(it) }?.ifEmpty { null } ?: songsOf("RDAMVM" + style.song, style.song)
+                        listas.songs(style, ajustes.mood)
                     }
                 }
             }
@@ -440,37 +437,6 @@ class Sala(
         radio = radio + found.filter { it.videoId !in known }.shuffled()
         return radio
     }
-
-    /** One of the style's playlists that has not been used yet, or any of them once all have. */
-    private suspend fun nextList(
-        style: SalaStyle,
-        mood: SalaMood?,
-    ): String? {
-        val lists =
-            playlists[style] ?: searchRepository
-                .getSearchDataFeaturedPlaylist(style.query)
-                .firstOrNull { it is Resource.Success || it is Resource.Error }
-                ?.data
-                .orEmpty()
-                .map { it.browseId.removePrefix("VL") to it.title }
-                .also { if (it.isNotEmpty()) playlists[style] = it }
-        val fitting = playlistsFor(style, mood, lists.map { it.second }).map { lists[it].first }
-        val pick = fitting.filter { it !in usedLists }.ifEmpty { fitting }.take(3).randomOrNull() ?: return null
-        usedLists += pick
-        return pick
-    }
-
-    private suspend fun songsOf(
-        listId: String,
-        videoId: String? = null,
-    ): List<Track> =
-        songRepository
-            .getRadioFromEndpoint(YouTubeWatchEndpoint(videoId = videoId, playlistId = listId))
-            .firstOrNull { it is Resource.Success || it is Resource.Error }
-            ?.data
-            ?.first
-            .orEmpty()
-            .also { Logger.i(TAG, "$listId: ${it.size} songs") }
 
     // ── Everyone's taste ──
 
@@ -509,7 +475,7 @@ class Sala(
         heard.clear()
         answered.clear()
         radio = emptyList()
-        usedLists.clear()
+        listas.forgetUsed()
     }
 
     private fun ListenTogetherRoom.toState(

@@ -67,6 +67,8 @@ import com.maxrave.simpmusic.librarycopy.AppOpenTasks
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
 import com.maxrave.simpmusic.queue.SongMix
 import com.maxrave.simpmusic.queue.SongSwipeActions
+import com.maxrave.simpmusic.home.Stations
+import com.maxrave.simpmusic.sala.ListasDeEstilo
 import com.maxrave.simpmusic.sala.Sala
 import com.maxrave.simpmusic.sala.sayNews
 import com.maxrave.simpmusic.viewModel.JoseoSearchViewModel
@@ -121,11 +123,13 @@ val viewModelModule =
         // Added for Musiquita.
         single { PlaylistImporter(get(), get()) }
         single { SongMix(get(), get()) }
+        single { ListasDeEstilo(get(), get()) }
+        single { Stations(get(), get(), get(), get(), get()) }
         single { Sala(get(), get(), get(), get(), get(), get(), get(), get(), ::sayNews) }
         single { SongSwipeActions(get(), get(), get()) }
         single { AppOpenTasks(get(), get()) }
         single { JoseoSearchViewModel(get(), get(), get(), get(), get(), get(), get()) }
-        viewModel { MusiquitaHomeViewModel(get(), get(), get(), get(), get(), get()) }
+        viewModel { MusiquitaHomeViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
         viewModel { SoundCloudPlayerViewModel(get()) }
         viewModel {
             NowPlayingBottomSheetViewModel(

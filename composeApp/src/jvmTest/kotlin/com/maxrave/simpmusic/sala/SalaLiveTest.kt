@@ -153,7 +153,7 @@ class SalaLiveTest {
                 player.handler,
                 songRepository,
                 fake<HomeRepository> { _, _ -> "RDATtest" },
-                fake<SearchRepository> { _, _ -> flowOf(Resource.Error<Any>("none")) },
+                ListasDeEstilo(fake<SearchRepository> { _, _ -> flowOf(Resource.Error<Any>("none")) }, songRepository),
                 fake<AnalyticsRepository> { _, _ -> flowOf(emptyList<Any>()) },
                 store,
                 say = {},

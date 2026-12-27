@@ -7,6 +7,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Inicio nuevo**, pensado para poner música con un toque:
+  - **Flow**: mezcla sin fin de lo tuyo con canciones nuevas del mismo rollo. Al lado, *Por descubrir*, *Novedades* y ambientes (alegre, fiesta, deporte, chill, melancólico, concentración), que salen de tus canciones. Con *Estilos* se elige género.
+  - **Mixes inspirados en…**: canciones tuyas, cada una lanza su mix. En todo Inicio, tocar una canción pone esa y sigue con parecidas; la estantería entera solo suena con su botón ▶.
+  - **Hecho para ti, cada día**: hasta 8 mixes por estilos y artistas tuyos, que cambian a diario.
+  - *Abierto hace poco* lleva a los últimos álbumes, playlists y artistas. *Novedades de tus artistas* pasa al final.
+  - En el PC: buscador arriba, flechas en cada fila, y botones de reproducir y menú al pasar el ratón.
+  - Las versiones de karaoke y tributo no salen en las propuestas.
+- **El PC no apuntaba lo que se escuchaba**: el historial, *Lo que más escuchas* y las estadísticas se quedaban vacíos. Ahora se guarda, contando el tiempo que ha sonado de verdad y no hasta dónde se ha saltado.
 - **Las canciones cargan antes y dejan de fallar porque sí**: la app probaba un enlace al azar de los que da YouTube, así que uno malo tiraba la canción entera y uno bueno dejaba pasar los malos. Ahora prueba uno de cada tipo, pidiendo la canción entera como hace el reproductor, y descarta solo los que no van. La primera versión de esto (b29972924) pedía solo un trocito y daba por buenos enlaces que YouTube corta: con la sesión iniciada no sonaba nada en el PC. Corregido el mismo día.
 - La app recuerda qué forma de pedir canciones le está funcionando y empieza por esa, y saltar a una canción que ya se estaba preparando aprovecha ese trabajo en vez de empezar de cero.
 - **Calidad de serie: media (unos 130 kbps) en vez de baja (66 kbps)**, también en descargas. Quien ya hubiera elegido una la conserva.

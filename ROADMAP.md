@@ -9,6 +9,9 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 - ✅ Cristal activado de serie, 18 paletas y fondo aurora fijo.
 - ✅ Reproductor propio en una sola pantalla.
 - ✅ Inicio propio y personalizable, carátulas de disco, nombre y logo de Joseo.
+- ✅ Inicio al estilo de Deezer: Flow, ambientes, estilos, mixes de canciones y mixes del día.
+- Cambiar de golpe las versiones de karaoke y tributo de favoritos por las originales, enseñando antes la lista.
+- Página de cada mix del día, para ver sus canciones y guardarlo como playlist.
 - ✅ Buscar y Biblioteca propios, y repaso ligero de álbum, playlist y artista.
 - ✅ Cristal con borde de luz y reflejo en toda la interfaz.
 - Aurora animada (medir antes el rendimiento con el cristal) y nivel de animaciones.
