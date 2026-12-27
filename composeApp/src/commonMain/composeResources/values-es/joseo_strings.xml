@@ -178,6 +178,8 @@
     <string name="room_waiting">Esperando la primera canción…</string>
     <string name="room_remove">Quitar de la cola</string>
     <string name="room_added">Añadida a la sala</string>
+    <string name="room_list_added">Lista añadida. Se alterna con lo que pongan los demás</string>
+    <string name="room_remove_mine">Quitar las mías</string>
     <string name="room_already">Ya está sonando</string>
     <string name="room_no_server">No se ha podido conectar. Prueba en un rato</string>
     <string name="room_not_found">No hay ninguna sala con ese código</string>
@@ -263,4 +265,5 @@
     <string name="home_scroll_back">Atrás</string>
     <string name="home_scroll_more">Más</string>
     <string name="home_search">¿Qué quieres escuchar?</string>
+    <string name="sync_waiting_for_computer">Tus cambios están guardados. Llegarán a %1$s cuando abras Joseo en él</string>
 </resources>

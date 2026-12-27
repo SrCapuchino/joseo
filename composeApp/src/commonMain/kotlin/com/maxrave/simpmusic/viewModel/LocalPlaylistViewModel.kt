@@ -825,7 +825,9 @@ class LocalPlaylistViewModel(
 
             // Modified for Joseo: the queue takes the whole playlist, not only the pages scrolled through.
             is LocalPlaylistUIEvent.ItemClick -> {
-                val row = lazyTrackPagingItems.value?.itemSnapshotList?.indexOfFirst { it?.first?.videoId == ev.videoId } ?: return
+                val rows = lazyTrackPagingItems.value?.itemSnapshotList ?: return
+                val row = rows.indexOfFirst { it?.first?.videoId == ev.videoId }
+                if (sala.active) return sala.add(listOfNotNull(rows.getOrNull(row)?.first?.toTrack()))
                 playWhole { songs ->
                     if (songs.getOrNull(row)?.videoId == ev.videoId) row else songs.indexOfFirst { it.videoId == ev.videoId }
                 }
@@ -862,6 +864,11 @@ class LocalPlaylistViewModel(
 
             is LocalPlaylistUIEvent.ShuffleClick -> {
                 viewModelScope.launch {
+                    // Added for Joseo: a room takes the songs themselves, already shuffled.
+                    if (sala.active) {
+                        val songs = localPlaylistRepository.getFullPlaylistTracks(uiState.value.id, uiState.value.filterState)
+                        return@launch sala.add(songs.shuffled().toArrayListTrack())
+                    }
                     // A random row, not a random index into `tracks`: `tracks` keeps the order songs were
                     // added in, so its index named a different song once the playlist had been reordered.
                     val rows = localPlaylistRepository.getPlaylistRows(uiState.value.id)

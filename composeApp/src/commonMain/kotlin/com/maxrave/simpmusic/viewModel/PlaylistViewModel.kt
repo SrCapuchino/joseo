@@ -500,6 +500,8 @@ class PlaylistViewModel(
                 val videoId = event.videoId
                 val loadedList = tracks.value
                 val clickedSong = loadedList.first { it.videoId == videoId }
+                // Added for Joseo.
+                if (sala.active) return sala.add(listOf(clickedSong))
                 val index = loadedList.indexOf(clickedSong)
                 setQueueData(
                     QueueData.Data(
@@ -545,6 +547,8 @@ class PlaylistViewModel(
             }
 
             PlaylistUIEvent.Shuffle -> {
+                // Added for Joseo: a room takes the songs on screen, not YouTube's endless shuffle.
+                if (sala.active && playLoadedTracksShuffled(data)) return
                 // A playlist opened offline (#2083), or a header whose Shuffle the parser cannot read, has no
                 // endpoint. YouTube's own Shuffle is the playlist plus a fixed params value, so it is built here.
                 val playlistId = data.id.removePrefix("VL")

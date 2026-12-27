@@ -98,7 +98,7 @@ data class SalaState(
     val active get() = code != null
 }
 
-enum class SalaNews { ADDED, ALREADY_PLAYING, NO_SERVER, NOT_FOUND, CUT, SKIP_ASKED }
+enum class SalaNews { ADDED, LIST_ADDED, ALREADY_PLAYING, NO_SERVER, NOT_FOUND, CUT, SKIP_ASKED }
 
 /**
  * A room: friends with one queue and the same song sounding for all of them. The phone that opened it
@@ -127,6 +127,13 @@ class Sala(
     private val tastes = mutableMapOf<String, List<Track>>()
     private val heard = mutableSetOf<String>()
     private val answered = mutableSetOf<String>()
+
+    /** Songs that came inside a playlist: one asked for by itself goes before the rest of its owner's. */
+    private val fromLists = mutableSetOf<String>()
+
+    /** What guests asked for and is not in the queue yet. A playlist arrives song by song. */
+    private val arriving = mutableListOf<Asked>()
+    private var placing: Job? = null
     private var radio: List<Track> = emptyList()
     private val editing = Mutex()
     private var started = false
@@ -241,17 +248,26 @@ class Sala(
                 say(SalaNews.ALREADY_PLAYING)
                 return@launch
             }
-            val songs = tracks.take(MAX_AT_ONCE)
+            val songs = tracks.distinctBy { it.videoId }
+            val isList = songs.size > 1
+            // Said first: a guest's playlist takes a while to go out.
+            say(if (isList) SalaNews.LIST_ADDED else SalaNews.ADDED)
             if (isHost) {
-                place(songs, me())
+                val mine = me()
+                place(songs.take(MAX_AT_ONCE).map { Asked(it, mine, isList) })
             } else {
-                songs.forEach {
-                    rooms.suggestTrack(it.toRoomTrack())
-                    if (songs.size > 1) delay(PACE)
+                songs.take(MAX_FROM_A_GUEST).forEach {
+                    val track = it.toRoomTrack()
+                    rooms.suggestTrack(if (isList) track.copy(suggestedBy = LIST) else track)
+                    if (isList) delay(PACE)
                 }
             }
-            say(SalaNews.ADDED)
         }
+    }
+
+    /** Takes back everything I asked for that has not sounded yet. */
+    fun removeMine() {
+        scope.launch { if (isHost) takeAllOf(me()) else rooms.suggestTrack(RoomTrack(id = REMOVE, title = ALL_MINE, artist = MARK_ARTIST)) }
     }
 
     fun remove(songId: String) {
@@ -352,28 +368,73 @@ class Sala(
         when {
             track.id == AJUSTES -> SalaAjustes.decode(track.title)?.let { hostAjustes.value = it }
             track.id == SKIP -> skipIfPlaying(track.title)
+            track.id == REMOVE && track.title == ALL_MINE -> takeAllOf(suggestion.fromUsername)
             track.id == REMOVE -> take(track.title)
             track.id.startsWith(OURS) -> Unit
             track.suggestedBy == TASTE -> tastes[suggestion.fromUsername] = (tastes[suggestion.fromUsername].orEmpty() + track.toTrack()).takeLast(MAX_TASTE)
-            else -> place(listOf(track.toTrack()), suggestion.fromUsername)
+            else -> arrive(Asked(track.toTrack(), suggestion.fromUsername, fromList = track.suggestedBy == LIST))
         }
+    }
+
+    /** Places what guests ask for in handfuls: every change of the queue goes out to everyone's phone. */
+    private fun arrive(asked: Asked) {
+        arriving += asked
+        if (placing?.isActive == true) return
+        placing =
+            scope.launch {
+                delay(FIRST_HANDFUL_AFTER)
+                while (arriving.isNotEmpty()) {
+                    val handful = arriving.toList()
+                    arriving.clear()
+                    place(handful)
+                    delay(NEXT_HANDFUL_AFTER)
+                }
+            }
     }
 
     private suspend fun skipIfPlaying(songId: String) {
         if (handler.playingId() == songId) handler.onPlayerEvent(PlayerEvent.Next)
     }
 
-    /** Puts [songs] after everything that was asked for before, ahead of what the room picked by itself. */
-    private suspend fun place(
-        songs: List<Track>,
-        by: String,
-    ) = editing.withLock {
-        val new = songs.filter { it.videoId != handler.playingId() }.distinctBy { it.videoId }
-        val ids = new.map { it.videoId }.toSet()
-        val waiting = handler.upcomingTracks().filter { it.videoId !in ids }
-        val (asked, auto) = waiting.partition { it.videoId in askedBy.value }
-        askedBy.value += new.associate { it.videoId to by }
-        show(asked + new + auto)
+    private class Asked(
+        val track: Track,
+        val by: String,
+        val fromList: Boolean,
+    )
+
+    /** Puts [songs] with the ones asked for before, taking turns, ahead of what the room picked by itself. */
+    private suspend fun place(songs: List<Asked>) =
+        editing.withLock {
+            val playing = handler.playingId()
+            val (asked, auto) = handler.upcomingTracks().partition { it.videoId in askedBy.value }
+            val there = asked.map { it.videoId }.toSet()
+            // One that two people want stays where the first one put it.
+            val new = songs.filter { it.track.videoId != playing && it.track.videoId !in there }.distinctBy { it.track.videoId }
+            val ids = new.map { it.track.videoId }.toSet()
+            new.forEach { if (it.fromList) fromLists += it.track.videoId else fromLists -= it.track.videoId }
+            // Asked for by itself, though it was already waiting inside a playlist: sooner, then.
+            songs.filter { !it.fromList && it.track.videoId in there }.forEach { fromLists -= it.track.videoId }
+            askedBy.value += new.associate { it.track.videoId to it.by }
+            val who = askedBy.value
+            val turns =
+                takingTurns(
+                    songs = asked + new.map { it.track },
+                    last = playing?.let(who::get),
+                    by = { who[it.videoId].orEmpty() },
+                    fromList = { it.videoId in fromLists },
+                )
+            show(turns + auto.filter { it.videoId !in ids })
+        }
+
+    private suspend fun takeAllOf(name: String) {
+        arriving.removeAll { it.by == name }
+        editing.withLock {
+            val playing = handler.playingId()
+            val theirs = askedBy.value.filter { (id, by) -> by == name && id != playing }.keys
+            if (theirs.isEmpty()) return@withLock
+            askedBy.value -= theirs
+            show(handler.upcomingTracks().filter { it.videoId !in theirs })
+        }
     }
 
     private suspend fun take(songId: String) =
@@ -474,6 +535,9 @@ class Sala(
         tastes.clear()
         heard.clear()
         answered.clear()
+        fromLists.clear()
+        placing?.cancel()
+        arriving.clear()
         radio = emptyList()
         listas.forgetUsed()
     }
@@ -521,14 +585,23 @@ class Sala(
         const val SKIP = "joseo:saltar"
         const val REMOVE = "joseo:quitar"
         const val TASTE = "joseo:gusto"
+        const val LIST = "joseo:lista"
         const val MARK_ARTIST = "Joseo"
+
+        /** Instead of a song id, when taking back all of one's own. */
+        const val ALL_MINE = "*"
 
         const val KEEP_AHEAD = 5
         const val FILL_TO = 12
-        const val MAX_AT_ONCE = 30
+        const val MAX_AT_ONCE = 200
+
+        /** A guest's songs travel one by one, so a very long playlist would take minutes to go out. */
+        const val MAX_FROM_A_GUEST = 100
         const val MAX_TASTE = 24
         const val MAX_SEEDS = 3
         val PACE = 250.milliseconds
+        val FIRST_HANDFUL_AFTER = 600.milliseconds
+        val NEXT_HANDFUL_AFTER = 2500.milliseconds
         val CONNECT_FOR = 20.seconds
         val ENTER_FOR = 15.seconds
         val RETRY_AFTER = 6.seconds

@@ -7,6 +7,11 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Salas sin tirones**: quien entraba en una sala oía saltos en cada cambio de canción y cada vez que alguien añadía algo. Ahora un desfase pequeño se corrige acelerando o frenando un 2-4 %, que no se nota, y solo se salta cuando la distancia es grande o quien abrió la sala mueve la canción.
+- **Playlists enteras en una sala, por turnos**: *Reproducir* o *Aleatorio* en una lista o un álbum la pone entera, alternando una canción de cada persona. Una canción suelta pasa por delante de la lista de quien la pide. *Quitar las mías* las retira de golpe.
+- **Las portadas de tus playlists pasan entre el móvil y el PC**. Antes llegaba la ruta del archivo del otro aparato y la portada salía vacía; las que ya estaban así se arreglan solas al sincronizar.
+- **La sincronización es casi al momento**: el móvil envía cada cambio a los pocos segundos y mira si hay novedades del PC cada 2 minutos con la app abierta (antes, cada 5-15).
+- Preparado y sin activar: sincronizar fuera de casa, con un buzón cifrado en Firebase (`nube/`).
 - **Inicio nuevo**, pensado para poner música con un toque:
   - **Flow**: mezcla sin fin de lo tuyo con canciones nuevas del mismo rollo. Al lado, *Por descubrir*, *Novedades* y ambientes (alegre, fiesta, deporte, chill, melancólico, concentración), que salen de tus canciones. Con *Estilos* se elige género.
   - **Mixes inspirados en…**: canciones tuyas, cada una lanza su mix. En todo Inicio, tocar una canción pone esa y sigue con parecidas; la estantería entera solo suena con su botón ▶.

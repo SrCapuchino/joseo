@@ -69,6 +69,8 @@ import com.maxrave.simpmusic.utils.ComposeResUtils
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -168,17 +170,26 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
-    // ponytail: a fixed 5-minute gap between app-open rounds, since a computer that is off costs a
-    // LAN sweep each time; WorkManager covers the rest every 15 minutes, and "Sync now" ignores it.
+    // Modified for Joseo: on opening and every two minutes while on screen, so what changes on the computer
+    // shows up here by itself. These rounds look for it where it was last; WorkManager covers the rest.
+    private var librarySyncLoop: Job? = null
+
     private fun syncLibraryIfDue() {
-        val now = SystemClock.elapsedRealtime()
-        if (lastLibrarySyncAt != 0L && now - lastLibrarySyncAt < 5 * 60_000L) return
-        lastLibrarySyncAt = now
-        lifecycleScope.launch { librarySync.syncNow() }
+        librarySyncLoop?.cancel()
+        librarySyncLoop =
+            lifecycleScope.launch {
+                while (true) {
+                    val since = SystemClock.elapsedRealtime() - lastLibrarySyncAt
+                    if (lastLibrarySyncAt != 0L && since < 2 * 60_000L) delay(2 * 60_000L - since)
+                    lastLibrarySyncAt = SystemClock.elapsedRealtime()
+                    librarySync.syncNow(thorough = false)
+                }
+            }
     }
 
     override fun onStop() {
         super.onStop()
+        librarySyncLoop?.cancel()
         if (shouldUnbind) {
             unbindService(serviceConnection)
         }

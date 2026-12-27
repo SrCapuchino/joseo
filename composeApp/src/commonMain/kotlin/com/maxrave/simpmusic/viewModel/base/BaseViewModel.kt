@@ -143,8 +143,14 @@ abstract class BaseViewModel :
     // Added for Joseo: in a room a tapped song goes to everyone's queue instead of replacing it.
     protected val sala: Sala by inject<Sala>()
 
+    /** The list a play button is about to start, for a room to take whole. */
+    private var listForTheRoom: List<Track> = emptyList()
+
     fun setQueueData(queueData: QueueData.Data) {
-        if (sala.active) return
+        if (sala.active) {
+            listForTheRoom = queueData.listTracks
+            return
+        }
         mediaPlayerHandler.reset()
         mediaPlayerHandler.setQueueData(queueData)
     }
@@ -155,7 +161,13 @@ abstract class BaseViewModel :
         index: Int? = null,
     ) {
         if (sala.active && type != Config.RECOVER_TRACK_QUEUE) {
-            sala.add(listOfNotNull((anyTrack as? Track) ?: (anyTrack as? SongEntity)?.toTrack()))
+            val track = (anyTrack as? Track) ?: (anyTrack as? SongEntity)?.toTrack()
+            val list = listForTheRoom
+            listForTheRoom = emptyList()
+            // From its first song it is the Play button of a playlist or an album: all of it, taking turns
+            // with what the others put. A song tapped further down goes by itself.
+            val whole = (type == Config.PLAYLIST_CLICK || type == Config.ALBUM_CLICK) && index == 0 && list.firstOrNull()?.videoId == track?.videoId
+            sala.add(if (whole) list else listOfNotNull(track))
             return
         }
         viewModelScope.launch {
@@ -168,6 +180,7 @@ abstract class BaseViewModel :
     }
 
     fun shufflePlaylist(firstRowId: Int) {
+        if (sala.active) return
         mediaPlayerHandler.shufflePlaylist(firstRowId)
     }
 

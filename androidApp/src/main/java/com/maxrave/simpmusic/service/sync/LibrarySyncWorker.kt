@@ -35,7 +35,7 @@ class LibrarySyncWorker(
     private val repository: LibrarySyncPhoneRepository by inject()
 
     override suspend fun doWork(): Result {
-        repository.syncNow()
+        repository.syncNow(thorough = false)
         return Result.success()
     }
 }

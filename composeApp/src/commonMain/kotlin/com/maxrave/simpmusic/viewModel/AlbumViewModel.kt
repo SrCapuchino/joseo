@@ -248,6 +248,8 @@ class AlbumViewModel(
             return
         }
         val shuffleList = uiState.value.listTrack.shuffled()
+        // Added for Joseo.
+        if (sala.active) return sala.add(shuffleList)
         val randomIndex = shuffleList.indices.random()
         setQueueData(
             QueueData.Data(

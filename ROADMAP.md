@@ -33,8 +33,14 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 
 ## Salas
 - ✅ Escuchar a la vez con un código: cola entre todos, relleno con los gustos de cada uno, ambientes y estilos.
+- ✅ Sin tirones para los invitados, y playlists entrelazadas por turnos.
 - Votar canciones, y elegir qué aparatos suenan (el PC de altavoz y los móviles solo para pedir).
 - Servidor propio, si el de Metrolist falla o se queda corto.
+
+## Sincronización
+- ✅ Portadas de las playlists, y cambios en segundos en vez de minutos.
+- Fuera de casa y con un aparato apagado: hecho y probado con el emulador de Firebase. Falta crear el proyecto, subir `nube/database.rules.json` y poner su dirección en `SyncCloud.URL`.
+- Emparejar sin estar en la misma red.
 
 ## Modo DJ
 - Bloques de favoritas, descubrimientos y «hace tiempo que no la escuchas», sobre la radio y el crossfade que ya existen.

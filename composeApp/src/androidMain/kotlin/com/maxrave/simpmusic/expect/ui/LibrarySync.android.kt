@@ -117,6 +117,7 @@ import simpmusic.composeapp.generated.resources.login_sync_connecting
 import simpmusic.composeapp.generated.resources.login_sync_no_camera
 import simpmusic.composeapp.generated.resources.login_sync_open_settings
 import simpmusic.composeapp.generated.resources.retry
+import simpmusic.composeapp.generated.resources.sync_waiting_for_computer
 
 private const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
@@ -373,6 +374,8 @@ private fun PairedStatus(
             Text(
                 text =
                     when {
+                        // Added for Joseo.
+                        !state.syncing && state.waitingForPeer -> stringResource(Res.string.sync_waiting_for_computer, peer.name)
                         state.syncing && state.lastSyncAt == null -> stringResource(Res.string.library_sync_first_sync_phone)
                         state.syncing -> stringResource(Res.string.library_sync_syncing)
                         else -> state.lastSyncAt?.let { stringResource(Res.string.library_sync_last_synced, syncedAgo(it)) }.orEmpty()

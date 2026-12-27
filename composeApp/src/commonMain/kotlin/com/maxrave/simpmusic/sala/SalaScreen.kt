@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -144,7 +145,9 @@ import simpmusic.composeapp.generated.resources.room_open
 import simpmusic.composeapp.generated.resources.room_or
 import simpmusic.composeapp.generated.resources.room_qr
 import simpmusic.composeapp.generated.resources.room_queue
+import simpmusic.composeapp.generated.resources.room_list_added
 import simpmusic.composeapp.generated.resources.room_remove
+import simpmusic.composeapp.generated.resources.room_remove_mine
 import simpmusic.composeapp.generated.resources.room_scan
 import simpmusic.composeapp.generated.resources.room_scan_bad
 import simpmusic.composeapp.generated.resources.room_server_note
@@ -162,6 +165,7 @@ internal suspend fun sayNews(news: SalaNews) =
         getString(
             when (news) {
                 SalaNews.ADDED -> Res.string.room_added
+                SalaNews.LIST_ADDED -> Res.string.room_list_added
                 SalaNews.ALREADY_PLAYING -> Res.string.room_already
                 SalaNews.NO_SERVER -> Res.string.room_no_server
                 SalaNews.NOT_FOUND -> Res.string.room_not_found
@@ -182,6 +186,7 @@ internal class SalaActions(
     val onAjustes: (SalaAjustes) -> Unit = {},
     val onAddSongs: () -> Unit = {},
     val onRemove: (songId: String) -> Unit = {},
+    val onRemoveMine: () -> Unit = {},
 )
 
 @Composable
@@ -204,6 +209,7 @@ fun SalaScreen(
                 onAjustes = sala::setAjustes,
                 onAddSongs = { navController.navigate(SearchDestination) { launchSingleTop = true } },
                 onRemove = sala::remove,
+                onRemoveMine = sala::removeMine,
             )
         }
     // The field starts with the saved name; before it is read there is nothing to start with.
@@ -404,7 +410,7 @@ private fun InRoom(
             val half = maxWidth * 0.45f
             Box(Modifier.padding(start = half).fillMaxSize()) {
                 LazyColumn(state = queueState, modifier = Modifier.fillMaxSize(), contentPadding = padding) {
-                    salaQueue(state, myName, actions.onRemove)
+                    salaQueue(state, myName, actions.onRemove, actions.onRemoveMine)
                     item(key = "end") { EndOfPage(withoutCredit = true) }
                 }
                 VerticalScrollBar(queueState)
@@ -443,7 +449,7 @@ private fun InRoom(
                     Text(stringResource(Res.string.room_add), style = typo().titleSmall, color = LocalContentColor.current)
                 }
             }
-            if (!wide) salaQueue(state, myName, actions.onRemove)
+            if (!wide) salaQueue(state, myName, actions.onRemove, actions.onRemoveMine)
             item(key = "end") { EndOfPage(withoutCredit = true) }
         }
         if (!wide) VerticalScrollBar(listState)
@@ -558,11 +564,14 @@ private fun <T> ChipRow(
     }
 }
 
+private const val MANY_OF_MINE = 3
+
 /** The song sounding and what follows, with who asked for each. Also the player's Queue tab in a room. */
 internal fun LazyListScope.salaQueue(
     state: SalaState,
     myName: String,
     onRemove: (String) -> Unit,
+    onRemoveMine: () -> Unit,
 ) {
     val playing = state.playing
     item(key = "playing") {
@@ -573,12 +582,23 @@ internal fun LazyListScope.salaQueue(
         }
     }
     item(key = "next") {
-        Text(
-            text = stringResource(Res.string.room_queue),
-            style = typo().titleSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = SHELF_EDGE).padding(top = 12.dp, bottom = 4.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = SHELF_EDGE, end = 8.dp, top = 8.dp).heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.room_queue),
+                style = typo().titleSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            // One tap to take back a playlist put by mistake. One or two songs have their own crosses.
+            if (state.upcoming.count { it.by == myName } >= MANY_OF_MINE) {
+                TextButton(onClick = onRemoveMine) {
+                    Text(stringResource(Res.string.room_remove_mine), style = typo().bodySmall, color = LocalContentColor.current)
+                }
+            }
+        }
     }
     if (state.upcoming.isEmpty()) item(key = "filling") { Quiet(stringResource(Res.string.room_filling)) }
     items(state.upcoming.distinctBy { it.id }, key = { "song " + it.id }) { song ->
@@ -657,7 +677,7 @@ internal fun SalaPlayerQueue(
     val listState = rememberLazyListState()
     val myName = remember(state.code) { sala.myName() }
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) { salaQueue(state, myName, sala::remove) }
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) { salaQueue(state, myName, sala::remove, sala::removeMine) }
         VerticalScrollBar(listState)
     }
 }

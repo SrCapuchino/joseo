@@ -178,6 +178,8 @@
     <string name="room_waiting">Waiting for the first song…</string>
     <string name="room_remove">Remove from the queue</string>
     <string name="room_added">Added to the room</string>
+    <string name="room_list_added">Playlist added, taking turns with the others</string>
+    <string name="room_remove_mine">Remove mine</string>
     <string name="room_already">It’s already playing</string>
     <string name="room_no_server">Couldn’t connect. Try again in a while</string>
     <string name="room_not_found">There is no room with that code</string>
@@ -263,4 +265,5 @@
     <string name="home_scroll_back">Back</string>
     <string name="home_scroll_more">More</string>
     <string name="home_search">What do you want to listen to?</string>
+    <string name="sync_waiting_for_computer">Your changes are saved. They will reach %1$s when Joseo is open there</string>
 </resources>

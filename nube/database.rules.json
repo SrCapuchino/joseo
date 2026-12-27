@@ -1,0 +1,15 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "m": {
+      "$box": {
+        "$slot": {
+          ".read": "$box.matches(/^[0-9a-f]{64}$/)",
+          ".write": "$box.matches(/^[0-9a-f]{64}$/) && ($slot === 'q' || $slot === 'r')",
+          ".validate": "newData.isString() && newData.val().length < 9000000"
+        }
+      }
+    }
+  }
+}

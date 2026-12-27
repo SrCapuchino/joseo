@@ -23,6 +23,7 @@ import com.maxrave.data.listentogether.ListenTogetherRepositoryImpl
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.player.GenericMediaItem
 import com.maxrave.domain.data.player.GenericMediaMetadata
+import com.maxrave.domain.data.player.GenericPlaybackParameters
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.mediaservice.handler.ControlState
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
@@ -65,7 +66,8 @@ class SalaLiveTest {
     fun twoPhonesShareOneQueue() =
         runBlocking {
             val ana = Phone("ana")
-            val leo = Phone("leo")
+            // Leo's phone takes a while to start each song and to move inside one.
+            val leo = Phone("leo", startsAfter = 900)
             try {
                 ana.sala.open("Ana")
                 val code = eventually("room") { ana.sala.state.value.code }
@@ -90,10 +92,26 @@ class SalaLiveTest {
                 eventually("skipped for both") { (ana.playing() == "pedida1" && leo.playing() == "pedida1").ifTrue() }
                 assertTrue(before != ana.playing())
                 assertEquals(1, leo.player.loads, "the next song was already in line")
-                delay(2_500)
+                leo.player.seeks = 0
+                ana.sala.add(List(5) { song("listA$it", "Ana's $it") })
+                leo.sala.add(List(4) { song("listL$it", "Leo's $it") })
+                val turns = listOf("pedida2", "listL0", "listA0", "listL1", "listA1", "listL2", "listA2", "listL3", "listA3", "listA4")
+                eventually("two playlists take turns") { (leo.ahead().take(turns.size) == turns && ana.ahead() == leo.ahead()).ifTrue() }
+                repeat(6) {
+                    println("OUT apart ${ana.player.position() - leo.player.position()} ms at speed ${leo.player.speed}")
+                    delay(4_000)
+                }
                 val apart = abs(ana.player.position() - leo.player.position())
-                println("OUT apart $apart ms")
-                assertTrue(apart < 1_500, "$apart ms apart")
+                assertTrue(apart < 450, "$apart ms apart")
+                assertEquals(0, leo.player.seeks, "songs put meanwhile must not cut the sound")
+                ana.player.move(100_000)
+                eventually("the host moves the song") { (abs(ana.player.position() - leo.player.position()) < 2_500).ifTrue() }
+                assertEquals(1, leo.player.seeks)
+                leo.sala.removeMine()
+                ana.sala.removeMine()
+                eventually("playlists taken back") { (leo.ahead().none { it.startsWith("list") } && ana.ahead() == leo.ahead()).ifTrue() }
+                leo.sala.add(listOf(song("pedida2", "Leo's")))
+                eventually("one more") { (leo.ahead().firstOrNull() == "pedida2").ifTrue() }
 
                 leo.sala.setAjustes(SalaAjustes(SalaMood.HAPPY, setOf(SalaStyle.HOUSE)))
                 eventually("the mood reaches both") { (ana.sala.state.value.ajustes == leo.sala.state.value.ajustes && !leo.sala.state.value.ajustes.isEmpty).ifTrue() }
@@ -131,8 +149,9 @@ class SalaLiveTest {
 
     private class Phone(
         name: String,
+        startsAfter: Long = 0,
     ) {
-        val player = FakePlayer()
+        val player = FakePlayer(startsAfter)
         private val store = fake<DataStoreManager> { method, _ -> if (method == "getString") flowOf("") else Unit }
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         private val session = ListenTogetherSession(ListenTogetherClient(clientVersion = "Joseo", userAgent = "Joseo/test (com.musiquita.player; JVM)"))
@@ -164,16 +183,24 @@ class SalaLiveTest {
         fun playing() = player.nowPlaying.value?.mediaId
     }
 
-    private class FakePlayer {
+    /** Every song, and every move inside one, is [startsAfter] ms late to sound. */
+    private class FakePlayer(
+        private val startsAfter: Long,
+    ) {
         private val list = mutableListOf<GenericMediaItem>()
         private var index = -1
         private var from = 0L
         private var since = System.nanoTime()
+        private var changedAt = 0L
+        private var leftAt = 0L
         var loads = 0
+        var seeks = 0
+        var speed = 1f
+            private set
         var playWhenReady = false
             set(value) {
                 from = position()
-                since = System.nanoTime()
+                since = maxOf(since, System.nanoTime())
                 field = value
                 control.value = control.value.copy(isPlaying = value)
             }
@@ -182,12 +209,23 @@ class SalaLiveTest {
         private val control = MutableStateFlow(ControlState(false, false, RepeatState.None, false, false, false, false, 1f))
         private val media = MutableStateFlow<SimpleMediaState>(SimpleMediaState.Initial)
 
-        fun position() = from + if (playWhenReady) (System.nanoTime() - since) / 1_000_000 else 0L
+        private fun ms() = System.nanoTime() / 1_000_000
+
+        fun position(): Long = from + if (playWhenReady) (((System.nanoTime() - since) / 1_000_000).coerceAtLeast(0) * speed).toLong() else 0L
+
+        /** What the player answers: for a moment after a change, where the last song was. */
+        private fun told() = if (ms() - changedAt < 80) leftAt else position()
+
+        fun move(to: Long) {
+            from = to
+            since = System.nanoTime() + startsAfter * 1_000_000
+        }
 
         private fun goTo(at: Int) {
+            leftAt = if (index >= 0) position() else 0
+            changedAt = ms()
             index = at
-            from = 0
-            since = System.nanoTime()
+            move(0)
             nowPlaying.value = list.getOrNull(at)
         }
 
@@ -200,14 +238,16 @@ class SalaLiveTest {
             fake<MediaPlayerInterface> { method, args ->
                 when (method) {
                     "getMediaItemCount" -> list.size
-                    "getCurrentPosition" -> position()
+                    "getCurrentPosition" -> told()
                     "getDuration" -> 180_000L
                     "getPlayWhenReady", "isPlaying" -> playWhenReady
                     "setPlayWhenReady" -> playWhenReady = args[0] as Boolean
                     "play" -> playWhenReady = true
                     "pause" -> playWhenReady = false
                     "getBufferedPercentage" -> 100
-                    "seekTo" -> { from = args[0] as Long; since = System.nanoTime() }
+                    "seekTo" -> { seeks++; move(args[0] as Long) }
+                    "getPlaybackParameters" -> GenericPlaybackParameters(speed, 1f)
+                    "setPlaybackParameters" -> { from = position(); since = maxOf(since, System.nanoTime()); speed = (args[0] as GenericPlaybackParameters).speed }
                     else -> Unit
                 }
             }
