@@ -588,7 +588,7 @@
     <string name="media_quality">Media quality</string>
     <string name="media_quality_summary">Wi-Fi %1$s · Mobile data %2$s · Download %3$s</string>
     <string name="media_quality_summary_desktop">Streaming %1$s · Download %2$s</string>
-    <string name="media_quality_note">Quality changes from the next song. A song already downloaded or cached keeps its quality.</string>
+    <string name="media_quality_note">Quality changes from the next song. Downloaded songs keep theirs; ones kept in the cache improve by themselves on Wi-Fi.</string>
     <string name="media_quality_audio_wifi">Audio · Wi-Fi</string>
     <string name="media_quality_audio_streaming">Audio · Streaming</string>
     <string name="media_quality_audio_mobile">Audio · Mobile data</string>

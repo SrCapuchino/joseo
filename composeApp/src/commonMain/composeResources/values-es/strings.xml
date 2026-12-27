@@ -1241,7 +1241,7 @@
     <string name="offline_only_not_downloaded">No está descargada. Apaga «Solo música descargada» para escucharla.</string>
     <string name="turn_off">Apagar</string>
     <string name="media_quality">Calidad</string>
-    <string name="media_quality_note">La calidad cambia desde la siguiente canción. Las descargadas o guardadas mantienen la suya.</string>
+    <string name="media_quality_note">La calidad cambia desde la siguiente canción. Las descargadas mantienen la suya; las guardadas en caché mejoran solas con wifi.</string>
     <string name="media_quality_audio_wifi">Audio · Wi-Fi</string>
     <string name="media_quality_audio_streaming">Audio · En línea</string>
     <string name="media_quality_audio_mobile">Audio · Datos móviles</string>

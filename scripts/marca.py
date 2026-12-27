@@ -22,6 +22,7 @@ OVERRIDES = {
     "values": {
         "lt_scan_not_a_room": "That QR code is not from a room",
         "lt_scan_unreadable": "There is no room QR code in that image",
+        "media_quality_note": "Quality changes from the next song. Downloaded songs keep theirs; ones kept in the cache improve by themselves on Wi-Fi.",
         "your_playlists": "Your playlists",
         "start_radio": "Mix from this song",
         "theme_color_default": "Joseo palette",
@@ -39,6 +40,7 @@ OVERRIDES = {
     "values-es": {
         "lt_scan_not_a_room": "Ese código QR no es de una sala",
         "lt_scan_unreadable": "En esa imagen no hay ningún código QR de una sala",
+        "media_quality_note": "La calidad cambia desde la siguiente canción. Las descargadas mantienen la suya; las guardadas en caché mejoran solas con wifi.",
         "your_playlists": "Tus playlists",
         "start_radio": "Mix de esta canción",
         "theme_color_default": "Paleta de Joseo",
