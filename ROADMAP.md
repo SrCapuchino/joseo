@@ -39,7 +39,7 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 
 ## Sincronización
 - ✅ Portadas de las playlists, y cambios en segundos en vez de minutos.
-- Fuera de casa y con un aparato apagado: hecho y probado con el emulador de Firebase. Falta crear el proyecto, subir `nube/database.rules.json` y poner su dirección en `SyncCloud.URL`.
+- ✅ Fuera de casa y con un aparato apagado, con un buzón cifrado en Firebase.
 - Emparejar sin estar en la misma red.
 
 ## Modo DJ
