@@ -53,7 +53,7 @@ private val streamHealthCheckClient: OkHttpClient by lazy {
 internal fun List<Pair<Int, String>>.headCheckRandomStream(): Boolean {
     // Modified for Joseo: one sound link of each client instead of any link at random. A picture or
     // another client's link being refused says nothing about the song, and used to throw it away.
-    // Read as the player reads it, not with a HEAD, which good links may refuse (see CHECK_RANGE).
+    // Asks for the whole song, as the player does (see CHECK_RANGE).
     return oneAudioLinkPerClient().any { url ->
         runCatching {
             val request =

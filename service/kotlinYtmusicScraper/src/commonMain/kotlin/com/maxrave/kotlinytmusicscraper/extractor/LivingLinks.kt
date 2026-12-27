@@ -32,12 +32,12 @@ private val CLIENT = Regex("[?&]c=([^&]+)")
 internal fun clientOf(url: String): String? = CLIENT.find(url)?.groupValues?.get(1)
 
 /**
- * What the check reads of a link. It has to be asked for the way the player asks: with a HEAD, some of
- * YouTube's servers answer 403 to links they serve without trouble. SimpMusic checked with a HEAD, so a
- * good song was thrown away and looked up again, or not played at all: 2 of 8 songs measured on
- * 2026-12-27, every link of them refused by HEAD and served by GET at the same moment.
+ * What the check asks of a link: the whole song, as the players do, though only the answer's status is
+ * read. Never a piece of it. YouTube serves the first megabyte of some signed-in links (`WEB_REMIX`) and
+ * refuses the rest, so asking for two bytes said yes to links no player could open: every song failed on
+ * the owner's PC with the build of 2026-12-27 that did that.
  */
-internal const val CHECK_RANGE = "bytes=0-1"
+internal const val CHECK_RANGE = "bytes=0-"
 
 /** One sound link of each client in the answer: what one of them gets, all of that client's get. */
 internal fun List<Pair<Int, String>>.oneAudioLinkPerClient(): List<String> =

@@ -1607,7 +1607,7 @@ class Ytmusic {
 
     suspend fun is403Url(url: String): Boolean {
         return try {
-            // Modified for Joseo: read as the player reads it. Good links may refuse a HEAD (see CHECK_RANGE).
+            // Modified for Joseo: asks for the whole song, as the player does (see CHECK_RANGE).
             return httpClient.prepareGet(url) { header(HttpHeaders.Range, CHECK_RANGE) }.execute { it.status.value in 400..499 }
         } catch (e: Exception) {
             e.printStackTrace()
