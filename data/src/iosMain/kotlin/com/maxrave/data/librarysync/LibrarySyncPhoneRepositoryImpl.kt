@@ -179,7 +179,7 @@ internal class LibrarySyncPhoneRepositoryImpl(
             pendingInvite = null
             pendingHost = null
         }
-        scope.launch { syncNow() }
+        scope.launch { syncNow(thorough = true) }
         return SyncPeer(grant.desktopId, grant.name, grant.os)
     }
 
@@ -195,7 +195,7 @@ internal class LibrarySyncPhoneRepositoryImpl(
     /** Never throws: what went wrong lands in [state] for the screen to explain. */
     // Runs in this repository's own scope and only waits on it here, so a caller that goes away (an
     // activity rotating, a worker stopped) does not cut a round off halfway.
-    override suspend fun syncNow() = scope.launch { round() }.join()
+    override suspend fun syncNow(thorough: Boolean) = scope.launch { round() }.join()
 
     // A round already running is the round the caller wanted.
     private suspend fun round() {

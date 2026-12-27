@@ -33,6 +33,7 @@ import com.maxrave.domain.data.entities.SongEntity
 import com.maxrave.domain.data.entities.analytics.EventArtistEntity
 import com.maxrave.domain.data.entities.analytics.PlaybackEventEntity
 import com.maxrave.domain.data.entities.sync.SyncChangeEntity
+import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -58,6 +59,10 @@ interface SyncDao {
 
     @Query("SELECT * FROM sync_change WHERE serverSeq IS NULL ORDER BY changedAt LIMIT :limit")
     suspend fun pending(limit: Int): List<SyncChangeEntity>
+
+    /** Added for Joseo: how many changes wait to go out, told again whenever that changes. */
+    @Query("SELECT COUNT(*) FROM sync_change WHERE serverSeq IS NULL")
+    fun pendingCount(): Flow<Int>
 
     @Query("SELECT * FROM sync_change WHERE serverSeq IS NULL AND entity = :entity AND entityKey = :entityKey LIMIT 1")
     suspend fun pendingFor(

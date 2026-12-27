@@ -58,6 +58,8 @@ data class LibrarySyncState(
     val lastSyncAt: Long? = null,
     val problem: LibrarySyncProblem? = null,
     val problemDetail: String? = null,
+    /** Added for Joseo: what changed here waits on the internet for the computer to come on. */
+    val waitingForPeer: Boolean = false,
 ) {
     val isPaired: Boolean get() = peers.isNotEmpty()
 }

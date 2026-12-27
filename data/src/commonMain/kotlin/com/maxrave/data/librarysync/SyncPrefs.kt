@@ -80,6 +80,8 @@ internal data class SyncPrefsState(
     // Phone.
     val desktop: PairedDesktop? = null,
     val lastServerSeq: Long = 0,
+    /** Added for Joseo: the request this phone left in the mailbox. */
+    val standing: StandingRequest? = null,
     // Computer.
     val phones: List<PairedPhone> = emptyList(),
     /** Phones removed while away: kept a while so they can be told, under their own key, that they are out. */

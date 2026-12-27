@@ -43,7 +43,9 @@ interface LibrarySyncRepository {
     val pendingSettings: StateFlow<PendingSettings?>
 
     /** Phone: runs one round now. Desktop: returns at once, since the phone drives every round. */
-    suspend fun syncNow()
+    // Modified for Joseo: a round nobody asked for ([thorough] false) looks for the computer only where it
+    // was last seen, so it can run often without searching the whole network each time.
+    suspend fun syncNow(thorough: Boolean = true)
 
     /**
      * Leaves every pairing on this device: forgets the keys, drops the changes not yet sent, and tells

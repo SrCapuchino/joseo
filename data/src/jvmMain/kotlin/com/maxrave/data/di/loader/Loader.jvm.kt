@@ -26,7 +26,11 @@ import com.maxrave.data.io.getHomeFolderPath
 import com.maxrave.data.browserlogin.ChromiumLoginWindow
 import com.maxrave.data.browserlogin.BrowserLoginRepositoryImpl
 import com.maxrave.data.librarysync.LibrarySyncHostRepositoryImpl
+import com.maxrave.data.io.fileDir
+import com.maxrave.data.io.fileSystem
 import com.maxrave.data.librarysync.SyncApplier
+import com.maxrave.data.librarysync.SyncCovers
+import okio.Path.Companion.toPath
 import com.maxrave.data.librarysync.SyncEngine
 import com.maxrave.data.librarysync.SyncedSettings
 import com.maxrave.data.loginsync.LoginSyncHostRepositoryImpl
@@ -49,7 +53,8 @@ actual fun loadLoginSyncModule() {
             single<LoginSyncHostRepository> { LoginSyncHostRepositoryImpl(get()) }
             // Library sync (#2663): this computer keeps the log and serves its paired phones.
             single { SyncedSettings(get(), get()) }
-            single { SyncEngine(get(), get(), SyncApplier(get(), get()), get()) }
+            single { SyncCovers(get(), "${fileDir()}/playlist_covers".toPath(), fileSystem()) }
+            single { SyncEngine(get(), get(), SyncApplier(get(), get(), get()), get(), get()) }
             single<LibrarySyncHostRepository> { LibrarySyncHostRepositoryImpl(get(), get(), get(), get(), get(), get()) }
             single<LibrarySyncRepository> { get<LibrarySyncHostRepository>() }
             single<BrowserLoginRepository> { BrowserLoginRepositoryImpl() }

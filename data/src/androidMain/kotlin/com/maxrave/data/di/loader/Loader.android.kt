@@ -21,7 +21,11 @@ package com.maxrave.data.di.loader
 
 import com.maxrave.media3.di.loadMediaService
 import com.maxrave.data.librarysync.LibrarySyncPhoneRepositoryImpl
+import com.maxrave.data.io.fileDir
+import com.maxrave.data.io.fileSystem
 import com.maxrave.data.librarysync.SyncApplier
+import com.maxrave.data.librarysync.SyncCovers
+import okio.Path.Companion.toPath
 import com.maxrave.data.librarysync.SyncEngine
 import com.maxrave.data.librarysync.SyncedSettings
 import com.maxrave.data.loginsync.LoginSyncSenderRepositoryImpl
@@ -45,7 +49,8 @@ actual fun loadLoginSyncModule() {
             single<LoginSyncSenderRepository> { LoginSyncSenderRepositoryImpl(get(), LoginSyncClient()) }
             // Library sync (#2663): this phone drives every round with the computer it is paired with.
             single { SyncedSettings(get(), get()) }
-            single { SyncEngine(get(), get(), SyncApplier(get(), get()), get()) }
+            single { SyncCovers(get(), "${fileDir()}/playlist_covers".toPath(), fileSystem()) }
+            single { SyncEngine(get(), get(), SyncApplier(get(), get(), get()), get(), get()) }
             single<LibrarySyncPhoneRepository> {
                 LibrarySyncPhoneRepositoryImpl(get(), get(), get(), get(), get(), get(), get(), PairedSyncClient())
             }

@@ -42,8 +42,17 @@ internal class SyncEngine(
     private val prefs: SyncPrefs,
     private val applier: SyncApplier,
     private val settings: SyncedSettings,
+    // Added for Joseo.
+    private val covers: SyncCovers,
 ) {
     private val snapshot = SyncSnapshot(dao)
+
+    // Added for Joseo: pictures the computer asked this phone for, the ones already sent, and the ones
+    // already asked of it. In memory: a new launch asks again, which costs a line of text.
+    private var coversAsked = emptyList<String>()
+    private var coversOut = emptyList<String>()
+    private val coversSent = mutableSetOf<String>()
+    private val coversWanted = mutableSetOf<String>()
 
     // ===== Phone =====
 
@@ -73,6 +82,8 @@ internal class SyncEngine(
             events = events.values.toList(),
             refs = refs(sendable, events.values),
             settings = settings.snapshot(),
+            covers = covers.read(coversAsked).also { out -> coversOut = out.map { it.name } },
+            wantCovers = covers.missing().also { coversWanted += it },
         )
     }
 
@@ -126,7 +137,12 @@ internal class SyncEngine(
         prefs.update { it.copy(lastServerSeq = reply.newSeq, lastSyncAt = nowMillis()) }
         reply.settings?.let { settings.receive(it, desktopName) }
         dao.pruneSent(nowMillis() - SENT_KEPT_MS)
-        return reply.hasMore || dao.pending(1).isNotEmpty()
+        coversSent += coversOut
+        covers.store(reply.covers)
+        coversAsked = reply.wantCovers.filter { it !in coversSent }.filter { covers.read(listOf(it)).isNotEmpty() }
+        val missing = covers.missing()
+        val coversToCome = coversAsked.isNotEmpty() || (missing.isNotEmpty() && (reply.covers.isNotEmpty() || missing.any { it !in coversWanted }))
+        return reply.hasMore || dao.pending(1).isNotEmpty() || coversToCome
     }
 
     // ===== Computer =====
@@ -198,6 +214,8 @@ internal class SyncEngine(
         }
         request.settings?.let { settings.receive(it, phoneName) }
 
+        covers.store(request.covers)
+
         val rows = dao.since(request.since, SYNC_BATCH)
         val newSeq = rows.lastOrNull()?.serverSeq ?: request.since
         val ackedIds = acked.toSet()
@@ -221,6 +239,8 @@ internal class SyncEngine(
             hasMore = rows.size == SYNC_BATCH,
             settings = settings.snapshot(),
             resend = resend.toList(),
+            covers = covers.read(request.wantCovers),
+            wantCovers = covers.missing(),
         )
     }
 
@@ -266,7 +286,7 @@ internal class SyncEngine(
 
         suspend fun meta(found: LocalPlaylistEntity) =
             metas.getOrPut(found.id) {
-                PlaylistMeta(found.title, found.thumbnail, found.youtubePlaylistId, songSetKey(dao.playlistOrder(found.id)))
+                PlaylistMeta(found.title, covers.outgoing(found.thumbnail), found.youtubePlaylistId, songSetKey(dao.playlistOrder(found.id)))
             }
         changes.forEach { change ->
             when (change.entity) {

@@ -42,7 +42,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,6 +56,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import org.simpmusic.loginsync.MailSlot
 import org.simpmusic.loginsync.PairedSyncServer
 import org.simpmusic.loginsync.PairedSyncWire
 import org.simpmusic.loginsync.PhoneHello
@@ -134,6 +139,45 @@ internal class LibrarySyncHostRepositoryImpl(
             val saved = prefs.update { it.copy(revoked = it.revoked.filter { phone -> now - phone.since < REVOKED_KEPT_MS }) }
             if (saved.phones.isNotEmpty() || saved.revoked.isNotEmpty()) openServer()
         }
+        if (serving == null) serving = scope.launch { serveMailboxes() }
+    }
+
+    // Added for Joseo: phones that are not on this network leave their rounds on the internet.
+    private var serving: Job? = null
+
+    private suspend fun serveMailboxes() =
+        prefs.state
+            .map { saved -> saved.phones.map { it.phoneId to it.keyHex } }
+            .distinctUntilChanged()
+            .collectLatest { phones ->
+                coroutineScope {
+                    phones.forEach { (phoneId, keyHex) ->
+                        val box = mailboxFor(SyncCloud.URL, keyHex, phoneId) ?: return@forEach
+                        launch {
+                            MailboxHost(dao).serve(
+                                box,
+                                merge = { request -> merge(phoneId, request) },
+                                // Its own scope: forgetting the phone ends this one.
+                                onGoodbye = { scope.launch { onUnpair(phoneId) } },
+                            )
+                        }
+                    }
+                }
+            }
+
+    private fun sayGoodbye(phones: List<PairedPhone>) {
+        phones.forEach { phone ->
+            val box = mailboxFor(SyncCloud.URL, phone.keyHex, phone.phoneId) ?: return@forEach
+            scope.launch {
+                try {
+                    box.leaveGoodbye(MailSlot.ANSWER)
+                    box.remove(MailSlot.REQUEST)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Logger.w(TAG, "phone not told through the mailbox: ${e.message}")
+                }
+            }
+        }
     }
 
     // ===== Pairing =====
@@ -190,6 +234,7 @@ internal class LibrarySyncHostRepositoryImpl(
 
     // Both wait for a merge in flight, so nothing a removed phone sent lands after it is removed.
     override suspend fun removePhone(phoneId: String) {
+        sayGoodbye(prefs.current().phones.filter { it.phoneId == phoneId })
         merging.withLock {
             prefs.update { saved ->
                 val phone = saved.phones.firstOrNull { it.phoneId == phoneId } ?: return@update saved
@@ -201,6 +246,7 @@ internal class LibrarySyncHostRepositoryImpl(
     }
 
     override suspend fun unpairAll() {
+        sayGoodbye(prefs.current().phones)
         merging.withLock {
             prefs.update { saved ->
                 saved.copy(
@@ -215,7 +261,7 @@ internal class LibrarySyncHostRepositoryImpl(
         lifecycle.withLock { closeServerIfIdle() }
     }
 
-    override suspend fun syncNow() = Unit
+    override suspend fun syncNow(thorough: Boolean) = Unit
 
     override suspend fun applyPendingSettings() = settings.applyPending()
 
@@ -312,10 +358,17 @@ internal class LibrarySyncHostRepositoryImpl(
     override suspend fun onSync(
         phoneId: String,
         request: ByteArray,
-    ): ByteArray =
+    ): ByteArray {
+        val reply = merge(phoneId, syncJson.decodeFromString(SyncRequest.serializer(), request.decodeToString()))
+        return syncJson.encodeToString(SyncResponse.serializer(), reply).encodeToByteArray()
+    }
+
+    private suspend fun merge(
+        phoneId: String,
+        parsed: SyncRequest,
+    ): SyncResponse =
         merging.withLock {
             val phone = prefs.current().phones.first { it.phoneId == phoneId }
-            val parsed = syncJson.decodeFromString(SyncRequest.serializer(), request.decodeToString())
             _state.update { it.copy(syncing = true) }
             try {
                 // The year before this phone was paired, in the database's own timestamp encoding.
@@ -325,7 +378,7 @@ internal class LibrarySyncHostRepositoryImpl(
                 prefs.update { saved ->
                     saved.copy(lastSyncAt = now, phones = saved.phones.map { if (it.phoneId == phoneId) it.copy(lastSyncAt = now) else it })
                 }
-                syncJson.encodeToString(SyncResponse.serializer(), reply).encodeToByteArray()
+                reply
             } finally {
                 _state.update { it.copy(syncing = false) }
             }

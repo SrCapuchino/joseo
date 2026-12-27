@@ -21,7 +21,10 @@ package com.maxrave.data.librarysync
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
+import android.os.SystemClock
 import com.maxrave.data.db.MusicDatabase
 import com.maxrave.data.db.SyncDao
 import com.maxrave.data.loginsync.LoginBundle
@@ -43,13 +46,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.simpmusic.loginsync.LocatedDesktop
+import org.simpmusic.loginsync.MailSlot
 import org.simpmusic.loginsync.PairedSyncClient
 import org.simpmusic.loginsync.PairedSyncException
 import org.simpmusic.loginsync.PairedTarget
@@ -64,6 +70,11 @@ private const val ACCESS_LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWOR
 // rest goes in the next run.
 private const val MAX_BATCHES = 50
 private const val UNPAIR_TIMEOUT_MS = 8_000L
+
+// Added for Joseo: a change goes out once the user stops for a moment, and a computer that is not where it
+// was is searched for across the whole network now and then only.
+private const val CHANGES_SETTLE_MS = 6_000L
+private const val SEARCH_EVERY_MS = 10L * 60_000
 
 /**
  * The phone's side of library sync: drives every round. Changes made while the computer is away wait
@@ -97,6 +108,10 @@ internal class LibrarySyncPhoneRepositoryImpl(
     @Volatile
     private var pendingHost: String? = null
 
+    // Added for Joseo.
+    private val mailbox = MailboxPhone(engine, prefs)
+    private var searchedAt = 0L
+
     init {
         scope.launch {
             prefs.state.collect { saved ->
@@ -108,6 +123,14 @@ internal class LibrarySyncPhoneRepositoryImpl(
                 }
                 _pendingSettings.value =
                     saved.pendingSettings?.let { PendingSettings(saved.pendingSettingsFrom.orEmpty(), it.changedAt, it.values.size, it.values.keys.toList()) }
+            }
+        }
+        // Added for Joseo: what changes here is on its way in seconds.
+        scope.launch {
+            dao.pendingCount().collectLatest { waiting ->
+                if (waiting == 0) return@collectLatest
+                delay(CHANGES_SETTLE_MS)
+                syncNow(thorough = false)
             }
         }
     }
@@ -143,6 +166,7 @@ internal class LibrarySyncPhoneRepositoryImpl(
                             hosts = (listOf(host) + grant.addresses).distinct(),
                         ),
                     lastServerSeq = 0,
+                    standing = null,
                     pendingSettings = null,
                     pendingSettingsFrom = null,
                 )
@@ -164,18 +188,40 @@ internal class LibrarySyncPhoneRepositoryImpl(
     /** Never throws: what went wrong lands in [state] for the screen to explain. */
     // Runs in this repository's own scope and only waits on it here, so a caller that goes away (an
     // activity rotating, a worker stopped) does not cut a round off halfway.
-    override suspend fun syncNow() = scope.launch { round() }.join()
+    override suspend fun syncNow(thorough: Boolean) = scope.launch { round(thorough) }.join()
 
     // A round already running is the round the caller wanted.
-    private suspend fun round() {
+    private suspend fun round(thorough: Boolean) {
         if (!rounds.tryLock()) return
         try {
             val desktop = prefs.current().desktop ?: return
-            if (!hasLocalNetwork()) return problem(LibrarySyncProblem.NEEDS_LOCAL_NETWORK_PERMISSION)
+            val box = mailboxFor(SyncCloud.URL, desktop.keyHex, prefs.deviceId())
+            if (box == null && !hasLocalNetwork()) return problem(LibrarySyncProblem.NEEDS_LOCAL_NETWORK_PERMISSION)
             _state.update { it.copy(syncing = true) }
             try {
                 val target = desktop.toTarget()
-                val at = locate(target) ?: return
+                // Modified for Joseo: face to face when the computer is within reach, through the mailbox
+                // when it is not.
+                val at = if (hasLocalNetwork() && (box == null || onLocalNetwork())) locate(target, thorough) else null
+                if (at?.revoked == true) return
+                if (at == null) {
+                    if (box == null) return problem(LibrarySyncProblem.UNREACHABLE)
+                    when (mailbox.round(box, desktop.name) { backupBeforeMerge(database, prefs) }) {
+                        MailboxPhone.Outcome.GONE -> {
+                            forget()
+                            problem(LibrarySyncProblem.REVOKED)
+                        }
+
+                        MailboxPhone.Outcome.LEFT -> {
+                            _state.update { it.copy(problem = null, problemDetail = null, waitingForPeer = true) }
+                        }
+
+                        MailboxPhone.Outcome.SYNCED, MailboxPhone.Outcome.NOTHING_NEW -> {
+                            _state.update { it.copy(problem = null, problemDetail = null, waitingForPeer = false) }
+                        }
+                    }
+                    return
+                }
                 for (batch in 0 until MAX_BATCHES) {
                     val request = engine.nextRequest()
                     val body = syncJson.encodeToString(SyncRequest.serializer(), request).encodeToByteArray()
@@ -183,7 +229,15 @@ internal class LibrarySyncPhoneRepositoryImpl(
                     val more = engine.applyReply(request, reply, desktop.name) { backupBeforeMerge(database, prefs) }
                     if (!more) break
                 }
-                _state.update { it.copy(problem = null, problemDetail = null) }
+                _state.update { it.copy(problem = null, problemDetail = null, waitingForPeer = false) }
+                if (box != null) {
+                    try {
+                        mailbox.refresh(box)
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
+                        Logger.w(TAG, "mailbox not refreshed: ${e.message}")
+                    }
+                }
             } catch (e: PairedSyncException) {
                 Logger.e(TAG, "round failed: ${e.kind}", e)
                 when (e.kind) {
@@ -220,22 +274,35 @@ internal class LibrarySyncPhoneRepositoryImpl(
     }
 
     /** Finds the computer, remembers where it answered, and handles being told this phone was removed. */
-    private suspend fun locate(target: PairedTarget): LocatedDesktop? {
-        val at = client.locate(target)
+    private suspend fun locate(
+        target: PairedTarget,
+        thorough: Boolean,
+    ): LocatedDesktop? {
+        val now = SystemClock.elapsedRealtime()
+        val everywhere = thorough || searchedAt == 0L || now - searchedAt > SEARCH_EVERY_MS
+        val at = client.locate(target, everywhere)
         if (at == null) {
-            problem(LibrarySyncProblem.UNREACHABLE)
+            if (everywhere) searchedAt = now
             return null
         }
         if (at.revoked) {
             forget()
             problem(LibrarySyncProblem.REVOKED)
-            return null
+            return at
         }
         prefs.update { saved ->
             val desktop = saved.desktop ?: return@update saved
             saved.copy(desktop = desktop.copy(port = at.port, hosts = (listOf(at.host) + at.addresses).distinct()))
         }
         return at
+    }
+
+    /** Added for Joseo: whether a computer could be next door. On mobile data there is nobody to look for. */
+    private fun onLocalNetwork(): Boolean {
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        val network = runCatching { manager.getNetworkCapabilities(manager.activeNetwork) }.getOrNull() ?: return false
+        return listOf(NetworkCapabilities.TRANSPORT_WIFI, NetworkCapabilities.TRANSPORT_ETHERNET, NetworkCapabilities.TRANSPORT_VPN)
+            .any(network::hasTransport)
     }
 
     // ===== Leaving =====
@@ -248,19 +315,24 @@ internal class LibrarySyncPhoneRepositoryImpl(
             withTimeoutOrNull(UNPAIR_TIMEOUT_MS) {
                 try {
                     val target = desktop.toTarget()
-                    client.locate(target)?.takeIf { !it.revoked }?.let { client.unpair(target, it) }
+                    val at = client.locate(target)
+                    if (at == null) {
+                        mailboxFor(SyncCloud.URL, desktop.keyHex, prefs.deviceId())?.leaveGoodbye(MailSlot.REQUEST)
+                    } else if (!at.revoked) {
+                        client.unpair(target, at)
+                    }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     Logger.e(TAG, "unpair: computer not told", e)
                 }
             }
             forget()
-            _state.update { it.copy(problem = null, problemDetail = null) }
+            _state.update { it.copy(problem = null, problemDetail = null, waitingForPeer = false) }
         }
     }
 
     private suspend fun forget() {
-        prefs.update { it.copy(desktop = null, lastServerSeq = 0, pendingSettings = null, pendingSettingsFrom = null) }
+        prefs.update { it.copy(desktop = null, lastServerSeq = 0, standing = null, pendingSettings = null, pendingSettingsFrom = null) }
         dao.clearChanges()
     }
 

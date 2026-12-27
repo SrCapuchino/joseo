@@ -42,6 +42,8 @@ private const val TAG = "LibrarySync"
 internal class SyncApplier(
     private val dao: SyncDao,
     private val local: LocalDataSource,
+    // Added for Joseo.
+    private val covers: SyncCovers,
 ) {
     suspend fun applyRefs(refs: SyncRefs) {
         refs.songs.forEach { dao.insertSongIfMissing(it.toEntity()) }
@@ -114,7 +116,7 @@ internal class SyncApplier(
         if (existing == null) {
             ensurePlaylist(change.key, meta, sendWhole, canAdopt)
         } else {
-            dao.setLocalPlaylistMeta(existing.id, meta.title, meta.thumbnail)
+            dao.setLocalPlaylistMeta(existing.id, meta.title, covers.incoming(meta.thumbnail, existing.thumbnail))
             dao.setLocalPlaylistLink(existing.id, meta.youtubePlaylistId, linkState(meta.youtubePlaylistId))
         }
         return true
@@ -140,14 +142,14 @@ internal class SyncApplier(
         if (twin != null) {
             twin.syncId?.let { old -> dao.deletePlaylistChanges(old, "$old|") }
             dao.setLocalPlaylistSyncId(twin.id, syncId)
-            dao.setLocalPlaylistMeta(twin.id, meta.title, meta.thumbnail)
+            dao.setLocalPlaylistMeta(twin.id, meta.title, covers.incoming(meta.thumbnail, twin.thumbnail))
             sendWhole += twin.id
             return dao.localPlaylistBySyncId(syncId)
         }
         local.insertLocalPlaylist(
             LocalPlaylistEntity(
                 title = meta.title,
-                thumbnail = meta.thumbnail,
+                thumbnail = covers.incoming(meta.thumbnail, null),
                 tracks = emptyList(),
                 youtubePlaylistId = meta.youtubePlaylistId,
                 syncState = linkState(meta.youtubePlaylistId),

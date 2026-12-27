@@ -138,10 +138,15 @@ class PairedSyncClient {
      * a sweep of this phone's /24. Each answer is checked: it must open with the key and echo the
      * nonce and the computer's id. Null when nothing answered as that computer.
      */
-    suspend fun locate(target: PairedTarget): LocatedDesktop? {
+    // Modified for Joseo: without [everywhere] only the addresses it had are tried, which is quick.
+    suspend fun locate(
+        target: PairedTarget,
+        everywhere: Boolean = true,
+    ): LocatedDesktop? {
         knock(target, target.preferredHost, quick = true)?.let { return it }
         val others = target.hosts.filter { it != target.preferredHost }.distinct()
         if (others.isNotEmpty()) race(others) { knock(target, it, quick = true) }?.let { return it }
+        if (!everywhere) return null
         probe(target)?.let { return it }
         return sweep(target)
     }

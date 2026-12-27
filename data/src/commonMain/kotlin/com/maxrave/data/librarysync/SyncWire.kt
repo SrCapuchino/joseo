@@ -186,6 +186,9 @@ internal data class SyncRequest(
     val events: List<EventWire> = emptyList(),
     val refs: SyncRefs = SyncRefs(),
     val settings: SettingsWire? = null,
+    /** Added for Joseo: pictures of playlists the computer asked for, and the ones this phone lacks. */
+    val covers: List<CoverWire> = emptyList(),
+    val wantCovers: List<String> = emptyList(),
 )
 
 @Serializable
@@ -203,6 +206,9 @@ internal data class SyncResponse(
      * request: it holds only what the edit carried, so the phone sends each one again whole.
      */
     val resend: List<String> = emptyList(),
+    /** Added for Joseo: see [SyncRequest.covers]. */
+    val covers: List<CoverWire> = emptyList(),
+    val wantCovers: List<String> = emptyList(),
 )
 
 internal fun SyncChangeEntity.toWire(): ChangeWire = ChangeWire(changeId, entity, entityKey, op, value, changedAt, deviceId)
