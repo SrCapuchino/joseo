@@ -2895,15 +2895,15 @@ class SharedMediaPlayerHandler(
         resetPositionSmoothing()
         Logger.w(TAG, "Checking current state before transition ${simpleMediaState.value}")
         val lastPlayed = nowPlayingState.value.songEntity
-        val currentState = simpleMediaState.value
         val listenEnded = heardTrack.onTransition(nowPlayingState.value.mediaItem.mediaId, mediaItem?.mediaId)
+        // Modified for Joseo: what was heard comes from heardTrack. By now the state may already be the next
+        // song's Loading or Ready (always so on a computer), and those plays were never recorded.
         if (listenEnded &&
-            currentState is SimpleMediaState.Progress &&
             lastPlayed != null &&
             lastPlayed.durationSeconds > 0 &&
             lastPlayed.videoId != dislikedSongs.unheardVideoId
         ) {
-            mayBeTrackingListeningLocal(lastPlayed, currentState.progress)
+            mayBeTrackingListeningLocal(lastPlayed, heardTrack.lastListenMs)
         }
         Logger.w(TAG, "Smooth Switching Transition Current Position: ${player.currentPosition}")
         mayBeNormalizeVolume()

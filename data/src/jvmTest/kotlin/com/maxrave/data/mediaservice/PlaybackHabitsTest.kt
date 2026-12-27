@@ -53,6 +53,7 @@ class PlaybackHabitsTest {
                 "getCurrentMediaItem" -> GenericMediaItem.EMPTY.copy(mediaId = currentId)
                 "getRepeatMode" -> repeatMode
                 "getMediaItemCount" -> queueSize
+                "getCurrentPosition" -> 0L
                 "play", "pause" -> {
                     calls += method.name
                     playing = method.name == "play"

@@ -33,9 +33,19 @@ internal class HeardTrack(
     @Volatile
     private var heard = false
 
+    // Added for Joseo.
+    private val listened = ListenedTime()
+
+    /** How much of the track that has just ended was heard. */
+    @Volatile
+    var lastListenMs: Long = 0
+        private set
+
     /** From the handler's progress loop, which also runs while a track that was asked to play still loads. */
     fun onTick() {
-        if (player.isPlaying) heard = true
+        if (!player.isPlaying) return
+        heard = true
+        listened.onPosition(player.currentPosition)
     }
 
     /**
@@ -53,6 +63,34 @@ internal class HeardTrack(
                 else -> false
             }
         if (toMediaId == fromMediaId && !startsOver) return false
+        lastListenMs = listened.take()
         return heard.also { heard = false }
+    }
+}
+
+/**
+ * Added for Joseo: the time a track has really sounded, out of the positions seen while it plays. Only
+ * steps forward of a few seconds count, so neither a seek nor the previous track's position, which a new
+ * one reports for a moment, is taken for listening.
+ */
+internal class ListenedTime {
+    private var total = 0L
+    private var last = -1L
+
+    fun onPosition(positionMs: Long) {
+        val step = positionMs - last
+        if (last >= 0 && step in 1..LONGEST_STEP_MS) total += step
+        last = positionMs
+    }
+
+    fun take(): Long =
+        total.also {
+            total = 0
+            last = -1
+        }
+
+    private companion object {
+        /** The slowest tick, on a computer with the window hidden, is one second. */
+        const val LONGEST_STEP_MS = 4_000L
     }
 }
