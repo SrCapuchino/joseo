@@ -49,8 +49,9 @@ import kotlin.time.Duration.Companion.seconds
  */
 
 internal object SyncCloud {
-    /** The Firebase Realtime Database the messages wait in; see `nube/`. Empty: only the home network. */
-    const val URL = ""
+    /** The Firebase Realtime Database the messages wait in; see `nube/`. Empty: only the home network.
+     * No secret: what is in it is sealed, and its rules let nobody look around. */
+    const val URL = "https://joseo-buzon-25c8-default-rtdb.europe-west1.firebasedatabase.app"
 }
 
 /** The request waiting in the mailbox: what is needed to take its answer after the app was closed. */

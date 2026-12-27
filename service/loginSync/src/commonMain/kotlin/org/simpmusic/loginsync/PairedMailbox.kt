@@ -37,6 +37,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readUTF8Line
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.JsonNull
@@ -95,17 +96,19 @@ class PairedMailbox(
         // Base64's web alphabet has nothing JSON would escape.
         val body = "\"" + Base64.UrlSafe.encode(LoginSyncCipher.seal(key, aad(slot), PairedSyncWire.gzip(plain))) + "\""
         if (body.length > MAX_CHARS) throw PairedSyncException(PairedSyncException.Kind.FAILED, "message too large for the mailbox")
-        http
-            .put(urlOf(slot, "print=silent")) {
-                contentType(ContentType.Application.Json)
-                setBody(body)
-            }.checked()
+        reaching {
+            http
+                .put(urlOf(slot, "print=silent")) {
+                    contentType(ContentType.Application.Json)
+                    setBody(body)
+                }.checked()
+        }
     }
 
-    override suspend fun get(slot: MailSlot): ByteArray? = open(slot, http.get(urlOf(slot)).checked().bodyAsText())
+    override suspend fun get(slot: MailSlot): ByteArray? = open(slot, reaching { http.get(urlOf(slot)).checked().bodyAsText() })
 
     override suspend fun remove(slot: MailSlot) {
-        http.delete(urlOf(slot, "print=silent")).checked()
+        reaching { http.delete(urlOf(slot, "print=silent")).checked() }
     }
 
     override fun watch(slot: MailSlot): Flow<ByteArray?> =
@@ -135,6 +138,15 @@ class PairedMailbox(
                     }
                 }
             throw PairedSyncException(PairedSyncException.Kind.UNREACHABLE, "the mailbox closed the connection")
+        }
+
+    /** No connection is not a failure to explain with its technical name: the mailbox is out of reach. */
+    private suspend fun <T> reaching(call: suspend () -> T): T =
+        try {
+            call()
+        } catch (e: Exception) {
+            if (e is CancellationException || e is PairedSyncException) throw e
+            throw PairedSyncException(PairedSyncException.Kind.UNREACHABLE, e.describe())
         }
 
     private fun open(
