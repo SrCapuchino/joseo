@@ -13,7 +13,7 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 - ✅ Cristal con borde de luz y reflejo en toda la interfaz.
 - Aurora animada (medir antes el rendimiento con el cristal) y nivel de animaciones.
 - ✅ Primera canción más rápida: el descifrado se prepara al abrir la app.
-- Canciones que tardan 10-15 s en arrancar. Pedirlas de varias formas a la vez y prepararlas antes de tocarlas se probó y se retiró: dejó canciones sin sonar. Antes de volver a tocarlo hace falta el registro de un móvil donde pase.
+- ✅ Canciones que tardaban 10-15 s o no cargaban: era la comprobación de los enlaces, no YouTube. Falta confirmarlo en los móviles.
 - ✅ Deslizar una canción: a la derecha suena después, a la izquierda me gusta.
 - Gota líquida en la barra inferior, estilos de barra de progreso y diseño Vinilo del reproductor.
 - Temas exportables con código `MSQ1.` o QR, y tema al azar.

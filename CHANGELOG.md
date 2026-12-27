@@ -7,6 +7,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Las canciones cargan antes y dejan de fallar porque sí**: la app comprobaba cada enlace de una forma que algunos servidores de YouTube rechazan aunque el enlace sea bueno, así que tiraba canciones buenas, repetía la búsqueda o las daba por perdidas. Ahora lo comprueba igual que lo reproduce. En la prueba, 8 de 8 canciones a la primera y en torno a 1 segundo cada una.
+- La app recuerda qué forma de pedir canciones le está funcionando y empieza por esa, y saltar a una canción que ya se estaba preparando aprovecha ese trabajo en vez de empezar de cero.
+- **Calidad de serie: media (unos 130 kbps) en vez de baja (66 kbps)**, también en descargas. Quien ya hubiera elegido una la conserva.
+- **Una canción guardada en caché en calidad baja ya no se queda así**: con wifi se cambia sola por la calidad elegida, sin hacerla esperar. Las descargas no se tocan.
+- La calidad alta sin YouTube Premium ya no deja canciones sin sonido: suena la mejor que haya.
+- De SimpMusic: tocar una canción nada más abrir la app ya no se mezcla con la cola anterior, y no vuelven a sonar mudas las canciones con varios idiomas.
 - **Normalizar volumen en el PC** (*Ajustes → Audio*), que solo estaba en el móvil: baja las canciones grabadas más altas para que todas suenen parecido. Apagado de serie.
 - **El PC se entera de las versiones nuevas sin cerrarlo**: Joseo sigue abierto junto al reloj al cerrar la ventana, y solo miraba al arrancar. Ahora mira cada 3 horas, y si se instala una versión a mano con Joseo abierto, al volver a abrirlo entra la nueva en vez de la vieja.
 - **Entrar con Google en el PC**: se abre una ventana de Chrome o Edge para iniciar sesión en la página de Google, y al terminar se cierra sola y Joseo queda con la sesión. Antes salía un cartel de que no se podía.
