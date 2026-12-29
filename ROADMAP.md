@@ -48,3 +48,25 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 
 ## Escritorio
 - Plan por fases en [docs/escritorio.md](docs/escritorio.md): que arranque, salas entre móvil y PC, interfaz de escritorio, e instalador con actualización.
+
+## En estudio (2026-12-29)
+
+### Rust y fluidez
+- Reescribirla entera, no: SimpMusic ha necesitado unas 145.000 líneas de Rust solo para la interfaz del PC, y su lógica sigue en Kotlin. En el móvil la lentitud viene sobre todo de la red y del dibujado, y Rust no lo arregla.
+- Primero, medir y arreglar lo nuestro: cristal, desenfoques, listas largas y memoria en el PC (1,1 GB el 2026-12-29).
+- Si el PC sigue pesado: probar en una rama su app en Rust (GPUI + servidor Kotlin) y llevar allí nuestra interfaz pantalla a pantalla. La de ahora se queda hasta que la nueva lo haga todo.
+
+### Funciones, por orden
+1. Karaoke de favoritos por las originales, enseñando antes la lista.
+2. Playlists inteligentes con reglas.
+3. Página de cada mix del día, para guardarlo.
+4. Salas: votar canciones y elegir qué aparato suena.
+5. Emparejar móvil y PC sin estar en la misma red.
+6. Modo DJ.
+
+### Apple
+- iPhone: la base ya existe (`iosApp/`). Se compila gratis en los Mac de GitHub, porque el repo es público, y sale un `.ipa` sin firmar. Hay que activar GitHub Actions solo para eso.
+- Instalarla: con AltStore, SideStore o similar. Con un Apple ID gratis hay que renovarla cada 7 días; con la cuenta de desarrollador (99 $ al año), una vez al año.
+- App Store: descartada, no aceptarían una app que saca la música de YouTube así.
+- Falta por hacer: comprobar que nuestro código compila en iOS, sincronizar fuera de casa, el aviso de actualización y probarla en un iPhone de verdad.
+- Mac: la versión de escritorio valdría casi entera. Falta empaquetarla y probarla.
