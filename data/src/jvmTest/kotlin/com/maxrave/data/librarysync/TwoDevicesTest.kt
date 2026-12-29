@@ -30,6 +30,7 @@ import com.maxrave.data.db.datasource.LocalDataSource
 import com.maxrave.domain.data.entities.LocalPlaylistEntity
 import com.maxrave.domain.data.entities.SongEntity
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -305,9 +306,10 @@ class TwoDevicesTest {
                 assertEquals(5, phone.dao.localPlaylists().size + 1)
                 assertEquals(4, computer.dao.localPlaylists().size)
 
+                // Still on, the computer could answer over its own goodbye.
+                on.cancelAndJoin()
                 box.leaveGoodbye(MailSlot.ANSWER)
                 assertEquals(MailboxPhone.Outcome.GONE, patient.round(box, "PC") {})
-                on.cancel()
                 MailSlot.entries.forEach { box.remove(it) }
             }
         }

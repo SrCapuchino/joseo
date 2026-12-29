@@ -361,6 +361,7 @@ class SharedMediaPlayerHandler(
     private var toggleLikeJob: Job? = null
 
     private var loadJob: Job? = null
+    private var endCheckJob: Job? = null // Added for Joseo
     private var restoreJob: Job? = null
     private val restoreQueueMutex = Mutex()
 
@@ -2963,12 +2964,18 @@ class SharedMediaPlayerHandler(
     /** Asks for the queue's next tracks once fewer than three are left. */
     private fun loadMoreNearTheEnd() {
         queueData.value.data.listTracks.let { list ->
+            // Modified for Joseo: with shuffle on the list is in the order it plays, so its end is measured
+            // there. The song's place in the playlist said nothing about how many were left.
+            val playing = if (player.shuffleModeEnabled) currentOrderIndex() else player.currentMediaItemIndex
             if (
+                playing >= 0 &&
+                list.size - playing < 3 &&
+                list.size - playing >= 0 &&
+                queueData.value.queueState == QueueData.StateSource.STATE_INITIALIZED &&
+                // Modified for Joseo: only rooms hold crossfade back, and a room fills its own queue.
+                !player.crossfadeSuppressed &&
                 // Modified for Joseo: a radio always goes on, however little of it has arrived.
-                (list.size > 3 || isRadioQueue() || runBlocking { dataStoreManager.endlessQueue.first() == TRUE }) &&
-                list.size - player.currentMediaItemIndex < 3 &&
-                list.size - player.currentMediaItemIndex >= 0 &&
-                queueData.value.queueState == QueueData.StateSource.STATE_INITIALIZED
+                (list.size > 3 || isRadioQueue() || runBlocking { dataStoreManager.endlessQueue.first() == TRUE })
             ) {
                 Logger.d("Check loadMore", "loadMore")
                 loadMore()
@@ -3178,6 +3185,15 @@ class SharedMediaPlayerHandler(
         Logger.d(TAG, "onTimelineChanged: $reason, items: ${list.size}")
         reorderShuffledQueue(list)
         updateNextPreviousTrackAvailability() // Added for Joseo: Next follows what the queue really holds.
+        // Added for Joseo: a song tapped at the very end of a list started before the list was in, and
+        // nothing asked again once it was. Once the queue has been still for a moment, so that a batch
+        // being added is never taken for the end.
+        endCheckJob?.cancel()
+        endCheckJob =
+            coroutineScope.launch {
+                delay(END_CHECK_MS)
+                loadMoreNearTheEnd()
+            }
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
@@ -3512,3 +3528,4 @@ class SharedMediaPlayerHandler(
 // Added for Joseo
 private const val RELATED_TRIES = 3
 private const val RELATED_WAIT_MS = 3_000L
+private const val END_CHECK_MS = 1_000L
