@@ -931,8 +931,9 @@ internal class MediaServiceHandlerImpl(
     }
 
     private fun updateNextPreviousTrackAvailability() {
-        _controlState.value =
-            _controlState.value.copy(
+        // Modified for Joseo: in one step, or it could write back an old play state from another thread.
+        _controlState.update {
+            it.copy(
                 isNextAvailable = player.hasNextMediaItem(),
                 // On the first track of the queue Previous restarts it, so the button stays usable there,
                 // except under Repeat All in a radio or a mix, where it would wrap round to the end of a
@@ -945,6 +946,7 @@ internal class MediaServiceHandlerImpl(
                                 queueData.value.data.playlistId?.isEndlessQueueId() == true
                         ),
             )
+        }
     }
 
     private fun addMediaItemNotSet(
@@ -1720,7 +1722,7 @@ internal class MediaServiceHandlerImpl(
                                     _queueData.update {
                                         it.copy(queueState = QueueData.StateSource.STATE_INITIALIZED)
                                     }
-                                } else if (runBlocking { dataStoreManager.endlessQueue.first() } == TRUE) {
+                                } else if (isRadioQueue() || runBlocking { dataStoreManager.endlessQueue.first() } == TRUE) {
                                     Logger.w(TAG, "loadMore: Endless Queue")
                                     val lastTrack =
                                         queueData.value.data.listTracks
@@ -1728,6 +1730,8 @@ internal class MediaServiceHandlerImpl(
                                     val radioId = "RDAMVM${lastTrack.videoId}"
                                     if (radioId == queueData.value.data.playlistId) {
                                         Logger.w(TAG, "loadMore: Already in radio mode")
+                                        // Added for Joseo: left as it was, nothing was ever asked for again.
+                                        _queueData.update { it.copy(queueState = QueueData.StateSource.STATE_INITIALIZED) }
                                         return@launch
                                     }
                                     _queueData.update {
@@ -1745,6 +1749,9 @@ internal class MediaServiceHandlerImpl(
                                     reorderShuffledQueue(player.getCurrentMediaTimeLine())
                                     Logger.d("Check loadMore", "queueData: ${queueData.value}")
                                     getRelated(lastTrack.videoId)
+                                } else {
+                                    // Added for Joseo: the list is over, and the queue is not loading any more.
+                                    _queueData.update { it.copy(queueState = QueueData.StateSource.STATE_INITIALIZED) }
                                 }
                             }
                         }
@@ -1753,7 +1760,7 @@ internal class MediaServiceHandlerImpl(
         } else if (
             // The sleep timer stops at the end of the list, so no radio after it.
             !sleepTimerState.value.atQueueEnd &&
-            (playlistId == REPLAY_MIX_PLAYLIST_ID || runBlocking { dataStoreManager.endlessQueue.first() } == TRUE)
+            (playlistId == REPLAY_MIX_PLAYLIST_ID || isRadioQueue() || runBlocking { dataStoreManager.endlessQueue.first() } == TRUE)
         ) {
             // Replay Mix is a radio: once its list runs out it goes on with the radio of its last
             // track, whether or not Endless queue is on.
@@ -1781,6 +1788,10 @@ internal class MediaServiceHandlerImpl(
         }
     }
 
+    // Added for Joseo: Endless queue is about lists the user picked. A radio or a mix has no end of its
+    // own, so one request that fails must not give it one: Next stayed off until another song was tapped.
+    private fun isRadioQueue(): Boolean = queueData.value.data.playlistId?.isEndlessQueueId() == true
+
     override fun getRelated(videoId: String) {
         if (queueData.value.queueState == QueueData.StateSource.STATE_INITIALIZING) return
         // Downloaded music only: a radio comes from YouTube, so a song picked on its own plays alone.
@@ -1788,35 +1799,45 @@ internal class MediaServiceHandlerImpl(
         loadJob?.cancel()
         loadJob =
             coroutineScope.launch {
-                songRepository.getRelatedData(videoId).collect { response ->
-                    when (response) {
-                        is Resource.Success -> {
-                            loadMoreCatalog(response.data?.first?.toCollection(arrayListOf()) ?: arrayListOf())
-                            currentCoroutineContext().ensureActive()
-                            _queueData.update {
-                                it.copy(
-                                    data =
-                                        it.data.copy(
-                                            continuation = response.data?.second,
-                                        ),
-                                )
+                // Modified for Joseo: a song tapped on its own is alone in the queue until its radio
+                // arrives, so one failed request left it without a next one. Asked for up to three times.
+                for (attempt in 1..RELATED_TRIES) {
+                    var arrived = false
+                    songRepository.getRelatedData(videoId).collect { response ->
+                        when (response) {
+                            is Resource.Success -> {
+                                arrived = !response.data?.first.isNullOrEmpty()
+                                loadMoreCatalog(response.data?.first?.toCollection(arrayListOf()) ?: arrayListOf())
+                                currentCoroutineContext().ensureActive()
+                                _queueData.update {
+                                    it.copy(
+                                        data =
+                                            it.data.copy(
+                                                continuation = response.data?.second,
+                                            ),
+                                    )
+                                }
                             }
-                        }
 
-                        is Resource.Error -> {
-                            Logger.d("Check Related", "getRelated: ${response.message}")
-                            _queueData.update {
-                                it.copy(
-                                    queueState = QueueData.StateSource.STATE_INITIALIZED,
-                                    data =
-                                        it.data.copy(
-                                            continuation = null,
-                                        ),
-                                )
+                            is Resource.Error -> {
+                                Logger.d("Check Related", "getRelated: ${response.message}")
+                                _queueData.update {
+                                    it.copy(
+                                        queueState = QueueData.StateSource.STATE_INITIALIZED,
+                                        data =
+                                            it.data.copy(
+                                                continuation = null,
+                                            ),
+                                    )
+                                }
+                                reorderShuffledQueue(player.getCurrentMediaTimeLine())
                             }
-                            reorderShuffledQueue(player.getCurrentMediaTimeLine())
                         }
                     }
+                    if (arrived || player.hasNextMediaItem()) break
+                    if (attempt < RELATED_TRIES) delay(RELATED_WAIT_MS * attempt)
+                    // Something else was put on meanwhile: this radio is not its.
+                    if (queueData.value.data.listTracks.lastOrNull()?.videoId != videoId) break
                 }
             }
     }
@@ -2980,7 +3001,9 @@ internal class MediaServiceHandlerImpl(
     /** Asks for the queue's next tracks once fewer than three are left. */
     private fun loadMoreNearTheEnd() {
         queueData.value.data.listTracks.let { list ->
-            if ((list.size > 3 || runBlocking { dataStoreManager.endlessQueue.first() == TRUE }) &&
+            if (
+                // Modified for Joseo: a radio always goes on, however little of it has arrived.
+                (list.size > 3 || isRadioQueue() || runBlocking { dataStoreManager.endlessQueue.first() == TRUE }) &&
                 list.size - player.currentMediaItemIndex < 3 &&
                 list.size - player.currentMediaItemIndex >= 0 &&
                 queueData.value.queueState == QueueData.StateSource.STATE_INITIALIZED
@@ -3252,6 +3275,7 @@ internal class MediaServiceHandlerImpl(
         super.onTimelineChanged(list, reason)
         Logger.d(TAG, "onTimelineChanged: Reason: $reason, Items: ${list.size}")
         reorderShuffledQueue(list)
+        updateNextPreviousTrackAvailability() // Added for Joseo: Next follows what the queue really holds.
     }
 
     override fun onCastStateChanged(castState: GenericCastState) {
@@ -3367,3 +3391,7 @@ private fun isAppInForeground(): Boolean {
     ActivityManager.getMyMemoryState(appProcessInfo)
     return appProcessInfo.importance == RunningAppProcessInfo.IMPORTANCE_FOREGROUND
 }
+
+// Added for Joseo
+private const val RELATED_TRIES = 3
+private const val RELATED_WAIT_MS = 3_000L

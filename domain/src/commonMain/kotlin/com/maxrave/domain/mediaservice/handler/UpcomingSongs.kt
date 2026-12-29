@@ -47,6 +47,21 @@ fun MediaPlayerHandler.upcomingTracks(): List<Track> =
         .orEmpty()
         .drop(playingPosition() + 1)
 
+/**
+ * The places of the [old] songs still to go in a queue of [size] that ends with [added] new ones, last
+ * first. Counted from the end, because the songs already heard may be trimmed off the front meanwhile;
+ * and only past the [playing] one, because skipping moves on into the old ones.
+ */
+internal fun oldOnesToRemove(
+    size: Int,
+    old: Int,
+    added: Int,
+    playing: Int,
+): IntProgression {
+    val end = size - added
+    return end - 1 downTo maxOf(end - old, playing + 1, 0)
+}
+
 private val oneEditAtATime = Mutex()
 
 /**
@@ -60,8 +75,15 @@ suspend fun MediaPlayerHandler.syncUpcoming(
     withContext(Dispatchers.Main) {
         val waiting = upcomingTracks()
         val same = waiting.zip(tracks).takeWhile { (now, wanted) -> now.videoId == wanted.videoId }.size
-        val firstToGo = playingPosition() + 1 + same
-        for (position in firstToGo + waiting.size - same - 1 downTo firstToGo) {
+        val missing = tracks.drop(same)
+        val old = waiting.size - same
+        // The new ones go in before the old ones go out. The other way round there were only the few that
+        // stay for as long as it took, or for good when it was cut short, and Next stopped working after
+        // them. With shuffle on the new ones land among the old, which then cannot be told by position.
+        val addFirst = !player.shuffleModeEnabled
+        if (addFirst && missing.isNotEmpty()) loadMoreCatalog(ArrayList(missing))
+        val size = queueData.value?.data?.listTracks?.size ?: 0
+        for (position in oldOnesToRemove(size, old, if (addFirst) missing.size else 0, playingPosition())) {
             val before = player.mediaItemCount
             removeMediaItem(position)
             // The player takes the song out in a step of its own, and with shuffle on the next position
@@ -69,7 +91,6 @@ suspend fun MediaPlayerHandler.syncUpcoming(
             withTimeoutOrNull(1.seconds) { while (player.mediaItemCount >= before) yield() }
         }
         if (describe != null) queueData.value?.data?.let { setQueueData(describe(it)) }
-        val missing = tracks.drop(same)
-        if (missing.isNotEmpty()) loadMoreCatalog(ArrayList(missing))
+        if (!addFirst && missing.isNotEmpty()) loadMoreCatalog(ArrayList(missing))
     }
 }
