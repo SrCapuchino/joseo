@@ -370,7 +370,16 @@ class AvPlayerAdapter internal constructor(
                         streams.invalidateFormat("${MERGING_DATA_TYPE.VIDEO}$videoId")
                     }
                 }
-                load(resumePosition)
+                if (retryCount < MAX_RETRY_COUNT) {
+                    load(resumePosition)
+                } else {
+                    // Modified for Joseo: a copy in the cache that cannot be read failed every try, and the
+                    // song with it for good. It goes before the last one.
+                    scope.launch {
+                        runCatching { cache.drop(videoId) }
+                        if (currentMediaItem?.mediaId == videoId) load(resumePosition)
+                    }
+                }
                 return
             }
         }

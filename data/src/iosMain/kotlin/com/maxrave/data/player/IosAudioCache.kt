@@ -165,12 +165,15 @@ internal class IosAudioCache(
     }
 
     fun remove(videoId: String) {
-        scope.launch {
-            lock.withLock { entries.remove(videoId)?.filler?.cancel() }
-            completeFile(videoId)?.let { fileSystem().delete(it, mustExist = false) }
-            fileSystem().delete(partialFile(videoId), mustExist = false)
-            analyses.value -= videoId
-        }
+        scope.launch { drop(videoId) }
+    }
+
+    /** Added for Joseo: [remove], for who has to wait until it is gone. */
+    suspend fun drop(videoId: String) {
+        lock.withLock { entries.remove(videoId)?.filler?.cancel() }
+        completeFile(videoId)?.let { fileSystem().delete(it, mustExist = false) }
+        fileSystem().delete(partialFile(videoId), mustExist = false)
+        analyses.value -= videoId
     }
 
     /**
