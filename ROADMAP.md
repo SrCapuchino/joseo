@@ -49,6 +49,19 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 ## Escritorio
 - Plan por fases en [docs/escritorio.md](docs/escritorio.md): que arranque, salas entre móvil y PC, interfaz de escritorio, e instalador con actualización.
 
+## Lo siguiente: repaso a TODA la interfaz
+
+Pedido el 2026-12-29: que sea útil, correcta y preciosa, y que el cristal deje de verse cutre.
+
+1. **Fotos de todas las pantallas** (móvil, PC, claro y oscuro) y una lista de lo que falla en cada una, antes de tocar nada.
+2. **Reglas comunes**: tamaños de texto, espacios, esquinas, colores y animaciones iguales en toda la app. Hoy conviven las nuestras y las de SimpMusic.
+3. **Cristal de verdad**: solo en lo que flota (barras, mini reproductor, botones, menús), con desenfoque, curvatura en el borde, brillo y sombra; lo que se desliza, en color liso. Ahora las tarjetas solo llevan un velo con un brillo pintado (`JoseoGlass.kt`), y por eso canta.
+4. Pantalla a pantalla: Inicio, reproductor, Buscar, Biblioteca, playlist, álbum, artista, salas y Ajustes. En cada una: qué se viene a hacer y en cuántos toques.
+5. Letra legible sobre cualquier portada, botones fáciles de acertar y TalkBack.
+6. Medir la fluidez antes y después: más bonito no puede ser más lento.
+
+Skills para hacerlo: `frontend-design` (criterio visual), `mobile-android-design`, `compose-ui`, `compose-performance-audit` y `android-accessibility`, ya instaladas. Las que salen al buscar «liquid glass» o «ui polish» en skills.sh tienen muy pocos usuarios y no aportan más. Para el cristal, la referencia es la guía de Apple (Human Interface Guidelines, Liquid Glass).
+
 ## En estudio (2026-12-29)
 
 ### Rust y fluidez
@@ -68,5 +81,6 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 - iPhone: la base ya existe (`iosApp/`). Se compila gratis en los Mac de GitHub, porque el repo es público, y sale un `.ipa` sin firmar. Hay que activar GitHub Actions solo para eso.
 - Instalarla: con AltStore, SideStore o similar. Con un Apple ID gratis hay que renovarla cada 7 días; con la cuenta de desarrollador (99 $ al año), una vez al año.
 - App Store: descartada, no aceptarían una app que saca la música de YouTube así.
-- Falta por hacer: comprobar que nuestro código compila en iOS, sincronizar fuera de casa, el aviso de actualización y probarla en un iPhone de verdad.
+- Hecho (2026-12-29): compila entera, con nombre e icono de Joseo. `scripts/build-iphone.sh` lanza la compilación en GitHub y baja el `.ipa`.
+- Falta: encender GitHub Actions (solo ese flujo), el aviso de actualización y probarla en un iPhone de verdad.
 - Mac: la versión de escritorio valdría casi entera. Falta empaquetarla y probarla.

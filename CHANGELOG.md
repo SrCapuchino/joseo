@@ -7,6 +7,12 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Canciones que no sonaban nunca**: si YouTube no ofrece una canción aquí, Joseo busca la misma grabación en otra subida (mismo título, misma duración, nada de versiones) y pone esa, sin cambiar el nombre ni la portada. Pasaba con *Alice's Theme*, de Danny Elfman.
+- **Menos espera y menos fallos al poner una canción**: YouTube rechaza al azar uno de cada cuatro enlaces de la vía que mejor funciona. Ahora se vuelve a pedir en el momento, y esa vía va la primera cuando es la única que va.
+- **Móvil: canciones que se quedaban rotas en la caché**. Si una quedaba a medio guardar y luego YouTube la daba en otro archivo, se juntaban trozos de los dos y no volvía a sonar. Ahora la copia rota se tira y se empieza de nuevo.
+- **Pantalla más ligera, sobre todo en el móvil**: con música puesta, el reproductor se rehacía entero 20 veces por segundo y ahora 4. El mini reproductor y las barritas de «sonando» se dibujan mucho menos, y los títulos largos dan tres vueltas y paran en vez de moverse siempre.
+- De SimpMusic: vuelven a sonar en el PC las canciones que solo vienen en HLS, y los vídeos sin sonido de 256 kbps ya no se quedan cargando.
+- **iPhone**: la app vuelve a compilar, con nombre e icono de Joseo y los mismos arreglos de canciones. Falta hacer el instalador en un Mac y probarla.
 - **Salas sin tirones**: quien entraba en una sala oía saltos en cada cambio de canción y cada vez que alguien añadía algo. Ahora un desfase pequeño se corrige acelerando o frenando un 2-4 %, que no se nota, y solo se salta cuando la distancia es grande o quien abrió la sala mueve la canción.
 - **Playlists enteras en una sala, por turnos**: *Reproducir* o *Aleatorio* en una lista o un álbum la pone entera, alternando una canción de cada persona. Una canción suelta pasa por delante de la lista de quien la pide. *Quitar las mías* las retira de golpe.
 - **Las portadas de tus playlists pasan entre el móvil y el PC**. Antes llegaba la ruta del archivo del otro aparato y la portada salía vacía; las que ya estaban así se arreglan solas al sincronizar.

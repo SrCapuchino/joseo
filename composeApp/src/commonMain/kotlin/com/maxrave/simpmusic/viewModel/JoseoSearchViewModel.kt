@@ -45,6 +45,7 @@ import com.maxrave.domain.utils.connectArtists
 import com.maxrave.simpmusic.ui.component.searchKey
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
