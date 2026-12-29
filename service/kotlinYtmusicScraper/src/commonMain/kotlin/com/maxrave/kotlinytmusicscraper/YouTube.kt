@@ -29,6 +29,10 @@ import com.maxrave.kotlinytmusicscraper.extractor.ExtractSource
 import com.maxrave.kotlinytmusicscraper.extractor.SharedLookup
 import com.maxrave.kotlinytmusicscraper.extractor.audioTrackRank
 import com.maxrave.kotlinytmusicscraper.extractor.contentLengthOf
+import com.maxrave.kotlinytmusicscraper.extractor.NotOffered
+import com.maxrave.kotlinytmusicscraper.extractor.RouteMemory
+import com.maxrave.kotlinytmusicscraper.extractor.SongNotOfferedException
+import com.maxrave.kotlinytmusicscraper.extractor.SongRoute
 import com.maxrave.kotlinytmusicscraper.extractor.keepLivingAudio
 import com.maxrave.kotlinytmusicscraper.extractor.orderByAudioTrack
 import com.maxrave.kotlinytmusicscraper.models.AccountInfo
@@ -1658,11 +1662,15 @@ class YouTube {
         cpn: String,
         preferredAudioLanguage: String?,
     ): Triple<String?, PlayerResponse, MediaType> {
+        // Modified for Joseo: the way that works goes first and a refused BravePipe is asked once more, as
+        // on Android and Desktop (see RouteMemory and livingBraveStreams there).
+        val braveFirst = nativeRoutes.first() == SongRoute.BRAVE
         val answer =
-            pipePipeTier(videoId, cpn, NativeCipher.LOCAL)
-                ?: pipePipeTier(videoId, cpn, NativeCipher.API)
-                ?: braveTier(videoId, cpn)
-                ?: throw RuntimeException("No URL found")
+            (if (braveFirst) livingBraveTier(videoId, cpn) else null)
+                ?: (pipePipeTier(videoId, cpn, NativeCipher.LOCAL) ?: pipePipeTier(videoId, cpn, NativeCipher.API))
+                    ?.also { nativeRoutes.signedInWorked() }
+                ?: livingBraveTier(videoId, cpn)?.also { nativeRoutes.onlyWorked(SongRoute.BRAVE) }
+                ?: throw if (NotOffered.has(videoId)) SongNotOfferedException(videoId) else RuntimeException("No URL found")
         val thumb = answer.videoDetails?.thumbnail?.thumbnails?.firstOrNull()
         val type = if (thumb != null && thumb.width == thumb.height) MediaType.Song else MediaType.Video
         // A live broadcast plays from its HLS playlist: no fixed-length links to order or check.
@@ -1682,8 +1690,10 @@ class YouTube {
             ordered.streamingData
                 ?.let { it.adaptiveFormats + it.formats.orEmpty() }
                 .orEmpty()
-                .mapNotNull { it.url }
-        val randomUrl = links.randomOrNull() ?: throw RuntimeException("No URL found")
+                .filter { it.url != null }
+        // Modified for Joseo: a sound link when there is one; a refused picture says nothing about the song.
+        val randomUrl =
+            (links.filter { it.isAudio }.ifEmpty { links }).randomOrNull()?.url ?: throw RuntimeException("No URL found")
         if (ytMusic.is403Url(randomUrl)) {
             Logger.d(EXTRACTOR_TAG, "YouTube NewPipe No URL Found")
             throw RuntimeException("No URL found")
@@ -1737,6 +1747,22 @@ class YouTube {
         }
     }
 
+    // Added for Joseo
+    private val nativeRoutes = RouteMemory()
+
+    private suspend fun livingBraveTier(
+        videoId: String,
+        cpn: String,
+    ): PlayerResponse? {
+        repeat(2) {
+            val answer = braveTier(videoId, cpn) ?: return null
+            val sound = answer.streamingData?.adaptiveFormats.orEmpty().firstOrNull { it.isAudio && it.url != null }?.url
+            if (sound == null || !ytMusic.is403Url(sound)) return answer
+            Logger.w(EXTRACTOR_TAG, "BravePipe links refused for $videoId")
+        }
+        return null
+    }
+
     /** BravePipe's extraction (`YoutubeStreamExtractor.onFetchPage`): its VISIONOS player alone. */
     private suspend fun braveTier(
         videoId: String,
@@ -1744,6 +1770,7 @@ class YouTube {
     ): PlayerResponse? =
         try {
             visionOsResponse(VisionOsShape.BRAVEPIPE, videoId, cpn).also { response ->
+                NotOffered.forget(videoId) // Added for Joseo
                 val live = response.videoDetails?.isLive == true
                 ExtractSource.record(videoId, if (live) "BravePipe · live" else "BravePipe")
                 Logger.d(
@@ -1755,6 +1782,7 @@ class YouTube {
             throw cancelled
         } catch (e: Exception) {
             Logger.w(EXTRACTOR_TAG, "BravePipe extractor failed for $videoId: ${e.message}")
+            NotOffered.record(videoId, e.message) // Added for Joseo
             null
         }
 
@@ -1923,7 +1951,8 @@ class YouTube {
             } else {
                 Logger.d(TAG, "YouTube Player no URL found")
             }
-            if (decodedSigResponse == null) throw RuntimeException("No URL found")
+            // Modified for Joseo: a song YouTube does not offer is told apart from one refused this time.
+            if (decodedSigResponse == null) throw if (NotOffered.has(videoId)) SongNotOfferedException(videoId) else RuntimeException("No URL found")
             val firstThumb =
                 decodedSigResponse.videoDetails
                     ?.thumbnail

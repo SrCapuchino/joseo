@@ -131,18 +131,43 @@ class SongLinksTest {
     fun theWayThatWorksGoesFirstAndIsReconsidered() {
         val clock = TestTimeSource()
         val routes = RouteMemory(clock)
-        routes.onlyStockWorked()
-        assertTrue(!routes.stockFirst(), "one song alone decides nothing")
+        routes.onlyWorked(SongRoute.BRAVE)
+        assertNull(routes.first(), "one song alone decides nothing")
         routes.signedInWorked()
-        routes.onlyStockWorked()
-        assertTrue(!routes.stockFirst(), "they have to come in a row")
-        routes.onlyStockWorked()
-        assertTrue(routes.stockFirst())
+        routes.onlyWorked(SongRoute.BRAVE)
+        assertNull(routes.first(), "they have to come in a row")
+        routes.onlyWorked(SongRoute.NO_LOGIN)
+        assertNull(routes.first(), "and by the same way")
+        routes.onlyWorked(SongRoute.NO_LOGIN)
+        assertEquals(SongRoute.NO_LOGIN, routes.first())
+        routes.noLoginFailed()
+        assertNull(routes.first())
+    }
+
+    @Test
+    fun oneSongRenewsTheWayOnceItsTimeIsUp() {
+        val clock = TestTimeSource()
+        val routes = RouteMemory(clock)
+        repeat(2) { routes.onlyWorked(SongRoute.BRAVE) }
         clock += 31.minutes
-        assertTrue(!routes.stockFirst(), "the login gets another chance")
-        routes.onlyStockWorked()
-        assertTrue(routes.stockFirst())
-        routes.stockFailed()
-        assertTrue(!routes.stockFirst())
+        assertNull(routes.first(), "the login gets another chance")
+        routes.onlyWorked(SongRoute.BRAVE)
+        assertEquals(SongRoute.BRAVE, routes.first())
+        clock += 31.minutes
+        routes.signedInWorked()
+        routes.onlyWorked(SongRoute.BRAVE)
+        assertNull(routes.first(), "the login works again")
+    }
+
+    @Test
+    fun onlyASongYouTubeDoesNotOfferCountsAsSuch() {
+        NotOffered.record("alice", "Got error UNPLAYABLE: \"This video is not available\"")
+        NotOffered.record("bot", "Got error LOGIN_REQUIRED: \"Sign in to confirm you're not a bot\"")
+        NotOffered.record("net", "Unable to resolve host")
+        NotOffered.record("none", null)
+        assertTrue(NotOffered.has("alice"))
+        assertTrue(!NotOffered.has("bot") && !NotOffered.has("net") && !NotOffered.has("none"))
+        NotOffered.forget("alice")
+        assertTrue(!NotOffered.has("alice"))
     }
 }

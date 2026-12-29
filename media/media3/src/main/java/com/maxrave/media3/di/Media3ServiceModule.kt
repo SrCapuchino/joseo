@@ -241,6 +241,8 @@ private val mediaServiceModule =
                 audioAttributes = get(),
                 streamRepository = get(),
                 waveformReader = get(),
+                // Added for Joseo
+                cachedBytes = PlayerCachedBytes(get(named(PLAYER_CACHE)), get(named(DOWNLOAD_CACHE))),
             )
         }
 
@@ -433,7 +435,8 @@ private fun provideResolvingDataSourceFactory(
                     val audioUrl = it.audioUrl
                     val usable =
                         if (partlyCached) {
-                            cachedItag == null || itagOfUrl(audioUrl.orEmpty()) == cachedItag
+                            // Modified for Joseo: the very same file, not only the same quality.
+                            isSameFile(cachedItag, cachedStreamLength(itagSource, mediaId), audioUrl.orEmpty())
                         } else {
                             streamRepository.storedFormatFitsNetwork(dataStoreManager, mediaId, isVideo = false)
                         }
@@ -461,7 +464,17 @@ private fun provideResolvingDataSourceFactory(
                     ?.let {
                         Logger.d("Stream", it)
                         Logger.d("Stream", "Audio")
-                        if (!partlyCached) recordCachedStreamItag(playerCache, mediaId, it)
+                        // Added for Joseo: another file than the one half kept starts the song's copy over
+                        // (see isSameFile). Read past its start, the player has to load it again: it does
+                        // for this exception, at the second it was in.
+                        val otherFile =
+                            partlyCached && !partlyDownloaded &&
+                                !isSameFile(cachedItag, cachedStreamLength(playerCache, mediaId), it)
+                        if (otherFile) {
+                            PlayerCachedBytes(playerCache, downloadCache).drop(mediaId)
+                            if (dataSpec.position != 0L) throw java.io.FileNotFoundException("$mediaId now comes as another file")
+                        }
+                        if (!partlyCached || otherFile) recordCachedStreamItag(playerCache, mediaId, it)
                         dataSpecReturn = dataSpec.withUri(it.toUri()).subrange(dataSpec.uriPositionOffset, chunkLength)
                         resolved = true
                     }
@@ -737,4 +750,5 @@ internal fun recordCachedStreamItag(
 ) {
     val itag = itagOfUrl(url) ?: return
     runCatching { cache.applyContentMetadataMutations(key, ContentMetadataMutations().set(CACHED_ITAG_KEY, itag.toLong())) }
+    recordCachedStreamLength(cache, key, url) // Added for Joseo
 }

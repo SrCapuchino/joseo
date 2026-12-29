@@ -153,7 +153,7 @@ private class SongName(
     }
 }
 
-private fun sharesArtist(
+internal fun sharesArtist(
     wanted: List<String>,
     credited: List<String>,
     title: String,
@@ -204,7 +204,7 @@ private val SAME_RECORDING = Regex("""\b(?:original mix|radio mix|radio edit|rad
 
 private val ARTICLES = setOf("the", "el", "la", "los", "las", "de", "del", "y", "and", "dj", "mc", "lil", "young")
 
-private val VERSIONS =
+internal val VERSIONS =
     mapOf(
         "live" to "live", "vivo" to "live", "directo" to "live", "concierto" to "live",
         "acoustic" to "acoustic", "acustico" to "acoustic", "acustica" to "acoustic", "unplugged" to "acoustic",

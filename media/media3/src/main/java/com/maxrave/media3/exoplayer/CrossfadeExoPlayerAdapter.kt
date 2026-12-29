@@ -72,6 +72,10 @@ import com.maxrave.media3.audio.EqualizerAudioProcessor
 import com.maxrave.media3.audio.EqualizerCurve
 import com.maxrave.media3.audio.SleepFadeAudioProcessor
 import com.maxrave.media3.audio.StereoEffectsAudioProcessor
+import com.maxrave.media3.di.CachedBytes
+import com.maxrave.media3.di.saysUnreadable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import com.maxrave.media3.lancast.RemoteRendererPlayer
 import com.maxrave.media3.service.mediasourcefactory.isLiveStreamDetected
 import com.maxrave.media3.exoplayer.CrossfadeExoPlayerAdapter.Companion.SPEED_PITCH_STEP
@@ -126,6 +130,7 @@ internal class CrossfadeExoPlayerAdapter(
     private val audioAttributes: AudioAttributes,
     private val streamRepository: StreamRepository,
     private val waveformReader: WaveformReader,
+    private val cachedBytes: CachedBytes, // Added for Joseo
 ) : MediaPlayerInterface {
     // ========== Internal State Enum (same as GstreamerPlayerAdapter) ==========
 
@@ -2129,6 +2134,7 @@ internal class CrossfadeExoPlayerAdapter(
                                     // Invalidate cached format so ResolvingDataSource fetches a fresh URL
                                     streamRepository.invalidateFormat(currentVideoId)
                                     streamRepository.invalidateFormat("${com.maxrave.common.MERGING_DATA_TYPE.VIDEO}$currentVideoId")
+                                    dropUnreadableCopy(currentVideoId, error, lastTry = retryCount == maxRetryCount)
                                     // Evict from precache (it may hold a stale player)
                                     precachedPlayers.remove(currentVideoId)?.player?.release()
                                     // Reload the track at the saved position
@@ -3514,6 +3520,7 @@ internal class CrossfadeExoPlayerAdapter(
                     try {
                         streamRepository.invalidateFormat(videoId)
                         streamRepository.invalidateFormat("${MERGING_DATA_TYPE.VIDEO}$videoId")
+                        dropUnreadableCopy(videoId, error, lastTry = attempts == maxRetryCount)
                         // Promoted or released while the format was being dropped: nothing left to retry.
                         if (precachedPlayers[videoId]?.player === player) player.prepare()
                     } catch (e: Exception) {
@@ -3528,7 +3535,21 @@ internal class CrossfadeExoPlayerAdapter(
     private fun PlaybackException.isRetryableSourceError(): Boolean =
         errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
             errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
-            errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+            errorCode == PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ||
+            saysUnreadable(errorCode) // Added for Joseo
+
+    // Added for Joseo: a copy on disk that cannot be read failed every retry, and the song with it for
+    // good. It goes before trying again, and before the last try whatever the error was.
+    private suspend fun dropUnreadableCopy(
+        videoId: String,
+        error: PlaybackException,
+        lastTry: Boolean,
+    ) {
+        if (!lastTry && !saysUnreadable(error.errorCode)) return
+        withContext(Dispatchers.IO) {
+            listOf(videoId, "${MERGING_DATA_TYPE.VIDEO}$videoId").filter(cachedBytes::any).forEach(cachedBytes::drop)
+        }
+    }
 
     private fun clearPrecacheExceptCurrentInternal() {
         Logger.d(TAG, "Clearing precache")

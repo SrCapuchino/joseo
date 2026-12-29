@@ -119,7 +119,7 @@ internal class PlayerCachedBytes(
     override fun isDownload(mediaId: String) = downloadCache.getCachedSpans(mediaId).isNotEmpty()
 
     override fun drop(mediaId: String) {
-        Logger.i("CachedQuality", "$mediaId: its itag ${itag(mediaId)} copy makes way for a better one")
+        Logger.i("CachedQuality", "$mediaId: its itag ${itag(mediaId)} copy is dropped")
         playerCache.removeResource(mediaId)
         // The length outlives the bytes while anything holds the entry, and it is the old file's.
         runCatching {

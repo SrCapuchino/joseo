@@ -41,6 +41,9 @@ private const val REMOTE_TIER = "pipepipe.dev"
 private const val STOCK_CLIENT = "visionos"
 private const val SIGNED_IN_CLIENT = "tv_samsung"
 
+// Added for Joseo
+private const val BRAVE_TRIES = 2
+
 actual class Extractor {
     private var newPipeDownloader = NewPipeDownloaderImpl(proxy = null)
     private var braveNewPipeDownloader = BraveNewPipeDownloaderImpl(proxy = null)
@@ -72,11 +75,13 @@ actual class Extractor {
         // stops that jump.
 
         // Added for Joseo: the way that is working goes first, the rest stay behind it (see RouteMemory).
-        val stockTried = routes.stockFirst()
+        val first = routes.first()
+        val stockTried = first == SongRoute.NO_LOGIN
         if (stockTried) {
             clientLock.write { stockClientStreams(videoId) }?.let { return it }
-            routes.stockFailed()
+            routes.noLoginFailed()
         }
+        if (first == SongRoute.BRAVE) livingBraveStreams(videoId)?.let { return it }
 
         // Tier 1 — ciphers solved locally.
         // Re-registered every time: PipePipe drops the local decoder for good the first time it
@@ -106,13 +111,29 @@ actual class Extractor {
         // asks for all of them, so signing in never leaves a song with fewer chances than before.
         if (!stockTried) {
             clientLock.write { stockClientStreams(videoId) }?.let {
-                routes.onlyStockWorked()
+                routes.onlyWorked(SongRoute.NO_LOGIN)
                 return it
             }
         }
 
         // Tier 3 — a different extractor entirely.
-        return braveStreams(videoId)
+        // Modified for Joseo: checked here, and asked again when refused (see livingBraveStreams).
+        if (first == SongRoute.BRAVE && NotOffered.has(videoId)) return emptyList()
+        return livingBraveStreams(videoId)?.also { if (it.isNotEmpty()) routes.onlyWorked(SongRoute.BRAVE) }.orEmpty()
+    }
+
+    // Added for Joseo: YouTube refuses about one in four of BravePipe's answers whatever the song, and the
+    // next answer is as good as any (42 of 147 on the owner's PC, 2026-12-29), so a refused one is asked
+    // for once more. Null when there is nothing that plays.
+    private fun livingBraveStreams(videoId: String): List<Pair<Int, String>>? {
+        repeat(BRAVE_TRIES) {
+            val streams = braveStreams(videoId)
+            if (streams.isEmpty()) return null
+            // Without a sound file to try, the caller decides, as before.
+            if (streams.oneAudioLinkPerClient().isEmpty() || streams.headCheckRandomStream()) return streams
+            Logger.w(TAG, "BravePipe links refused for $videoId")
+        }
+        return null
     }
 
     // Added for Joseo: the client is one setting for the whole library, and the next song is prepared
@@ -224,10 +245,12 @@ actual class Extractor {
             val manifest = streamInfo.dashMpdUrl.takeIf { !it.isNullOrEmpty() } ?: streamInfo.hlsUrl
             if (!manifest.isNullOrEmpty()) temp.add(96 to manifest)
             ExtractSource.record(videoId, "BravePipe")
+            NotOffered.forget(videoId) // Added for Joseo
             Logger.d(TAG, "extract source=BravePipe itags=${temp.map { it.first }} for $videoId")
             temp.toList()
         }.onFailure {
             Logger.w(TAG, "BravePipe extractor failed for $videoId: ${it.message}")
+            NotOffered.record(videoId, it.message) // Added for Joseo
         }.getOrElse { emptyList() }
 
     actual fun mergeAudioVideoDownload(filePath: String): DownloadProgress = DownloadProgress.failed("Not supported on JVM")

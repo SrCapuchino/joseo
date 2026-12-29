@@ -27,6 +27,8 @@ import com.maxrave.common.VIDEO_QUALITY
 import com.maxrave.data.db.datasource.LocalDataSource
 import com.maxrave.data.mapping.toSponsorSkipSegments
 import com.maxrave.data.mapping.toTrack
+import com.maxrave.data.parser.search.parseSearchSong
+import com.maxrave.data.parser.search.parseSearchVideo
 import com.maxrave.domain.data.entities.NewFormatEntity
 import com.maxrave.domain.data.model.browse.album.Track
 import com.maxrave.domain.data.model.mediaService.SponsorSkipSegments
@@ -38,7 +40,9 @@ import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.repository.CastStream
 import com.maxrave.domain.repository.StreamRepository
 import com.maxrave.domain.utils.Resource
+import com.maxrave.domain.utils.toTrack
 import com.maxrave.kotlinytmusicscraper.YouTube
+import com.maxrave.kotlinytmusicscraper.extractor.SongNotOfferedException
 import com.maxrave.kotlinytmusicscraper.models.MediaType
 import com.maxrave.kotlinytmusicscraper.models.response.PlayerResponse
 import com.maxrave.logger.Logger
@@ -228,6 +232,31 @@ internal class StreamRepositoryImpl(
         }
     }
 
+    // Added for Joseo: see StandIns.
+    private val standIns =
+        StandIns(
+            search = { query, videos ->
+                val filter = if (videos) YouTube.SearchFilter.FILTER_VIDEO else YouTube.SearchFilter.FILTER_SONG
+                val result = youTube.search(query, filter).getOrThrow()
+                if (videos) parseSearchVideo(result).map { it.toTrack() } else parseSearchSong(result).map { it.toTrack() }
+            },
+            play = { youTube.player(it) },
+        )
+
+    private suspend fun playerOrStandIn(
+        videoId: String,
+        noLogIn: Boolean,
+        audioLanguage: String?,
+    ): Result<Triple<String?, PlayerResponse, MediaType>> {
+        val own = youTube.player(videoId, noLogIn = noLogIn, preferredAudioLanguage = audioLanguage)
+        if (own.exceptionOrNull() !is SongNotOfferedException) return own
+        val song = localDataSource.getSong(videoId) ?: return own
+        val wanted = WantedSong(song.title, song.artistName.orEmpty(), song.albumName, song.durationSeconds)
+        val (standIn, answer) = standIns.forSong(videoId, wanted) ?: return own
+        Logger.i("Stream", "$videoId is not offered here, playing $standIn in its place")
+        return Result.success(answer)
+    }
+
     override fun getStream(
         dataStoreManager: DataStoreManager,
         videoId: String,
@@ -262,12 +291,8 @@ internal class StreamRepositoryImpl(
                 } else {
                     ITAG.MUXED_360P
                 }
-            youTube
-                .player(
-                    videoId,
-                    noLogIn = muxed,
-                    preferredAudioLanguage = dataStoreManager.preferredAudioLanguage.first(),
-                )
+            // Modified for Joseo: the same recording from another upload when this one is not offered here.
+            playerOrStandIn(videoId, muxed, dataStoreManager.preferredAudioLanguage.first())
                 .onSuccess { data ->
                     val response = data.second
                     val isLive = response.videoDetails?.isLive == true
@@ -353,8 +378,11 @@ internal class StreamRepositoryImpl(
                             if (isVideo || muxed) {
                                 formatList.lastOrNull { it.url.isNullOrEmpty().not() }
                             } else {
-                                // The adaptive rest is picture only here: played as the song it is silent (#3168).
-                                response.streamingData?.formats?.lastOrNull { it.url.isNullOrEmpty().not() }
+                                // Many music videos have no 256 kbps sound: step down to the best there is. A stream with
+                                // sound and picture (HLS among them) only when no sound file is left, and never a
+                                // picture-only one, which is silent as a song (#3168).
+                                formatList.filter { it.isAudio }.maxByOrNull { it.bitrate }
+                                    ?: response.streamingData?.formats?.lastOrNull { it.url.isNullOrEmpty().not() }
                             }
                         if (format == null && !isVideo && !muxed) {
                             emit(null)
