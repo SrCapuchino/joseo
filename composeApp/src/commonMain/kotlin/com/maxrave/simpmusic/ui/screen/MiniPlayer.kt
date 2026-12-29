@@ -32,6 +32,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -136,6 +137,8 @@ import com.maxrave.simpmusic.extension.LeftToRight
 import com.maxrave.simpmusic.extension.elapsedLabel
 import com.maxrave.simpmusic.extension.formatDuration
 import com.maxrave.simpmusic.extension.titleMarquee
+import com.maxrave.simpmusic.utils.SCREEN_STEP_MS
+import com.maxrave.simpmusic.utils.atScreenPace
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.ExplicitBadge
 import com.maxrave.simpmusic.ui.component.HeartCheckBox
@@ -199,7 +202,13 @@ fun MiniPlayer(
 ) {
     val isLiquidGlassEnabled by sharedViewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
-    val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    // Modified for Joseo: only the Desktop capsule reads it here; on a phone it rebuilt the whole card
+    // twenty times a second for nothing.
+    val timelineState by if (getPlatform() == Platform.Desktop) {
+        sharedViewModel.timeline.collectAsStateWithLifecycle()
+    } else {
+        remember { mutableStateOf(sharedViewModel.timeline.value) }
+    }
     // The Desktop capsule's quality line between its timestamps — see toAudioQualityLabel.
     val formatState by sharedViewModel.format.collectAsStateWithLifecycle(initialValue = null)
 
@@ -250,7 +259,9 @@ fun MiniPlayer(
 
     val animatedProgress by animateFloatAsState(
         targetValue = progress,
-        animationSpec = ProgressIndicatorDefaults.ProgressAnimationSpec,
+        // Modified for Joseo: the glass card's line is 1dp thin and moves a pixel at a time. Animating
+        // between those pixels kept the screen, and every glass on it, drawing without a pause.
+        animationSpec = if (useGlassSurface) snap() else ProgressIndicatorDefaults.ProgressAnimationSpec,
         label = "",
     )
 
@@ -261,7 +272,7 @@ fun MiniPlayer(
         mutableStateOf(true)
     }
 
-    LaunchedEffect(key1 = true) {
+    LaunchedEffect(key1 = useGlassSurface) {
         val job1 =
             launch {
                 sharedViewModel.nowPlayingState.collect { item ->
@@ -280,7 +291,7 @@ fun MiniPlayer(
             }
         val job4 =
             launch {
-                sharedViewModel.timeline.collect { timeline ->
+                sharedViewModel.timeline.atScreenPace(if (useGlassSurface) 500L else SCREEN_STEP_MS).collect { timeline ->
                     loading = timeline.loading
                     val prog =
                         if (timeline.total > 0L && timeline.current >= 0L) {

@@ -193,7 +193,9 @@ fun Modifier.titleMarquee(
 ): Modifier =
     composed {
         if (LocalTitleMarquee.current) {
-            Modifier.basicMarquee(iterations, animationMode, repeatDelayMillis, initialDelayMillis, spacing, velocity)
+            // Modified for Joseo: a long title goes by three times and rests. One going round for ever,
+            // in any row of a list, kept the whole screen drawing at full speed.
+            Modifier.basicMarquee(iterations.coerceAtMost(MarqueeDefaults.Iterations), animationMode, repeatDelayMillis, initialDelayMillis, spacing, velocity)
         } else {
             Modifier
         }

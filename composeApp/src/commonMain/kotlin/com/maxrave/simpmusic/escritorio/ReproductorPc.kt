@@ -123,8 +123,11 @@ import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
 import com.maxrave.simpmusic.ui.screen.player.content.applemusic.AudioOutputSheetHost
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.theme.typo
+import com.maxrave.simpmusic.utils.atScreenPace
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.UIEvent
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.lyrics
@@ -394,7 +397,8 @@ private fun BarTransport(
     enabled: Boolean,
 ) {
     val control by sharedViewModel.controllerState.collectAsStateWithLifecycle()
-    val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    val loading by remember { sharedViewModel.timeline.map { it.loading }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = sharedViewModel.timeline.value.loading)
     val repeat = control.repeatState
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         BarButton(SimpIcons.Shuffle, stringResource(Res.string.shuffle), on = control.isShuffle, enabled = enabled) {
@@ -407,7 +411,7 @@ private fun BarTransport(
             iconSize = 28.dp,
             strong = true,
         ) { sharedViewModel.onUIEvent(UIEvent.Previous) }
-        PlayButton(playing = control.isPlaying, loading = enabled && timeline.loading, enabled = enabled) {
+        PlayButton(playing = control.isPlaying, loading = enabled && loading, enabled = enabled) {
             sharedViewModel.onUIEvent(UIEvent.PlayPause)
         }
         BarButton(
@@ -460,13 +464,14 @@ private fun PlayButton(
     }
 }
 
-// On its own: only this part has anything new to draw twenty times a second.
+// On its own: only this part has anything new to draw while a song plays.
 @Composable
 private fun BarSeek(
     sharedViewModel: SharedViewModel,
     enabled: Boolean,
 ) {
-    val timeline by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    val timeline by remember { sharedViewModel.timeline.atScreenPace() }
+        .collectAsStateWithLifecycle(initialValue = sharedViewModel.timeline.value)
     var dragged by remember { mutableStateOf<Float?>(null) }
     val played = if (timeline.total > 0L) (timeline.current.toFloat() / timeline.total).coerceIn(0f, 1f) else 0f
     val shown = if (enabled) dragged ?: played else 0f

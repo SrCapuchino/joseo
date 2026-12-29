@@ -124,6 +124,7 @@ import com.maxrave.simpmusic.ui.screen.player.content.rememberCrossfadeCovers
 import com.maxrave.simpmusic.ui.screen.player.content.rememberCrossfadeLight
 import com.maxrave.simpmusic.ui.screen.player.content.rememberSliderHandover
 import com.maxrave.simpmusic.ui.screen.player.content.toAudioQualityLabel
+import com.maxrave.simpmusic.utils.atScreenPace
 import com.maxrave.simpmusic.viewModel.LyricsProvider
 import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetUIEvent
 import com.maxrave.simpmusic.viewModel.NowPlayingBottomSheetViewModel
@@ -211,7 +212,17 @@ fun NowPlayingScreenContent(
     // ViewModel State
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val screenDataState by sharedViewModel.nowPlayingScreenData.collectAsStateWithLifecycle()
-    val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
+    // Which Now Playing style renders the content layer (Settings → Now Playing style).
+    val nowPlayingStyle by sharedViewModel
+        .getNowPlayingStyle()
+        .collectAsStateWithLifecycle(initialValue = NOW_PLAYING_STYLE_JOSEO) // Modified for Joseo
+
+    // Modified for Joseo: the whole page is built from this. Our player asks for the exact position only
+    // where it needs it (its lyrics), the other styles read it from here.
+    val isOurPlayer = getPlatform() == Platform.Desktop || nowPlayingStyle == NOW_PLAYING_STYLE_JOSEO
+    val timelineState by remember(isOurPlayer) {
+        if (isOurPlayer) sharedViewModel.timeline.atScreenPace() else sharedViewModel.timeline
+    }.collectAsStateWithLifecycle(initialValue = sharedViewModel.timeline.value)
     // Audio-delay correction, read here and applied ONLY to the lyric line below. The seek bar and
     // the elapsed-time readout keep the raw position: they report where the player is, while a
     // lyric reports what the ear is hearing, and those two are what the offset separates.
@@ -229,11 +240,6 @@ fun NowPlayingScreenContent(
     val isUserLoggedIn by sharedViewModel
         .isUserLoggedInFlow()
         .collectAsStateWithLifecycle(initialValue = false)
-
-    // Which Now Playing style renders the content layer (Settings → Now Playing style).
-    val nowPlayingStyle by sharedViewModel
-        .getNowPlayingStyle()
-        .collectAsStateWithLifecycle(initialValue = NOW_PLAYING_STYLE_JOSEO) // Modified for Joseo
 
     // Artwork Pager state — Spotify-style horizontal swipe between queue tracks.
     // The pager wraps the Canvas + Thumbnail layers. Controller layout below stays fixed.
