@@ -19,6 +19,7 @@
 
 package com.maxrave.simpmusic.ui.screen.other
 
+import com.maxrave.simpmusic.ui.component.joseo.songCount
 import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
@@ -177,7 +178,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.album_length
 import simpmusic.composeapp.generated.resources.baseline_downloaded
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.downloading
@@ -393,7 +393,7 @@ fun PlaylistScreen(
                 LazyColumn(
                     modifier =
                         Modifier
-                            .fillMaxWidth()
+                            .fillMaxSize()
                             .pageTint(mutedPaletteBg)
                             .hazeSource(hazeState),
                     state = lazyState,
@@ -1047,11 +1047,7 @@ fun PlaylistScreen(
                                                         if (data.isRadio) {
                                                             stringResource(Res.string.unlimited)
                                                         } else {
-                                                            stringResource(
-                                                                Res.string.album_length,
-                                                                (data.trackCount).toString(),
-                                                                "",
-                                                            )
+                                                            songCount(data.trackCount)
                                                         },
                                                     color = Color.White,
                                                     style = typo().bodyMedium,

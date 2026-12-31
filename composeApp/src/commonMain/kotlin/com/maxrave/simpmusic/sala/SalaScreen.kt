@@ -90,7 +90,7 @@ import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.QrCodeImage
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
-import com.maxrave.simpmusic.ui.component.joseo.glassCard
+import com.maxrave.simpmusic.ui.component.joseo.flatCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Add
 import com.maxrave.simpmusic.ui.icon.ArrowBackIosNew
@@ -321,7 +321,7 @@ private fun Entrance(
         if (invitation == null) openRoom()
         item(key = "code") {
             Column(
-                modifier = Modifier.fillMaxWidth().glassCard(RoundedCornerShape(20.dp)).padding(16.dp),
+                modifier = Modifier.fillMaxWidth().flatCard(RoundedCornerShape(20.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(stringResource(Res.string.room_or), style = typo().titleSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -467,7 +467,7 @@ private fun CodeCard(
     val invitation = stringResource(Res.string.room_share_text, code)
     val copied = stringResource(Res.string.room_copied)
     val title = stringResource(Res.string.room)
-    Column(modifier.fillMaxWidth().glassCard(RoundedCornerShape(20.dp)).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 14.dp)) {
+    Column(modifier.fillMaxWidth().flatCard(RoundedCornerShape(20.dp)).padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
                 Modifier
@@ -708,7 +708,7 @@ internal fun SalaBannerRow(
                 .padding(horizontal = SHELF_EDGE, vertical = 6.dp)
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
-                .glassCard(RoundedCornerShape(16.dp))
+                .flatCard(RoundedCornerShape(16.dp))
                 .clickable(onClick = onClick)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

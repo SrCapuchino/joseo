@@ -68,7 +68,6 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
@@ -150,8 +149,8 @@ fun Modifier.liquidGlass(
     shape: Shape = CircleShape,
     interactive: Boolean = true,
     blurScale: Float = 1f,
-    minScrim: Float = 0.12f,
-    maxScrim: Float = 0.5f,
+    minScrim: Float = 0.32f,
+    maxScrim: Float = 0.6f,
 ): Modifier {
     val isDark = LocalIsDarkTheme.current
     val interaction = rememberGlassInteraction()
@@ -349,8 +348,8 @@ fun Modifier.drawInteractiveGlass(
     pressedScale: Float = 1.12f,
     highlight: Highlight = Highlight.Default,
     blurScale: Float = 1f,
-    minScrim: Float = 0.12f,
-    maxScrim: Float = 0.5f,
+    minScrim: Float = 0.32f,
+    maxScrim: Float = 0.6f,
     // A large surface (an action sheet) needs a fixed, shallow lens: the size-based default below is
     // tuned for controls and would bend a whole sheet. Null keeps the default.
     lensHeight: Dp? = null,
@@ -372,20 +371,21 @@ fun Modifier.drawInteractiveGlass(
             effects = {
                 val l = (luminance() * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
-                vibrancy()
+                // Modified for Joseo: frosted, and with the page's own colours. Saturated twice over it
+                // turned a dark page electric pink or blue, and the text below showed through the text on top.
                 colorControls(
                     // Neutral brightness/contrast: the old curve brightened + washed the glass out
                     // to white on bright backgrounds ("đục trắng"). Darkening is done in onDrawSurface.
                     brightness = 0.05f,
                     contrast = 1f,
-                    saturation = 1.5f,
+                    saturation = 1.2f,
                 )
                 blur(
                     (
                         if (l > 0f) {
-                            lerp(8f.dp.toPx(), 16f.dp.toPx(), l)
+                            lerp(16f.dp.toPx(), 22f.dp.toPx(), l)
                         } else {
-                            lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)
+                            lerp(16f.dp.toPx(), 10f.dp.toPx(), -l)
                         }
                     ) * blurScale * LiquidGlassLook.blurFactor + 2f.dp.toPx() * press,
                 )
@@ -406,7 +406,9 @@ fun Modifier.drawInteractiveGlass(
             onDrawSurface = {
                 // Stay "đục đen": darken more as the background brightens so the glass never washes
                 // out to white (shared by the bottom bar capsule, search FAB and detail-screen pills).
-                drawGlassVeil(isDark, lerp(minScrim, maxScrim, ((luminance() - 0.3f) / 0.5f).coerceIn(0f, 1f)))
+                // Modified for Joseo: white glass is the other way round, it thickens as what is behind gets darker.
+                val bright = ((luminance() - 0.3f) / 0.5f).coerceIn(0f, 1f)
+                drawGlassVeil(isDark, if (isDark) lerp(minScrim, maxScrim, bright) else lerp(maxScrim + 0.25f, minScrim, bright))
                 // Modified for Joseo: every glass surface carries the same reflection and lit edge.
                 drawGlassLight(shape, isDark)
                 val press = interaction?.pressProgress ?: 0f

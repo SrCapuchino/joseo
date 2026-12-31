@@ -63,7 +63,6 @@ import coil3.compose.AsyncImage
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.escritorio.onRightClick
 import com.maxrave.simpmusic.getPlatform
-import com.maxrave.simpmusic.ui.component.painterPlaylistThumbnail
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.ArrowForwardIos
 import com.maxrave.simpmusic.ui.icon.GraphicEq
@@ -74,11 +73,13 @@ import com.maxrave.simpmusic.ui.icon.PlayArrow
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.typo
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.home_scroll_back
 import simpmusic.composeapp.generated.resources.home_scroll_more
 import simpmusic.composeapp.generated.resources.home_song_options
+import simpmusic.composeapp.generated.resources.liked_songs_count
 import simpmusic.composeapp.generated.resources.list_play
 
 // Added for Joseo: the pieces of a sideways shelf, shared by Home, Search and the pages after them.
@@ -208,7 +209,7 @@ internal fun BoxScope.CoverActions(
 internal fun playlistHolder(
     title: String,
     size: Dp,
-): Painter = painterPlaylistThumbnail(title, style = typo().bodySmall, sizeDp = size to size)
+): Painter = rememberCoverPainter(title, size)
 
 @Composable
 internal fun ShelfCard(
@@ -270,7 +271,7 @@ internal fun ShelfCover(
 internal fun TitleText(text: String) =
     Text(
         text = text,
-        style = typo().labelMedium,
+        style = typo().titleSmall,
         color = MaterialTheme.colorScheme.onBackground,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -284,3 +285,7 @@ internal fun SubtitleText(text: String) =
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
+
+/** "1 canción", "20 canciones". */
+@Composable
+internal fun songCount(count: Int): String = pluralStringResource(Res.plurals.liked_songs_count, count, count)

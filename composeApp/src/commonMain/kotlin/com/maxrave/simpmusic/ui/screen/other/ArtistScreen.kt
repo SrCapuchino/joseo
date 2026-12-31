@@ -358,7 +358,7 @@ fun ArtistScreen(
                     LazyColumn(
                         modifier =
                             Modifier
-                                .fillMaxWidth()
+                                .fillMaxSize()
                                 .pageTint(mutedPaletteBg)
                                 .hazeSource(hazeState),
                         state = lazyState,

@@ -19,6 +19,8 @@
 
 package com.maxrave.simpmusic.ui.screen.library
 
+import com.maxrave.simpmusic.ui.component.joseo.rememberCoverPainter
+import com.maxrave.simpmusic.ui.component.joseo.songCount
 import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
 import simpmusic.composeapp.generated.resources.list_pause
 import simpmusic.composeapp.generated.resources.list_play
@@ -99,6 +101,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -190,7 +193,6 @@ import com.maxrave.simpmusic.ui.icon.Sort
 import com.maxrave.simpmusic.ui.icon.TipsAndUpdates
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
-import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LocalPlaylistUIEvent
 import com.maxrave.simpmusic.viewModel.LocalPlaylistViewModel
@@ -210,20 +212,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.format
-import kotlinx.datetime.format.MonthNames
-import kotlinx.datetime.format.char
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.album_length
 import simpmusic.composeapp.generated.resources.baseline_downloaded
 import simpmusic.composeapp.generated.resources.cancel
-import simpmusic.composeapp.generated.resources.created_at
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.downloading
 import simpmusic.composeapp.generated.resources.reload
@@ -235,7 +231,6 @@ import simpmusic.composeapp.generated.resources.synced_playlist_cannot_change_or
 import simpmusic.composeapp.generated.resources.unsync_playlist_warning
 import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.yes
-import simpmusic.composeapp.generated.resources.your_playlist
 import simpmusic.composeapp.generated.resources.search
 
 private const val TAG = "LocalPlaylistScreen"
@@ -470,7 +465,7 @@ fun LocalPlaylistScreen(
     LazyColumn(
         modifier =
             Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .pageTint(mutedPaletteBg)
                 .hazeSource(hazeState)
                 .pointerInput(changingOrder) {
@@ -559,27 +554,29 @@ fun LocalPlaylistScreen(
                             ) {
                                 // Inner Box — backdrop SOURCE (artwork + overlays only, NO glass)
                                 Box(modifier = Modifier.fillMaxSize().layerBackdrop(artworkBackdrop)) {
-                                    AsyncImage(
-                                        model =
-                                            ImageRequest
-                                                .Builder(LocalPlatformContext.current)
-                                                .data(uiState.thumbnail)
-                                                .diskCachePolicy(CachePolicy.ENABLED)
-                                                .memoryCachePolicy(CachePolicy.ENABLED)
-                                                .diskCacheKey(uiState.thumbnail)
-                                                .memoryCacheKey(uiState.thumbnail)
-                                                .crossfade(550)
-                                                .build(),
-                                        placeholder = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
-                                        error = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
-                                        fallback = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        onSuccess = {
-                                            bitmap = it.result.image.toImageBitmap()
-                                        },
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
+                                    key(uiState.title) {
+                                        AsyncImage(
+                                            model =
+                                                ImageRequest
+                                                    .Builder(LocalPlatformContext.current)
+                                                    .data(uiState.thumbnail)
+                                                    .diskCachePolicy(CachePolicy.ENABLED)
+                                                    .memoryCachePolicy(CachePolicy.ENABLED)
+                                                    .diskCacheKey(uiState.thumbnail)
+                                                    .memoryCacheKey(uiState.thumbnail)
+                                                    .crossfade(550)
+                                                    .build(),
+                                            placeholder = rememberCoverPainter(uiState.title, 250.dp, named = false),
+                                            error = rememberCoverPainter(uiState.title, 250.dp, named = false),
+                                            fallback = rememberCoverPainter(uiState.title, 250.dp, named = false),
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            onSuccess = {
+                                                bitmap = it.result.image.toImageBitmap()
+                                            },
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
                                     // Scrim spans 70% of the artwork (not a fixed 200dp): the shorter the
                                     // ramp, the steeper the alpha, and a steep ramp is what makes the fade
                                     // read as an edge. See artworkScrimBrush for the curve itself.
@@ -609,32 +606,7 @@ fun LocalPlaylistScreen(
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = stringResource(Res.string.your_playlist),
-                                            style = typo().titleSmall,
-                                            color = Color.White,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text =
-                                                stringResource(
-                                                    Res.string.created_at,
-                                                    uiState.inLibrary?.format(
-                                                        LocalDateTime.Format {
-                                                            hour()
-                                                            char(':')
-                                                            minute()
-                                                            chars(" - ")
-                                                            day()
-                                                            char(' ')
-                                                            monthName(
-                                                                MonthNames.ENGLISH_FULL,
-                                                            )
-                                                            char(' ')
-                                                            year()
-                                                        },
-                                                    ) ?: "",
-                                                ),
+                                            text = songCount(uiState.trackCount), // Modified for Joseo
                                             style = typo().bodyMedium,
                                             color = Color(0xC4FFFFFF),
                                             textAlign = TextAlign.Center,
@@ -758,30 +730,32 @@ fun LocalPlaylistScreen(
                                         horizontalArrangement = Arrangement.spacedBy(24.dp),
                                         verticalAlignment = Alignment.Top,
                                     ) {
-                                        AsyncImage(
-                                            model =
-                                                ImageRequest
-                                                    .Builder(LocalPlatformContext.current)
-                                                    .data(uiState.thumbnail)
-                                                    .diskCachePolicy(CachePolicy.ENABLED)
-                                                    .memoryCachePolicy(CachePolicy.ENABLED)
-                                                    .diskCacheKey(uiState.thumbnail)
-                                                    .memoryCacheKey(uiState.thumbnail)
-                                                    .crossfade(550)
-                                                    .build(),
-                                            placeholder = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
-                                            error = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
-                                            fallback = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            onSuccess = {
-                                                bitmap = it.result.image.toImageBitmap()
-                                            },
-                                            modifier =
-                                                Modifier
-                                                    .size(wideHeaderCover)
-                                                    .clip(ArtworkShape),
-                                        )
+                                        key(uiState.title) {
+                                            AsyncImage(
+                                                model =
+                                                    ImageRequest
+                                                        .Builder(LocalPlatformContext.current)
+                                                        .data(uiState.thumbnail)
+                                                        .diskCachePolicy(CachePolicy.ENABLED)
+                                                        .memoryCachePolicy(CachePolicy.ENABLED)
+                                                        .diskCacheKey(uiState.thumbnail)
+                                                        .memoryCacheKey(uiState.thumbnail)
+                                                        .crossfade(550)
+                                                        .build(),
+                                                placeholder = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
+                                                error = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
+                                                fallback = painterPlaylistThumbnail(uiState.title, style = typo().labelMedium, 250.dp to 250.dp),
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                onSuccess = {
+                                                    bitmap = it.result.image.toImageBitmap()
+                                                },
+                                                modifier =
+                                                    Modifier
+                                                        .size(wideHeaderCover)
+                                                        .clip(ArtworkShape),
+                                            )
+                                        }
                                         Column(
                                             modifier = Modifier.weight(1f),
                                         ) {
@@ -793,35 +767,9 @@ fun LocalPlaylistScreen(
                                             )
                                             Spacer(modifier = Modifier.height(4.dp))
                                             Text(
-                                                text = stringResource(Res.string.your_playlist),
-                                                style = typo().titleMedium,
-                                                // The app accent, standing in for the brand red Apple uses here.
-                                                color = seed,
-                                            )
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Text(
-                                                text =
-                                                    stringResource(
-                                                        Res.string.created_at,
-                                                        uiState.inLibrary?.format(
-                                                            LocalDateTime.Format {
-                                                                hour()
-                                                                char(':')
-                                                                minute()
-                                                                chars(" - ")
-                                                                day()
-                                                                char(' ')
-                                                                monthName(
-                                                                    MonthNames.ENGLISH_FULL,
-                                                                )
-                                                                char(' ')
-                                                                year()
-                                                            },
-                                                        ) ?: "",
-                                                    ),
+                                                text = songCount(uiState.trackCount), // Modified for Joseo
                                                 style = typo().bodyMedium,
                                                 color = Color(0xC4FFFFFF),
-                                                textAlign = TextAlign.Center,
                                             )
                                             Spacer(modifier = Modifier.height(20.dp))
                                             // Apple Music-style action row: [Shuffle][Play pill][Download][Suggest]
@@ -1214,17 +1162,6 @@ fun LocalPlaylistScreen(
                                         }
                                     }
                                 }
-                                Text(
-                                    text =
-                                        stringResource(
-                                            Res.string.album_length,
-                                            (uiState.trackCount).toString(),
-                                            "",
-                                        ),
-                                    color = Color.White,
-                                    style = typo().bodyMedium,
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                )
                                 AnimatedVisibility(visible = shouldShowSuggestions) {
                                     Column(
                                         modifier = Modifier.animateContentSize(),
@@ -1299,7 +1236,7 @@ fun LocalPlaylistScreen(
                                     }
                                 }
                                 Column {
-                                    Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                         // Match the Apple Music action buttons: flat white@12% pill, white content.
                                         Row(
                                             modifier =

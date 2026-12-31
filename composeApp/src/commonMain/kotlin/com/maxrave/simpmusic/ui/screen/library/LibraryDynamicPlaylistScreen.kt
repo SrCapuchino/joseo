@@ -19,6 +19,16 @@
 
 package com.maxrave.simpmusic.ui.screen.library
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import com.maxrave.simpmusic.expect.ui.layerBackdrop
+import com.maxrave.simpmusic.ui.component.joseo.HeaderBlur
+import com.maxrave.simpmusic.ui.component.joseo.ListPlayButtons
+import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
+import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,10 +79,10 @@ import com.maxrave.domain.mediaservice.handler.QueueData
 import com.maxrave.domain.utils.LocalResource
 import com.maxrave.domain.utils.toArrayListTrack
 import com.maxrave.domain.utils.toTrack
+import com.maxrave.simpmusic.ui.component.joseo.songCount
 import com.maxrave.simpmusic.expect.ui.DesktopMiniPlayerClearance
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.extension.getStringBlocking
-import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.ui.component.SearchBarExit
 import com.maxrave.simpmusic.ui.component.SearchBarEnter
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
@@ -102,8 +112,6 @@ import com.maxrave.simpmusic.viewModel.AnalyticsViewModel
 import com.maxrave.simpmusic.viewModel.LibraryDynamicPlaylistViewModel
 import com.maxrave.simpmusic.viewModel.SongSelectionViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import com.maxrave.simpmusic.ui.screen.home.analytics.formatNumericSpan
@@ -116,10 +124,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.album_length
 import simpmusic.composeapp.generated.resources.artists
 import simpmusic.composeapp.generated.resources.cached
-import simpmusic.composeapp.generated.resources.downloaded
+import simpmusic.composeapp.generated.resources.home_downloads
 import simpmusic.composeapp.generated.resources.favorite
 import simpmusic.composeapp.generated.resources.followed
 import simpmusic.composeapp.generated.resources.liked_songs
@@ -242,10 +249,73 @@ fun LibraryDynamicPlaylistScreen(
                 ?: emptyList()
     }
 
+    // Modified for Joseo: both are buttons at the top of the list, wide enough for a thumb.
+    val listType = LibraryDynamicPlaylistType.toType(type)
+    val isSongList =
+        listType != LibraryDynamicPlaylistType.Followed &&
+            listType !is LibraryDynamicPlaylistType.TopArtists &&
+            listType !is LibraryDynamicPlaylistType.TopAlbums
+    val playList = {
+        if (listType is LibraryDynamicPlaylistType.TopTracks) {
+            val data = analyticsUIState.topTracks.data
+            if (!data.isNullOrEmpty()) {
+                val first = data.first().second
+                sharedViewModel.setQueueData(
+                    QueueData.Data(
+                        listTracks = data.map { it.second }.toArrayListTrack(),
+                        firstPlayedTrack = first.toTrack(),
+                        playlistId = null,
+                        playlistName = getStringBlocking(Res.string.your_top_tracks),
+                        playlistType = PlaylistType.RADIO,
+                        continuation = null,
+                    ),
+                )
+                sharedViewModel.loadMediaItem(
+                    first.toTrack(),
+                    Config.PLAYLIST_CLICK,
+                    0,
+                )
+            }
+        } else {
+            viewModel.playAll(listType)
+        }
+    }
+    val shuffleList = {
+        if (listType is LibraryDynamicPlaylistType.TopTracks) {
+            val data = analyticsUIState.topTracks.data
+            if (!data.isNullOrEmpty()) {
+                val shuffled = data.shuffled()
+                val first = shuffled.first().second
+                sharedViewModel.setQueueData(
+                    QueueData.Data(
+                        listTracks = shuffled.map { it.second }.toArrayListTrack(),
+                        firstPlayedTrack = first.toTrack(),
+                        playlistId = null,
+                        playlistName = getStringBlocking(Res.string.your_top_tracks),
+                        playlistType = PlaylistType.RADIO,
+                        continuation = null,
+                    ),
+                )
+                sharedViewModel.loadMediaItem(
+                    first.toTrack(),
+                    Config.PLAYLIST_CLICK,
+                    0,
+                )
+            }
+        } else {
+            viewModel.shuffle(listType)
+        }
+    }
+
+    val backdrop = rememberPageBackdrop()
     val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
-        modifier = Modifier.hazeSource(hazeState),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .then(if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(backdrop) else Modifier)
+                .hazeSource(hazeState),
         contentPadding = innerPadding,
     ) {
         item {
@@ -256,6 +326,7 @@ fun LibraryDynamicPlaylistScreen(
                 Spacer(Modifier.height(55.dp))
             }
         }
+        if (isSongList) item(key = "play") { ListPlayButtons(playList, shuffleList) }
         val type = LibraryDynamicPlaylistType.toType(type)
         if (type == LibraryDynamicPlaylistType.Followed) {
             items(
@@ -608,26 +679,26 @@ fun LibraryDynamicPlaylistScreen(
                 },
         )
     }
+    val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0 } }
+    var barHeight by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize()) { HeaderBlur(scrolled, with(LocalDensity.current) { barHeight.toDp() }, hazeState, backdrop) }
     Column(
+        modifier = Modifier.onSizeChanged { barHeight = it.height },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val type = LibraryDynamicPlaylistType.toType(type)
-        val isSongType =
-            type != LibraryDynamicPlaylistType.Followed &&
-                type !is LibraryDynamicPlaylistType.TopArtists &&
-                type !is LibraryDynamicPlaylistType.TopAlbums
         // Counts always come from the unfiltered lists, so the subtitle keeps reporting the
         // library total while the user is typing in the search bar.
         val subtitle =
             when (type) {
                 LibraryDynamicPlaylistType.Favorite ->
-                    stringResource(Res.string.album_length, favorite.size.toString(), "")
+                    songCount(favorite.size)
                 LibraryDynamicPlaylistType.MostPlayed ->
-                    stringResource(Res.string.album_length, mostPlayed.size.toString(), "")
+                    songCount(mostPlayed.size)
                 LibraryDynamicPlaylistType.Downloaded ->
-                    stringResource(Res.string.album_length, downloaded.size.toString(), "")
+                    songCount(downloaded.size)
                 LibraryDynamicPlaylistType.Cached ->
-                    stringResource(Res.string.album_length, cached.size.toString(), "")
+                    songCount(cached.size)
                 LibraryDynamicPlaylistType.ReplayMix ->
                     stringResource(Res.string.replay_mix_subtitle)
                 LibraryDynamicPlaylistType.Followed ->
@@ -679,70 +750,6 @@ fun LibraryDynamicPlaylistScreen(
                     }
                 },
                 actions = {
-                    if (isSongType) {
-                        RippleIconButton(
-                            SimpIcons.PlayCircle,
-                            Modifier
-                                .size(48.dp),
-                            fillMaxSize = true,
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        ) {
-                            if (type is LibraryDynamicPlaylistType.TopTracks) {
-                                val data = analyticsUIState.topTracks.data
-                                if (!data.isNullOrEmpty()) {
-                                    val first = data.first().second
-                                    sharedViewModel.setQueueData(
-                                        QueueData.Data(
-                                            listTracks = data.map { it.second }.toArrayListTrack(),
-                                            firstPlayedTrack = first.toTrack(),
-                                            playlistId = null,
-                                            playlistName = getStringBlocking(Res.string.your_top_tracks),
-                                            playlistType = PlaylistType.RADIO,
-                                            continuation = null,
-                                        ),
-                                    )
-                                    sharedViewModel.loadMediaItem(
-                                        first.toTrack(),
-                                        Config.PLAYLIST_CLICK,
-                                        0,
-                                    )
-                                }
-                            } else {
-                                viewModel.playAll(type)
-                            }
-                        }
-                        RippleIconButton(
-                            SimpIcons.Shuffle,
-                            Modifier.size(32.dp),
-                            true,
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        ) {
-                            if (type is LibraryDynamicPlaylistType.TopTracks) {
-                                val data = analyticsUIState.topTracks.data
-                                if (!data.isNullOrEmpty()) {
-                                    val shuffled = data.shuffled()
-                                    val first = shuffled.first().second
-                                    sharedViewModel.setQueueData(
-                                        QueueData.Data(
-                                            listTracks = shuffled.map { it.second }.toArrayListTrack(),
-                                            firstPlayedTrack = first.toTrack(),
-                                            playlistId = null,
-                                            playlistName = getStringBlocking(Res.string.your_top_tracks),
-                                            playlistType = PlaylistType.RADIO,
-                                            continuation = null,
-                                        ),
-                                    )
-                                    sharedViewModel.loadMediaItem(
-                                        first.toTrack(),
-                                        Config.PLAYLIST_CLICK,
-                                        0,
-                                    )
-                                }
-                            } else {
-                                viewModel.shuffle(type)
-                            }
-                        }
-                    }
                     Box(Modifier.padding(horizontal = 5.dp)) {
                         RippleIconButton(
                             if (showSearchBar) SimpIcons.Close else SimpIcons.Search,
@@ -755,9 +762,6 @@ fun LibraryDynamicPlaylistScreen(
                         }
                     }
                 },
-                modifier =
-                    Modifier
-                        .hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()),
                 colors =
                     TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -940,7 +944,7 @@ sealed class LibraryDynamicPlaylistType {
             Favorite -> Res.string.favorite
             Followed -> Res.string.followed
             MostPlayed -> Res.string.most_played
-            Downloaded -> Res.string.downloaded
+            Downloaded -> Res.string.home_downloads // Modified for Joseo: the name it has on Home
             Cached -> Res.string.cached
             ReplayMix -> Res.string.replay_mix
             is TopAlbums -> Res.string.your_top_albums

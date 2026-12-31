@@ -28,6 +28,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -77,7 +78,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
@@ -127,6 +127,7 @@ import com.maxrave.simpmusic.ui.screen.home.chipStripEdgeFades
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
+import com.maxrave.simpmusic.ui.component.joseo.rememberCoverPainter
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LibrarySidebarItem
 import com.maxrave.simpmusic.viewModel.LibrarySidebarKind
@@ -149,13 +150,13 @@ import simpmusic.composeapp.generated.resources.artists
 import simpmusic.composeapp.generated.resources.baseline_downloaded
 import simpmusic.composeapp.generated.resources.baseline_favorite_24
 import simpmusic.composeapp.generated.resources.collapse_your_library
-import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.expand_your_library
-import simpmusic.composeapp.generated.resources.favorite
+import simpmusic.composeapp.generated.resources.home_downloads
+import simpmusic.composeapp.generated.resources.home_favorites
+import simpmusic.composeapp.generated.resources.library_most_played
+import simpmusic.composeapp.generated.resources.search_kind_playlist
 import simpmusic.composeapp.generated.resources.liked_songs_count
-import simpmusic.composeapp.generated.resources.most_played
 import simpmusic.composeapp.generated.resources.pc_phone
-import simpmusic.composeapp.generated.resources.playlist
 import simpmusic.composeapp.generated.resources.playlists
 import simpmusic.composeapp.generated.resources.podcast
 import simpmusic.composeapp.generated.resources.podcasts
@@ -254,13 +255,13 @@ fun DesktopSidebar(
         }
     val pinned =
         listOf(
-            PinnedCollection(Res.string.favorite, LibraryDynamicPlaylistType.Favorite, overview?.favorite) {
+            PinnedCollection(Res.string.home_favorites, LibraryDynamicPlaylistType.Favorite, overview?.favorite) {
                 Image(painterResource(Res.drawable.baseline_favorite_24), contentDescription = null, modifier = Modifier.size(24.dp))
             },
-            PinnedCollection(Res.string.downloaded, LibraryDynamicPlaylistType.Downloaded, overview?.downloaded) {
+            PinnedCollection(Res.string.home_downloads, LibraryDynamicPlaylistType.Downloaded, overview?.downloaded) {
                 Image(painterResource(Res.drawable.baseline_downloaded), contentDescription = null, modifier = Modifier.size(24.dp))
             },
-            PinnedCollection(Res.string.most_played, LibraryDynamicPlaylistType.MostPlayed, overview?.mostPlayed) {
+            PinnedCollection(Res.string.library_most_played, LibraryDynamicPlaylistType.MostPlayed, overview?.mostPlayed) {
                 Icon(SimpIcons.TrendingUp, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             },
         ).filter { filter == null || filter == LibrarySidebarKind.PLAYLIST }
@@ -303,7 +304,7 @@ fun DesktopSidebar(
                         SidebarLibraryRow(
                             title = pinnedTitles[index],
                             subtitle =
-                                "${stringResource(Res.string.playlist)} · " +
+                                "${stringResource(Res.string.search_kind_playlist)} · " +
                                     pluralStringResource(Res.plurals.liked_songs_count, collection.preview?.count ?: 0, collection.preview?.count ?: 0),
                             pinned = true,
                             playing = false,
@@ -444,7 +445,7 @@ private fun LibrarySidebarItem.subtitleText(): String {
     val kindLabel =
         stringResource(
             when (kind) {
-                LibrarySidebarKind.PLAYLIST -> Res.string.playlist
+                LibrarySidebarKind.PLAYLIST -> Res.string.search_kind_playlist
                 LibrarySidebarKind.ARTIST -> Res.string.artist
                 LibrarySidebarKind.ALBUM -> Res.string.album
                 LibrarySidebarKind.PODCAST -> Res.string.podcast
@@ -672,7 +673,15 @@ private fun LibraryFilterRow(
                 .padding(start = 16.dp, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            kinds.forEach { kind ->
+            // Modified for Joseo: with only one kind there is nothing to choose.
+            if (kinds.size < 2) {
+                Text(
+                    stringResource(if (alphabetical) Res.string.alphabetical else Res.string.recents),
+                    style = typo().bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            kinds.takeIf { it.size > 1 }.orEmpty().forEach { kind ->
                 Chip(
                     isSelected = filter == kind,
                     text = stringResource(kind.chipLabel()),
@@ -763,14 +772,8 @@ private fun SidebarLibraryRow(
 private fun SidebarCover(item: LibrarySidebarItem) {
     val shape = if (item.kind == LibrarySidebarKind.ARTIST) CircleShape else ArtworkShape
     if (item.thumbnail.isNullOrEmpty()) {
-        // A local playlist with no artwork: the gradient its title tile has in the Library grid,
-        // without the title and badge, which that tile sizes for 150dp and which cannot be read at 48.
-        Box(
-            Modifier
-                .size(48.dp)
-                .clip(shape)
-                .background(Brush.linearGradient(generateGradientFromTitle(item.title))),
-        )
+        // Modified for Joseo: a playlist with no artwork wears the cover it has everywhere else.
+        Image(rememberCoverPainter(item.title, 48.dp), contentDescription = null, modifier = Modifier.size(48.dp).clip(shape))
         return
     }
     val fallback = rememberHolderPainter()

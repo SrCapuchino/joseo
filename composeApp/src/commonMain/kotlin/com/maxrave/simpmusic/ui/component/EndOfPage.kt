@@ -39,7 +39,8 @@ import simpmusic.composeapp.generated.resources.app_name
 import simpmusic.composeapp.generated.resources.version_format
 
 @Composable
-fun EndOfPage(withoutCredit: Boolean = false) {
+// Modified for Joseo: the credit closes Settings and has its own page; under every list it was in the way.
+fun EndOfPage(withoutCredit: Boolean = true) {
     Box(
         modifier =
             Modifier

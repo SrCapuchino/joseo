@@ -22,7 +22,7 @@ Cinco capas, de abajo arriba:
 4. Borde de luz: 1 px blanco al 10 % (claro 70 %), más brillo interior arriba de blanco al 22 %.
 5. Sombra: `0 10 30` negro 0,45 y `0 2 6` negro 0,25.
 
-En Joseo (`JoseoGlass.kt`): reflejo blanco 0,16 → 0,04 (45 %) → 0 (75 %) → 0,05 en oscuro, y 0,5 en claro; borde de 1 px con degradado diagonal 0,55 → 0,14 → 0,34. Las tarjetas llevan tinte blanco al 7 % (claro 55 %) sin desenfoque.
+En Joseo desde el 2026-12-31: cristal solo en lo que flota, con desenfoque de 10 a 22 dp, saturación 1,2, un reflejo leve y borde de 1 px (`JoseoGlass.kt`, `LiquidGlassContainer.kt`). Lo que se desliza va liso: blanco al 8 % en oscuro y al 60 % en claro (`flatCard`).
 
 - Cristal con desenfoque solo en lo que flota (barra, mini-reproductor, hojas). Dentro de listas, tinte sin desenfoque.
 - Sin desenfoque, sumar 0,45 a la opacidad del tinte en lo flotante y 0,1 en listas, para que el texto se lea.

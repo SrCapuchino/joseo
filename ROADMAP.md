@@ -13,7 +13,7 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 - Cambiar de golpe las versiones de karaoke y tributo de favoritos por las originales, enseñando antes la lista.
 - Página de cada mix del día, para ver sus canciones y guardarlo como playlist.
 - ✅ Buscar y Biblioteca propios, y repaso ligero de álbum, playlist y artista.
-- ✅ Cristal con borde de luz y reflejo en toda la interfaz.
+- ✅ Cristal con borde de luz en lo que flota; color liso en lo que se desliza.
 - Aurora animada (medir antes el rendimiento con el cristal) y nivel de animaciones.
 - ✅ Primera canción más rápida: el descifrado se prepara al abrir la app.
 - ✅ Canciones que tardaban 10-15 s o no cargaban: la app elegía mal entre los enlaces que da YouTube. Falta confirmarlo en los móviles y en el PC con la sesión iniciada.
@@ -52,18 +52,13 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 ## Escritorio
 - Plan por fases en [docs/escritorio.md](docs/escritorio.md): que arranque, salas entre móvil y PC, interfaz de escritorio, e instalador con actualización.
 
-## Lo siguiente: repaso a TODA la interfaz
+## Repaso a la interfaz (hecho el 2026-12-31)
 
-Pedido el 2026-12-29: que sea útil, correcta y preciosa, y que el cristal deje de verse cutre.
+✅ Fotos de cada pantalla en móvil y PC, claro y oscuro; cristal solo en lo que flota; una letra, unas portadas y unos nombres en toda la app.
 
-1. **Fotos de todas las pantallas** (móvil, PC, claro y oscuro) y una lista de lo que falla en cada una, antes de tocar nada.
-2. **Reglas comunes**: tamaños de texto, espacios, esquinas, colores y animaciones iguales en toda la app. Hoy conviven las nuestras y las de SimpMusic.
-3. **Cristal de verdad**: solo en lo que flota (barras, mini reproductor, botones, menús), con desenfoque, curvatura en el borde, brillo y sombra; lo que se desliza, en color liso. Ahora las tarjetas solo llevan un velo con un brillo pintado (`JoseoGlass.kt`), y por eso canta.
-4. Pantalla a pantalla: Inicio, reproductor, Buscar, Biblioteca, playlist, álbum, artista, salas y Ajustes. En cada una: qué se viene a hacer y en cuántos toques.
-5. Letra legible sobre cualquier portada, botones fáciles de acertar y TalkBack.
-6. Medir la fluidez antes y después: más bonito no puede ser más lento.
-
-Skills para hacerlo: `frontend-design` (criterio visual), `mobile-android-design`, `compose-ui`, `compose-performance-audit` y `android-accessibility`, ya instaladas. Las que salen al buscar «liquid glass» o «ui polish» en skills.sh tienen muy pocos usuarios y no aportan más. Para el cristal, la referencia es la guía de Apple (Human Interface Guidelines, Liquid Glass).
+Queda:
+- Ver en un aparato de verdad las páginas de álbum, artista en el PC y una sala con gente dentro, y con la letra grande del sistema.
+- TalkBack, y medir la fluidez en un móvil antes y después.
 
 ## En estudio (2026-12-29)
 
@@ -77,8 +72,7 @@ Skills para hacerlo: `frontend-design` (criterio visual), `mobile-android-design
 2. Playlists inteligentes con reglas.
 3. Página de cada mix del día, para guardarlo.
 4. Salas: votar canciones y elegir qué aparato suena.
-5. Emparejar móvil y PC sin estar en la misma red.
-6. Modo DJ.
+5. Modo DJ.
 
 ### Apple
 - iPhone: la base ya existe (`iosApp/`). Se compila gratis en los Mac de GitHub, porque el repo es público, y sale un `.ipa` sin firmar. Hay que activar GitHub Actions solo para eso.

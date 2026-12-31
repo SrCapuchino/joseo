@@ -84,13 +84,14 @@ import com.maxrave.simpmusic.escritorio.onRightClick
 import com.maxrave.simpmusic.home.DailyMix
 import com.maxrave.simpmusic.home.FlowMood
 import com.maxrave.simpmusic.sala.SalaStyle
+import com.maxrave.simpmusic.ui.component.joseo.COVER_COLOURS
 import com.maxrave.simpmusic.ui.component.joseo.CoverActions
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
 import com.maxrave.simpmusic.ui.component.joseo.ShelfHeader
 import com.maxrave.simpmusic.ui.component.joseo.SubtitleText
 import com.maxrave.simpmusic.ui.component.joseo.TitleText
-import com.maxrave.simpmusic.ui.component.joseo.glassCard
+import com.maxrave.simpmusic.ui.component.joseo.flatCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.GraphicEq
 import com.maxrave.simpmusic.ui.icon.MoreVert
@@ -167,7 +168,7 @@ private fun MoodsOrStyles(
     styles: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    Row(Modifier.glassCard(CircleShape).padding(3.dp)) {
+    Row(Modifier.flatCard(CircleShape).padding(3.dp)) {
         listOf(false to Res.string.flow_moods, true to Res.string.flow_styles).forEach { (value, label) ->
             val chosen = styles == value
             Text(
@@ -317,7 +318,7 @@ private fun MixTile(
             modifier
                 .height(TILE)
                 .hoverable(source)
-                .glassCard(RoundedCornerShape(12.dp))
+                .flatCard(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = if (hovered) 0.06f else 0f))
                 .combinedClickable(onClick = onPlay, onLongClick = onMenu)
                 .onRightClick(onMenu),
@@ -365,7 +366,7 @@ internal fun DailyShelf(
         ) {
             itemsIndexed(mixes, key = { _, daily -> daily.mix.id }) { index, daily ->
                 val id = "daily:${daily.mix.id}"
-                DailyCard(daily, size, DAILY_COLOURS[index % DAILY_COLOURS.size], starting == id, on == id) { onPlay(daily.mix) }
+                DailyCard(daily, size, COVER_COLOURS[index % COVER_COLOURS.size], starting == id, on == id) { onPlay(daily.mix) }
             }
         }
     }
@@ -394,7 +395,7 @@ private fun DailyCard(
             Text(
                 text = daily.mix.title,
                 color = Color.Black,
-                fontWeight = FontWeight.Black,
+                fontWeight = FontWeight.Bold,
                 fontSize = if (daily.mix.title.length > 12) 20.sp else 25.sp,
                 lineHeight = 1.08.em,
                 fontFamily = typo().titleLarge.fontFamily,
@@ -456,15 +457,3 @@ private fun Faces(
         }
     }
 }
-
-private val DAILY_COLOURS =
-    listOf(
-        Color(0xFFB8F34A),
-        Color(0xFFFFB3D9),
-        Color(0xFF6FE7F2),
-        Color(0xFFFFC44D),
-        Color(0xFFC9A7FF),
-        Color(0xFFFF8F70),
-        Color(0xFF7CF0B4),
-        Color(0xFF9EC5FF),
-    )

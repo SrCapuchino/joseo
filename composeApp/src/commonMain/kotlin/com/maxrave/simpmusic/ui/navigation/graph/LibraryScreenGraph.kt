@@ -32,7 +32,7 @@ fun NavGraphBuilder.libraryScreenGraph(
     innerPadding: PaddingValues,
     navController: NavController,
 ) {
-    screen<LibraryDynamicPlaylistDestination> { entry ->
+    screen<LibraryDynamicPlaylistDestination>(aurora = true) { entry ->
         val data = entry.toRoute<LibraryDynamicPlaylistDestination>()
         LibraryDynamicPlaylistScreen(
             innerPadding = innerPadding,

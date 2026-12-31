@@ -90,7 +90,6 @@ import com.maxrave.simpmusic.escritorio.onRightClick
 import com.maxrave.simpmusic.expect.ui.VerticalScrollBar
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.extension.isScrollingUp
-import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.sala.SalaBanner
 import com.maxrave.simpmusic.ui.component.CreateActions
@@ -100,17 +99,17 @@ import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.aparatos.DeviceOffer
 import com.maxrave.simpmusic.ui.component.SheetHandle
 import com.maxrave.simpmusic.ui.component.SheetSurface
+import com.maxrave.simpmusic.ui.component.joseo.HeaderBlur
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCard
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
 import com.maxrave.simpmusic.ui.component.joseo.ShelfHeader
 import com.maxrave.simpmusic.ui.component.joseo.SubtitleText
 import com.maxrave.simpmusic.ui.component.joseo.TitleText
-import com.maxrave.simpmusic.ui.component.joseo.glassCard
+import com.maxrave.simpmusic.ui.component.joseo.flatCard
 import com.maxrave.simpmusic.ui.component.joseo.playlistHolder
 import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
-import com.maxrave.simpmusic.ui.component.taste.libraryCardColor
 import com.maxrave.simpmusic.ui.icon.Download
 import com.maxrave.simpmusic.ui.icon.Favorite
 import com.maxrave.simpmusic.ui.icon.KeyboardArrowDown
@@ -142,8 +141,6 @@ import com.maxrave.simpmusic.viewModel.HomeSection
 import com.maxrave.simpmusic.viewModel.HomeSectionSetting
 import com.maxrave.simpmusic.viewModel.MusiquitaHomeViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.delay
@@ -266,11 +263,13 @@ fun MusiquitaHomeScreen(
                     FlowShelf(starting, stationOn, viewModel::playMood, viewModel::playStyle, stylesFirst = true)
                 }
             } else if (state.loaded) {
+                // With nothing downloaded its tile says nothing, and one more playlist takes its place.
+                val tilePlaylists = if (state.downloadedCount > 0) TILE_PLAYLISTS else TILE_PLAYLISTS + 1
                 item(key = "tiles") {
                     QuickTiles(
                         liked = state.likedCount,
                         downloaded = state.downloadedCount,
-                        playlists = state.playlists.take(TILE_PLAYLISTS),
+                        playlists = state.playlists.take(tilePlaylists),
                         navController = navController,
                         onPlayFavorites = { viewModel.shuffleFavorites(favorites) },
                         onPlay = viewModel::playLocal,
@@ -342,7 +341,7 @@ fun MusiquitaHomeScreen(
 
                         HomeSection.PLAYLISTS -> {
                             // The first ones are already in the tiles.
-                            val rest = state.playlists.drop(TILE_PLAYLISTS)
+                            val rest = state.playlists.drop(tilePlaylists)
                             if (rest.isNotEmpty()) {
                                 item(key = section.id) { PlaylistShelf(section, rest, navController, viewModel::playLocal) }
                             }
@@ -365,12 +364,12 @@ fun MusiquitaHomeScreen(
         }
         VerticalScrollBar(listState)
 
+        HeaderBlur(!(atTop), with(LocalDensity.current) { headerHeight.toDp() }, hazeState, backdrop)
         Row(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .then(if (atTop) Modifier else Modifier.hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()))
                     .onSizeChanged { headerHeight = it.height }
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(horizontal = SHELF_EDGE, vertical = 8.dp),
@@ -418,7 +417,7 @@ private fun SearchPill(onClick: () -> Unit) {
             Modifier
                 .width(320.dp)
                 .height(44.dp)
-                .glassCard(CircleShape)
+                .flatCard(CircleShape)
                 .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -465,9 +464,11 @@ private fun QuickTiles(
                     navController.openCollection(LibraryDynamicPlaylistType.Favorite)
                 }
             }
-            add { modifier ->
-                IconTile(modifier, SimpIcons.Download, stringResource(Res.string.home_downloads), downloaded) {
-                    navController.openCollection(LibraryDynamicPlaylistType.Downloaded)
+            if (downloaded > 0) {
+                add { modifier ->
+                    IconTile(modifier, SimpIcons.Download, stringResource(Res.string.home_downloads), downloaded) {
+                        navController.openCollection(LibraryDynamicPlaylistType.Downloaded)
+                    }
                 }
             }
             playlists.forEach { playlist ->
@@ -489,7 +490,12 @@ private fun QuickTiles(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // A computer's window has room for more of them side by side.
-        val across = if (getPlatform() == Platform.Desktop) 3 else 2
+        val across =
+            when {
+                getPlatform() != Platform.Desktop -> 2
+                tiles.size == 4 -> 4
+                else -> 3
+            }
         tiles.chunked(across).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { it(Modifier.weight(1f)) }
@@ -529,7 +535,7 @@ private fun Tile(
         modifier =
             modifier
                 .height(56.dp)
-                .glassCard(RoundedCornerShape(12.dp))
+                .flatCard(RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -537,7 +543,7 @@ private fun Tile(
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(
                 text = title,
-                style = typo().labelMedium,
+                style = typo().titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = if (count == null) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
@@ -801,8 +807,7 @@ private fun CustomizeButton(onClick: () -> Unit) {
         Row(
             modifier =
                 Modifier
-                    .clip(CircleShape)
-                    .background(libraryCardColor())
+                    .flatCard(CircleShape)
                     .clickable(onClick = onClick)
                     .padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -811,7 +816,7 @@ private fun CustomizeButton(onClick: () -> Unit) {
             Spacer(Modifier.width(10.dp))
             Text(
                 stringResource(Res.string.home_customize),
-                style = typo().labelMedium,
+                style = typo().titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }

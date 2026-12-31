@@ -19,6 +19,7 @@
 
 package com.maxrave.simpmusic.ui.screen.other
 
+import com.maxrave.simpmusic.ui.component.joseo.songCount
 import com.maxrave.simpmusic.ui.component.joseo.BarPlayButton
 import com.maxrave.simpmusic.ui.component.share.ShareCardItem
 import androidx.compose.animation.AnimatedVisibility
@@ -154,7 +155,6 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.album
-import simpmusic.composeapp.generated.resources.album_length
 import simpmusic.composeapp.generated.resources.baseline_downloaded
 import simpmusic.composeapp.generated.resources.downloaded
 import simpmusic.composeapp.generated.resources.downloading
@@ -259,7 +259,7 @@ fun AlbumScreen(
                 LazyColumn(
                     modifier =
                         Modifier
-                            .fillMaxWidth()
+                            .fillMaxSize()
                             .pageTint(mutedPaletteBg)
                             .hazeSource(hazeState),
                     state = lazyState,
@@ -863,11 +863,7 @@ fun AlbumScreen(
                                             }
                                             Text(
                                                 text =
-                                                    stringResource(
-                                                        Res.string.album_length,
-                                                        (uiState.trackCount).toString(),
-                                                        uiState.length,
-                                                    ),
+                                                    listOf(songCount(uiState.trackCount), uiState.length).filter { it.isNotBlank() }.joinToString(", "),
                                                 color = Color.White,
                                                 style = typo().bodyMedium,
                                                 modifier = Modifier.padding(vertical = 8.dp),

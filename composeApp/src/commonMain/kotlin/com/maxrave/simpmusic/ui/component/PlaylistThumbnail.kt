@@ -24,36 +24,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.maxrave.logger.Logger
-import org.jetbrains.compose.resources.painterResource
-import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.monochrome
+import com.maxrave.simpmusic.ui.component.joseo.coverColour
+import com.maxrave.simpmusic.ui.component.joseo.rememberCoverPainter
 import kotlin.math.abs
 
 @Composable
@@ -104,7 +86,7 @@ internal fun generateGradientFromTitle(title: String): List<Color> {
  * [PlaylistThumbnail] / [painterPlaylistThumbnail] placeholder, so a screen can tint
  * its background to match a local playlist that has no real artwork.
  */
-fun playlistTitleGradient(title: String): List<Color> = generateGradientFromTitle(title)
+fun playlistTitleGradient(title: String): List<Color> = coverColour(title).let { listOf(it, it) } // Modified for Joseo
 
 // HSV to RGB conversion
 private fun hsvToColor(hue: Float, saturation: Float, value: Float): Color {
@@ -130,116 +112,9 @@ private fun hsvToColor(hue: Float, saturation: Float, value: Float): Color {
     )
 }
 
-private class PlaylistThumbnailPainter(
-    private val size: Size,
-    private val title: String,
-    private val textLayoutResult: TextLayoutResult,
-    private val iconPainter: Painter
-): Painter() {
-    override val intrinsicSize: Size
-        get() = size
-
-    override fun DrawScope.onDraw() {
-        val colors = generateGradientFromTitle(title)
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = colors
-            ),
-            size = size,
-            cornerRadius = CornerRadius(16f, 16f),
-        )
-        drawText(textLayoutResult, topLeft = calculateTopLeft(
-            alignment = Alignment.BottomStart,
-            textSize = IntSize(
-                width = textLayoutResult.size.width,
-                height = textLayoutResult.size.height,
-            ),
-            containerSize = IntSize(
-                size.width.toInt(),
-                size.height.toInt(),
-            ),
-        ))
-        Logger.d("PlaylistThumbnailPainter", "Drawing icon $title")
-        Logger.d("PlaylistThumbnailPainter", "Colors: ${colors.map { it.toArgb() }}")
-        val centerX = size.width * 0.9f
-        val centerY = size.height * 0.1f
-        val circleRadius = size.width * 0.1f / 2
-
-        drawCircle(
-            center = Offset(centerX, centerY),
-            color = Color.White,
-            radius = circleRadius
-        )
-
-        translate(
-            left = centerX - size.width * 0.15f / 2,
-            top = centerY - size.height * 0.15f / 2,
-        ) {
-            with(iconPainter) {
-                draw(size * 0.15f, alpha = 0.2f)
-            }
-        }
-    }
-}
-
-private fun calculateTopLeft(
-    alignment: Alignment,
-    textSize: IntSize,
-    containerSize: IntSize,
-): Offset {
-    val alignmentOffset =
-        alignment.align(
-            size = textSize.let { (width, height) ->
-                IntSize(
-                    width = width,
-                    height = height,
-                )
-            },
-            space = containerSize,
-            layoutDirection = LayoutDirection.Ltr,
-        )
-
-    return Offset(
-        x = alignmentOffset.x.toFloat() + 16f,
-        y = alignmentOffset.y.toFloat() - 16f,
-    )
-}
-
 @Composable
 fun painterPlaylistThumbnail(
     title: String,
     style: TextStyle,
     sizeDp: Pair<Dp, Dp>,
-): Painter {
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val textLayoutResult =
-        remember(title, style, sizeDp) {
-            textMeasurer.measure(
-                title,
-                style.copy(
-                    color = Color.White,
-                    textAlign = TextAlign.Start
-                ),
-                maxLines = 2,
-                softWrap = true,
-                overflow = TextOverflow.Ellipsis,
-                layoutDirection = LayoutDirection.Ltr,
-                constraints =
-                    Constraints(
-                        maxWidth = with(density) { (sizeDp.first - 32.dp).toPx().toInt() },
-                        maxHeight = with(density) { (sizeDp.second - 32.dp).toPx().toInt() },
-                    ),
-            )
-        }
-    val painterRes = painterResource(Res.drawable.monochrome)
-    return PlaylistThumbnailPainter(
-        size = Size(
-            width = with(density) { sizeDp.first.toPx() },
-            height = with(density) { sizeDp.second.toPx() },
-        ),
-        title = title,
-        textLayoutResult = textLayoutResult,
-        iconPainter = painterRes
-    )
-}
+): Painter = rememberCoverPainter(title, sizeDp.first) // Modified for Joseo: its own covers.

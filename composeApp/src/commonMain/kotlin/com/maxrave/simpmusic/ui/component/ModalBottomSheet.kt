@@ -2152,6 +2152,8 @@ fun SheetSurface(
                 .then(modifier)
                 // Measured inside the inset, so the reading does not move as the inset does.
                 .onSizeChanged { cardHeightPx = it.height }
+                // Modified for Joseo: the blur lets go at its edges, and the page showed there as it is.
+                .background(color, shape)
                 .drawInteractiveGlass(
                     isDark = darkGlass,
                     backdrop = dimmedBackdrop,
@@ -2161,8 +2163,8 @@ fun SheetSurface(
                     interaction = null,
                     highlight = Highlight(width = 1.dp),
                     blurScale = 3f,
-                    minScrim = if (lightOverDark) SheetLightOverDarkTint else 0.3f,
-                    maxScrim = if (lightOverDark) SheetLightOverDarkTint else 0.5f,
+                    minScrim = if (lightOverDark) SheetLightOverDarkTint else 0.45f,
+                    maxScrim = if (lightOverDark) SheetLightOverDarkTint else 0.6f,
                     lensHeight = 12.dp,
                     lensAmount = 24.dp,
                     innerShadow =

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,15 +48,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
-import androidx.compose.ui.text.toUpperCase
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.extension.greyScale
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.scaledSp
 import com.maxrave.simpmusic.ui.theme.typo
 import androidx.compose.material3.RadioButton
 
@@ -135,14 +134,15 @@ fun SettingItem(
             ) {
                 Text(
                     text = title,
-                    style = typo().labelMedium,
+                    // Modified for Joseo: a row's name as in every other list.
+                    style = typo().titleSmall,
                     color = if (isEnable) MaterialTheme.colorScheme.onSurface else disabledContentColor,
                 )
                 if (selected == null || subtitle.isNotEmpty()) {
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = subtitle,
-                        style = if (smallSubtitle) typo().bodySmall else typo().bodyMedium,
+                        style = if (smallSubtitle) typo().bodySmall else typo().bodySmall.copy(fontSize = scaledSp(13)),
                         color = if (isEnable) Color.Unspecified else disabledContentColor,
                         // No maxLines: with a cap and no overflow set, Compose defaults to Clip and cut
                         // the second line through the middle of the glyphs, with no ellipsis to show
@@ -202,9 +202,9 @@ fun SettingGroup(
                 listOf(
                     {
                         Text(
-                            text = title.toUpperCase(Locale.current),
+                            text = title, // Modified for Joseo: as written, capitals are harder to read.
                             // The headers' size from before the groups; only the weight drops, so they step back.
-                            style = typo().labelMedium.copy(fontWeight = FontWeight.Normal),
+                            style = typo().labelMedium,
                             modifier = Modifier.padding(start = SettingRowPaddingHorizontal, end = SettingRowPaddingHorizontal, bottom = 8.dp),
                         )
                     },
@@ -232,7 +232,8 @@ fun SettingGroup(
                         }
                     },
                 ),
-            modifier = modifier.fillMaxWidth(),
+            // Modified for Joseo: on a wide window a switch stays near what it switches.
+            modifier = modifier.widthIn(max = SettingGroupMaxWidth).fillMaxWidth(),
         ) { (headers, cards, footers), constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
             val card = cards.map { it.measure(loose) }
@@ -253,6 +254,8 @@ fun SettingGroup(
         }
     }
 }
+
+internal val SettingGroupMaxWidth = 800.dp
 
 /** What the Settings search field holds, already put through [searchKey]; empty while nothing is typed. */
 val LocalSettingSearch = compositionLocalOf { "" }

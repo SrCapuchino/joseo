@@ -79,9 +79,10 @@ import com.maxrave.simpmusic.expect.ui.PlatformBackHandler
 import com.maxrave.simpmusic.expect.ui.SongRecognitionSheet
 import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.sala.SalaBanner
+import com.maxrave.simpmusic.ui.component.joseo.HeaderBlur
+import com.maxrave.simpmusic.ui.component.joseo.flatCardColour
 import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
 import com.maxrave.simpmusic.extension.toAppDeepLinkOrNull
-import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.Chip
@@ -112,8 +113,6 @@ import com.maxrave.simpmusic.viewModel.SearchViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.SongSelectionViewModel
 import com.maxrave.simpmusic.viewModel.toStringRes
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.stringResource
@@ -323,12 +322,12 @@ fun JoseoSearchScreen(
             }
         }
 
+        HeaderBlur(!(atTop), top, hazeState, backdrop)
         Column(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .then(if (atTop) Modifier else Modifier.hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()))
                     .onSizeChanged { barHeight = it.height }
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(vertical = 8.dp),
@@ -409,6 +408,7 @@ fun JoseoSearchScreen(
                         .onFocusChanged { if (it.hasFocus) typing = true }
                         .padding(horizontal = 16.dp),
                 shape = RoundedCornerShape(16.dp),
+                colors = SearchBarDefaults.colors(containerColor = flatCardColour()),
                 windowInsets = WindowInsets(0),
                 content = {},
             )

@@ -7,6 +7,13 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Repaso a toda la interfaz**, en el móvil y en el PC:
+  - **Cristal nuevo**: solo en lo que flota (barras, mini reproductor, botones y menús), más esmerilado y con los colores de la página. Antes se teñía de rosa o azul eléctrico y el texto de detrás se mezclaba con el de delante. Lo que se desliza va en color liso.
+  - **Portadas propias** para las playlists sin foto, los mixes y los géneros: un color vivo con el nombre. La misma playlist lleva siempre el mismo color.
+  - **Letra** con grosores de verdad (la negrita era simulada) y los mismos tamaños en todas las pantallas.
+  - **Favoritos, Descargas y Más escuchadas** tienen *Reproducir* y *Aleatorio* arriba, y el fondo de color del resto de la app.
+  - **PC**: la barra lateral enseña las portadas y nombres de siempre, los géneros y Ajustes ya no se estiran de lado a lado, y los accesos de Inicio caben en una fila.
+  - **Textos**: unos 200 que salían en inglés, ahora en español. «1 canciones» y «NA:NA» fuera, y se dice *playlist* en todas partes.
 - **Escuchar en el aparato que quieras**: lo que suena en el móvil sigue en el PC, o al revés, por el segundo exacto y con su cola. En *Salida* salen tus aparatos con «Escuchar aquí» y «Poner ahí», y anterior, pausa y siguiente para manejarlos a distancia. Funciona fuera de casa.
 - **Seguir donde lo dejaste**: Inicio enseña lo que suena, o lo último que sonó, en tu otro aparato. Se puede traer aunque el móvil ya esté cerrado.
 - **Emparejar sin estar en la misma red**: el mismo código QR funciona por internet si el móvil no llega al PC.

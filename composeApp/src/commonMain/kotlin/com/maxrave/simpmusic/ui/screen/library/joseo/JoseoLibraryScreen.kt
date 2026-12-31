@@ -79,7 +79,6 @@ import com.maxrave.simpmusic.expect.ui.layerBackdrop
 import com.maxrave.simpmusic.ui.component.joseo.rememberPageBackdrop
 import com.maxrave.simpmusic.extension.isScrollingUp
 import com.maxrave.simpmusic.extension.mouseDragScroll
-import com.maxrave.simpmusic.extension.ultraThinBarStyle
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.AddToPlaylistModalBottomSheet
 import com.maxrave.simpmusic.ui.component.Chip
@@ -90,6 +89,7 @@ import com.maxrave.simpmusic.ui.component.LibraryItem
 import com.maxrave.simpmusic.ui.component.LibraryItemState
 import com.maxrave.simpmusic.ui.component.LibraryItemType
 import com.maxrave.simpmusic.ui.component.SearchTextField
+import com.maxrave.simpmusic.ui.component.joseo.HeaderBlur
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
 import com.maxrave.simpmusic.ui.component.selection.SelectedSongsBottomSheet
 import com.maxrave.simpmusic.ui.component.selection.SongSelectionTopAppBar
@@ -108,8 +108,6 @@ import com.maxrave.simpmusic.viewModel.LibrarySidebarViewModel
 import com.maxrave.simpmusic.viewModel.LibraryViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.SongSelectionViewModel
-import dev.chrisbanes.haze.HazeInput
-import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import org.jetbrains.compose.resources.stringResource
@@ -227,7 +225,6 @@ fun JoseoLibraryScreen(
                     .fillMaxSize()
                     .then(if (LocalLiquidGlassEnabled.current) Modifier.layerBackdrop(backdrop) else Modifier)
                     .hazeSource(hazeState),
-            contentAlignment = Alignment.TopCenter,
         ) {
             if (fromYouTube) {
                 GridLibraryPlaylist(
@@ -239,7 +236,7 @@ fun JoseoLibraryScreen(
                 ) { viewModel.getYouTubePlaylist() }
             } else {
                 LazyColumn(
-                    modifier = Modifier.widthIn(max = 900.dp).fillMaxSize(),
+                    modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
                     state = listState,
                     contentPadding = PaddingValues(top = top, bottom = innerPadding.calculateBottomPadding()),
                 ) {
@@ -297,12 +294,12 @@ fun JoseoLibraryScreen(
             }
         }
 
+        HeaderBlur(!(atTop && !fromYouTube), top, hazeState, backdrop)
         Column(
             modifier =
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .then(if (atTop && !fromYouTube) Modifier else Modifier.hazeBlur(HazeInput.Sources(hazeState), ultraThinBarStyle()))
                     .onSizeChanged { barHeight = it.height }
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(vertical = 8.dp),

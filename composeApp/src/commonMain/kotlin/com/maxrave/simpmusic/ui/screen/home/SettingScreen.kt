@@ -184,6 +184,7 @@ import com.maxrave.simpmusic.ui.component.RippleIconButton
 import com.maxrave.simpmusic.ui.component.HelpLinks
 import com.maxrave.simpmusic.ui.component.SearchTextField
 import com.maxrave.simpmusic.ui.component.SettingGroup
+import com.maxrave.simpmusic.ui.component.SettingGroupMaxWidth
 import com.maxrave.simpmusic.ui.component.SettingGroupShape
 import com.maxrave.simpmusic.ui.component.settingGroupBackground
 import com.maxrave.simpmusic.ui.component.SettingItem
@@ -961,24 +962,11 @@ fun SettingScreen(
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
                         placeholder = stringResource(Res.string.search_settings),
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        modifier = Modifier.widthIn(max = SettingGroupMaxWidth).fillMaxWidth().padding(top = 4.dp),
                         // The groups' own corner and fill, so the field reads as one of them.
                         shape = SettingGroupShape,
                         containerColor = settingGroupBackground(),
                     )
-                    // First of all, so a user with a problem finds where to ask before anything else.
-                    SettingGroup(title = stringResource(Res.string.help_and_feedback)) {
-                        SettingItem(
-                            title = stringResource(Res.string.tips_turn_off),
-                            subtitle = stringResource(Res.string.tips_turn_off_info),
-                            switch = (tipsEnabled to { tipCoordinator.setEnabled(it) }),
-                        )
-                        SettingItem(
-                            title = stringResource(Res.string.tips_show_again),
-                            subtitle = stringResource(Res.string.tips_show_again_info),
-                            onClick = { tipCoordinator.showAgain() },
-                        )
-                    }
                     // Above every section, and inside item 0 rather than an item of its own, for the
                     // glow reason above.
                     SettingGroup(
@@ -3195,6 +3183,21 @@ fun SettingScreen(
                     )
                 }
             }
+            // Modified for Joseo: the tips closed the page's first screen; what is changed often goes first.
+            item(key = "tips") {
+                SettingGroup(title = stringResource(Res.string.help_and_feedback)) {
+                    SettingItem(
+                        title = stringResource(Res.string.tips_turn_off),
+                        subtitle = stringResource(Res.string.tips_turn_off_info),
+                        switch = (tipsEnabled to { tipCoordinator.setEnabled(it) }),
+                    )
+                    SettingItem(
+                        title = stringResource(Res.string.tips_show_again),
+                        subtitle = stringResource(Res.string.tips_show_again_info),
+                        onClick = { tipCoordinator.showAgain() },
+                    )
+                }
+            }
             item(key = "about_us") {
                 SettingGroup(title = stringResource(Res.string.about_us)) {
                     SettingItem(
@@ -3235,7 +3238,7 @@ fun SettingScreen(
                 }
             }
             item(key = "end") {
-                EndOfPage()
+                EndOfPage(withoutCredit = false)
             }
         }
     }

@@ -52,8 +52,8 @@ fun SearchTextField(
         modifier = modifier,
         singleLine = true,
         shape = shape,
-        textStyle = typo().labelMedium.copy(color = MaterialTheme.colorScheme.onSurface),
-        placeholder = { Text(placeholder, style = typo().labelMedium) },
+        textStyle = typo().bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+        placeholder = { Text(placeholder, style = typo().bodyMedium) },
         leadingIcon = { Icon(SimpIcons.Search, contentDescription = null) },
         trailingIcon =
             if (query.isNotEmpty()) {

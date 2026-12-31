@@ -62,7 +62,7 @@ import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.LibrarySyncDialog
 import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
-import com.maxrave.simpmusic.ui.component.joseo.glassCard
+import com.maxrave.simpmusic.ui.component.joseo.flatCard
 import com.maxrave.simpmusic.ui.icon.Close
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Smartphone
@@ -109,7 +109,8 @@ fun DesktopWelcome(navController: NavController) {
                 onClick = { navController.navigate(LoginDestination) },
             )
         }
-        if (closed == false && !state.isPaired) {
+        // One thing at a time: without the session nothing plays, so the phone waits its turn.
+        if (signedIn == true && closed == false && !state.isPaired) {
             WelcomeCard(
                 title = stringResource(Res.string.pc_phone_connect),
                 text = stringResource(Res.string.pc_phone_connect_description),
@@ -135,7 +136,7 @@ private fun WelcomeCard(
                 .padding(bottom = 12.dp)
                 .widthIn(max = 720.dp)
                 .fillMaxWidth()
-                .glassCard(RoundedCornerShape(16.dp))
+                .flatCard(RoundedCornerShape(16.dp))
                 .clickable(onClick = onClick)
                 .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

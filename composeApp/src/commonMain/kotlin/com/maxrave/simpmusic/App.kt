@@ -141,6 +141,7 @@ import com.maxrave.simpmusic.ui.screen.other.UnofficialBuildScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreen
 import com.maxrave.simpmusic.ui.screen.player.NowPlayingScreenContent
 import com.maxrave.simpmusic.ui.theme.AppTheme
+import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
 import com.maxrave.simpmusic.ui.theme.MusiquitaPalette
 import com.maxrave.simpmusic.utils.CoverArt
@@ -836,6 +837,8 @@ fun App(
                             ) {
                                 if (isTablet && !isInFullscreen) {
                                     if (isDesktopShell) {
+                                        // Modified for Joseo: glass over a panel of one colour is only an outline.
+                                        CompositionLocalProvider(LocalLiquidGlassEnabled provides false) {
                                         DesktopSidebar(
                                             navController = navController,
                                             containerColor = desktopPanel,
@@ -845,6 +848,7 @@ fun App(
                                             modifier = Modifier.padding(start = 8.dp, top = desktopPanelTop, bottom = 8.dp),
                                         ) { klass ->
                                             viewModel.reloadDestination(klass)
+                                        }
                                         }
                                     } else {
                                         AppNavigationRail(

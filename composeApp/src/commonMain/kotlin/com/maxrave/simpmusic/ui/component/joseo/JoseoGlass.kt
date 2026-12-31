@@ -29,18 +29,20 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
+import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.component.taste.libraryCardColor
 import com.maxrave.simpmusic.ui.theme.AuroraPainter
 import com.maxrave.simpmusic.ui.theme.LocalAurora
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
-import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 
 // Added for Joseo: what makes its glass read as glass (docs/diseno.md, "Cristal"): light on the top
 // half, a lit edge all the way round, and something with colour behind to refract.
@@ -62,59 +64,66 @@ fun rememberPageBackdrop(): PlatformBackdrop {
     }
 }
 
-/** The light on a pane of glass of this [shape]: a reflection from above and a lit edge. */
+/**
+ * The light on a pane of glass of this [shape]: a faint sheen and a hairline that catches it on one
+ * corner and gives a little back on the opposite one. Only for what floats over the page; drawn on
+ * every card it turned the whole app into grey plates with an outline.
+ */
 internal fun DrawScope.drawGlassLight(
     shape: Shape,
     isDark: Boolean,
 ) {
     val outline = shape.createOutline(size, layoutDirection, this)
-    val glow = if (isDark) 0.16f else 0.5f
+    val glow = if (isDark) 0.08f else 0.4f
     drawOutline(
         outline,
         Brush.verticalGradient(
             0f to Color.White.copy(alpha = glow),
-            0.45f to Color.White.copy(alpha = glow * 0.25f),
-            0.75f to Color.White.copy(alpha = 0f),
-            1f to Color.White.copy(alpha = glow * 0.3f),
+            0.5f to Color.White.copy(alpha = 0f),
         ),
     )
+    drawGlassEdge(outline, isDark)
+}
+
+private fun DrawScope.drawGlassEdge(
+    outline: Outline,
+    isDark: Boolean,
+) {
     // Half of the stroke falls outside the pane and is clipped away.
     drawOutline(
         outline,
         Brush.linearGradient(
-            0f to Color.White.copy(alpha = if (isDark) 0.55f else 0.95f),
-            0.5f to Color.White.copy(alpha = if (isDark) 0.14f else 0.5f),
-            1f to Color.White.copy(alpha = if (isDark) 0.34f else 0.8f),
+            0f to Color.White.copy(alpha = if (isDark) 0.42f else 0.95f),
+            0.5f to Color.White.copy(alpha = if (isDark) 0.05f else 0.35f),
+            1f to Color.White.copy(alpha = if (isDark) 0.18f else 0.7f),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         ),
-        style = Stroke(width = 2.dp.toPx()),
+        style = Stroke(width = 1.5.dp.toPx()),
     )
 }
 
 /**
- * A card made of the same glass, without its blur: cards scroll by the dozen, and blurring each one on
- * every frame would make the lists stutter. It lets the aurora through instead. With glass turned off
- * it is the plain card.
+ * The surface of what scrolls with the page: a tile, a card, a field. One calm tone and no edge, so the
+ * covers carry the colour and the glass is kept for what floats. See-through over the aurora.
  */
 @Composable
-fun Modifier.glassCard(shape: Shape): Modifier {
-    if (!LocalLiquidGlassEnabled.current) return clip(shape).background(libraryCardColor())
-    val isDark = LocalIsDarkTheme.current
-    val tint = if (isDark) Color.White.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.55f)
-    return clip(shape).drawWithCache {
-        onDrawBehind {
-            drawRect(tint)
-            drawGlassLight(shape, isDark)
-        }
-    }
-}
+fun Modifier.flatCard(shape: Shape): Modifier = clip(shape).background(flatCardColour())
 
-/** The glass of the player's own controls, over the colours of the cover: dark in every theme. */
+/** The tone of a [flatCard], for what draws its own shape. */
+@Composable
+fun flatCardColour(): Color =
+    when {
+        LocalIsDarkTheme.current -> Color.White.copy(alpha = 0.08f)
+        LocalAurora.current != null && getPlatform() != Platform.Desktop -> Color.White.copy(alpha = 0.6f)
+        else -> libraryCardColor()
+    }
+
+/** The player's own controls, over the colours of the cover: dark in every theme. */
 internal fun Modifier.playerGlass(shape: Shape): Modifier =
     clip(shape).drawWithCache {
         onDrawBehind {
-            drawRect(Color.White.copy(alpha = 0.10f))
-            drawGlassLight(shape, isDark = true)
+            drawRect(Color.White.copy(alpha = 0.13f))
+            drawGlassEdge(shape.createOutline(size, layoutDirection, this), isDark = true)
         }
     }

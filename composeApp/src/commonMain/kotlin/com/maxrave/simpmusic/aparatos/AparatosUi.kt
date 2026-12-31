@@ -67,7 +67,7 @@ import com.maxrave.simpmusic.extension.LeftToRight
 import com.maxrave.simpmusic.ui.component.SurfaceDarkColors
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
-import com.maxrave.simpmusic.ui.component.joseo.glassCard
+import com.maxrave.simpmusic.ui.component.joseo.flatCard
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Close
 import com.maxrave.simpmusic.ui.icon.Computer
@@ -150,7 +150,7 @@ internal fun DeviceOfferCard(
             .padding(horizontal = SHELF_EDGE, vertical = 6.dp)
             .widthIn(max = 720.dp)
             .fillMaxWidth()
-            .glassCard(RoundedCornerShape(16.dp))
+            .flatCard(RoundedCornerShape(16.dp))
             .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

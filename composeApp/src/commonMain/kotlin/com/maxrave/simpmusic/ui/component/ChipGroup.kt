@@ -56,6 +56,7 @@ import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
+import com.maxrave.simpmusic.ui.theme.fontFamily
 import com.maxrave.simpmusic.ui.theme.scaledSp
 
 @Composable
@@ -261,7 +262,11 @@ private fun ChipBody(
                 Text(
                     text,
                     maxLines = 1,
-                    style = if (compact) LocalTextStyle.current.copy(fontSize = scaledSp(12), lineHeight = scaledSp(16)) else LocalTextStyle.current,
+                    // Modified for Joseo: the app's own letter, which the chip's label style does not carry.
+                    style =
+                        LocalTextStyle.current.copy(fontFamily = fontFamily()).let {
+                            if (compact) it.copy(fontSize = scaledSp(12), lineHeight = scaledSp(16)) else it
+                        },
                 )
             },
             border =

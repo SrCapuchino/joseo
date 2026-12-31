@@ -19,38 +19,34 @@
 
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.maxrave.simpmusic.extension.angledGradientBackground
+import com.maxrave.simpmusic.ui.component.joseo.coverColour
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.typo
-import org.jetbrains.compose.resources.painterResource
-import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.monochrome
 
 /**
- * A "Moods & Genres" browse category tile: the [playlistTitleGradient] and SimpMusic badge of an
+ * A "Moods & Genres" browse category tile: the colour of an
  * artwork-less playlist tile, plus the tilted cover Spotify puts on its browse cards.
  *
  * [artworkUrl] is null until resolved — the category list carries no artwork at all, so the cover
@@ -62,42 +58,18 @@ fun MoodCategoryCard(
     title: String,
     artworkUrl: String?,
     modifier: Modifier = Modifier,
+    colour: Color = coverColour(title),
     onClick: () -> Unit,
 ) {
-    val badge = painterResource(Res.drawable.monochrome)
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .aspectRatio(2f)
                 .clip(RoundedCornerShape(10.dp))
-                .angledGradientBackground(
-                    colors = playlistTitleGradient(title),
-                    degrees = 45f,
-                ).drawBehind {
-                    // PlaylistThumbnailPainter sizes the badge off the width because its tile is
-                    // square. This one is 2:1, so the same fractions would double it — anchor on
-                    // the height instead to keep the badge the size the eye expects.
-                    val radius = size.height * 0.09f
-                    // The corner opposite the title, which starts on the right in a right-to-left
-                    // language; drawn at a fixed right corner, the badge sat on top of the title.
-                    val centerX = if (layoutDirection == LayoutDirection.Rtl) radius * 2f else size.width - radius * 2f
-                    val centerY = radius * 2f
-                    drawCircle(
-                        center = Offset(centerX, centerY),
-                        color = Color.White,
-                        radius = radius,
-                    )
-                    val badgeSize = size.copy(width = radius * 3f, height = radius * 3f)
-                    translate(
-                        left = centerX - badgeSize.width / 2f,
-                        top = centerY - badgeSize.height / 2f,
-                    ) {
-                        with(badge) {
-                            draw(badgeSize, alpha = 0.2f)
-                        }
-                    }
-                }.clickable(onClick = onClick),
+                // Modified for Joseo: its own covers, one bright colour and the name in black.
+                .background(colour)
+                .clickable(onClick = onClick),
     ) {
         if (artworkUrl != null) {
             AsyncImage(
@@ -111,7 +83,8 @@ fun MoodCategoryCard(
                         // so letting the cover run off the edge is what produces the cut-off
                         // diagonal instead of a square pasted inside the card.
                         .offset(x = 8.dp, y = 12.dp)
-                        .size(64.dp)
+                        .fillMaxHeight(0.92f)
+                        .aspectRatio(1f)
                         .rotate(25f)
                         .clip(ArtworkShape),
             )
@@ -119,7 +92,8 @@ fun MoodCategoryCard(
         Text(
             text = title,
             style = typo().titleSmall,
-            color = Color.White,
+            color = Color.Black,
+            fontWeight = FontWeight.Bold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier =

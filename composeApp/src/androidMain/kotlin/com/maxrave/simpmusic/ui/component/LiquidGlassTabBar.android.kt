@@ -77,7 +77,6 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
@@ -252,11 +251,10 @@ fun LiquidGlassTabBar(
                                 // neutral and the "đục đen" darkening is applied in onDrawSurface.
                                 val l = (luminance.value * 2f - 1f).let { sign(it) * it * it }
                                 val progress = dampedDrag.pressProgress
-                                vibrancy()
                                 colorControls(
                                     brightness = 0.05f,
                                     contrast = 1f,
-                                    saturation = 1.5f,
+                                    saturation = 1.2f,
                                 )
                                 blur(
                                     // Stronger than the bar's blur so the active pill reads as a clearly
@@ -290,7 +288,10 @@ fun LiquidGlassTabBar(
                                     if (isDark) lerp(0.22f, 0.55f, lumNorm) else lerp(0.06f, 0.14f, lumNorm)
                                 // The pill keeps its own black veil, light theme included; drawGlassVeil follows
                                 // the Settings glass look with it like every other glass surface.
+                                // Modified for Joseo: the chosen tab is lit, and its name reads over any colour.
+                                if (!isDark) drawRect(Color.White.copy(alpha = 0.6f))
                                 drawGlassVeil(isDark, darken, Color.Black)
+                                if (isDark) drawRect(Color.White.copy(alpha = 0.14f))
                             },
                         ).width(tabWidth)
                         .height(BlobHeight),

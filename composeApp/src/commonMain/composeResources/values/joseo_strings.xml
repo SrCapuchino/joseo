@@ -283,4 +283,5 @@
     <string name="devices_offer_playing">Playing on %1$s</string>
     <string name="devices_offer_paused">Last heard on %1$s</string>
     <string name="devices_dismiss">Hide</string>
+    <string name="list_shuffle">Shuffle</string>
 </resources>

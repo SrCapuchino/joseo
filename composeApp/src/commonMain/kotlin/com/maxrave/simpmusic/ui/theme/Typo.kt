@@ -39,7 +39,9 @@ import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
 import simpmusic.composeapp.generated.resources.Res
+import simpmusic.composeapp.generated.resources.poppins_bold
 import simpmusic.composeapp.generated.resources.poppins_medium
+import simpmusic.composeapp.generated.resources.poppins_regular
 
 /** The app's text font: the device's own with "Use system font" on ([LocalSystemFont]), Poppins otherwise. */
 @Composable
@@ -49,7 +51,10 @@ fun fontFamily(): FontFamily = if (LocalSystemFont.current) FontFamily.Default e
 @Composable
 fun poppinsFontFamily(): FontFamily =
     FontFamily(
-        Font(Res.font.poppins_medium, FontWeight.Normal, FontStyle.Normal),
+        // Modified for Joseo: the real regular and bold instead of one weight thickened by the system.
+        Font(Res.font.poppins_regular, FontWeight.Normal, FontStyle.Normal),
+        Font(Res.font.poppins_medium, FontWeight.Medium, FontStyle.Normal),
+        Font(Res.font.poppins_bold, FontWeight.Bold, FontStyle.Normal),
     )
 
 /**
@@ -138,10 +143,12 @@ fun typo(
             /***
              * This typo().is use for the title of the Playlist, Artist, Song, Album, etc. in Home, Mood, Genre, Playlist, etc.
              */
+            // Modified for Joseo: a row's name 14, what is under it 12 and a section's title 20, so the
+            // sections lead and the small text can be read.
             titleSmall =
                 TextStyle(
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
                     fontFamily = fontFamily,
                     color = titleColor,
                     textDirection = textDirection,
@@ -149,7 +156,7 @@ fun typo(
                 ),
             titleMedium =
                 TextStyle(
-                    fontSize = 18.sp,
+                    fontSize = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = fontFamily,
                     color = titleColor,
@@ -167,7 +174,7 @@ fun typo(
                 ),
             bodySmall =
                 TextStyle(
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = fontFamily,
                     color = bodyColor,
@@ -176,7 +183,7 @@ fun typo(
                 ),
             bodyMedium =
                 TextStyle(
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Normal,
                     fontFamily = fontFamily,
                     color = bodyColor,

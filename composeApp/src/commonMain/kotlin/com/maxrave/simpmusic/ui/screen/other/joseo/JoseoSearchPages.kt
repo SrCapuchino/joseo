@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -82,13 +83,14 @@ import com.maxrave.simpmusic.ui.component.MoodCategoryCard
 import com.maxrave.simpmusic.ui.component.PlaylistFullWidthItems
 import com.maxrave.simpmusic.ui.component.ShimmerSearchItem
 import com.maxrave.simpmusic.ui.component.SongFullWidthItems
+import com.maxrave.simpmusic.ui.component.joseo.COVER_COLOURS
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCard
 import com.maxrave.simpmusic.ui.component.joseo.ShelfCover
 import com.maxrave.simpmusic.ui.component.joseo.ShelfHeader
 import com.maxrave.simpmusic.ui.component.joseo.SubtitleText
 import com.maxrave.simpmusic.ui.component.joseo.TitleText
-import com.maxrave.simpmusic.ui.component.joseo.glassCard
+import com.maxrave.simpmusic.ui.component.joseo.flatCard
 import com.maxrave.simpmusic.ui.component.joseo.playlistHolder
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.component.selection.SongSelectionState
@@ -174,10 +176,10 @@ internal fun SearchStart(
     actions: SearchActions,
 ) {
     StayOnTop(listState, state.history, state.artists, genres)
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        val columns = ((minOf(maxWidth, 1100.dp) - SHELF_EDGE * 2 + 12.dp) / (160.dp + 12.dp)).toInt().coerceIn(2, 4)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val columns = ((minOf(maxWidth, 1400.dp) - SHELF_EDGE * 2 + 12.dp) / (160.dp + 12.dp)).toInt().coerceIn(2, 5)
         LazyColumn(
-            modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
+            modifier = Modifier.widthIn(max = 1400.dp).fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(top = top),
         ) {
@@ -202,18 +204,20 @@ internal fun SearchStart(
                     // The first group's own name says nothing next to the one above it.
                     ShelfHeader(if (index == 0) stringResource(Res.string.search_explore) else section.title)
                 }
-                items(section.items.chunked(columns), key = { row -> "$index/${row.first().params}" }) { row ->
+                itemsIndexed(section.items.chunked(columns), key = { _, row -> "$index/${row.first().params}" }) { line, row ->
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = SHELF_EDGE).padding(bottom = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        row.forEach { genre ->
+                        row.forEachIndexed { place, genre ->
                             // Asked for as the row comes into view, so what is never seen costs nothing.
                             LaunchedEffect(genre.params) { actions.onGenreShown(genre.params) }
                             MoodCategoryCard(
                                 title = genre.title,
                                 artworkUrl = genreCovers[genre.params],
                                 modifier = Modifier.weight(1f),
+                                // By place, a step of three a line: no two neighbours alike in any width.
+                                colour = COVER_COLOURS[(place + line * 3) % COVER_COLOURS.size],
                             ) { actions.onGenre(genre.params) }
                         }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -450,7 +454,7 @@ private fun BestResult(
                 Modifier
                     .widthIn(max = 560.dp)
                     .fillMaxWidth()
-                    .glassCard(RoundedCornerShape(16.dp))
+                    .flatCard(RoundedCornerShape(16.dp))
                     .combinedClickable(
                         onClick = { result.open(actions) },
                         onLongClick = song?.let { { actions.onSongMenu(it.toSongEntity()) } },
