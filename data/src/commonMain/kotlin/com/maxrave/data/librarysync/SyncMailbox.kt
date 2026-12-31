@@ -73,10 +73,12 @@ internal fun mailboxFor(
     url: String,
     keyHex: String,
     phoneId: String,
+    /** Each use has an address of its own: the library, what is playing, the queues. */
+    purpose: String = "joseo-mailbox-v1",
 ): Mailbox? {
     if (url.isEmpty()) return null
     val key = keyHex.keyFromHex() ?: return null
-    return PairedMailbox(url, "joseo-mailbox-v1|$keyHex".encodeUtf8().sha256().hex(), key, phoneId)
+    return PairedMailbox(url, "$purpose|$keyHex".encodeUtf8().sha256().hex(), key, phoneId)
 }
 
 internal suspend fun Mailbox.leaveGoodbye(slot: MailSlot) = put(slot, syncJson.encodeToString(Goodbye.serializer(), Goodbye(true)).encodeToByteArray())

@@ -35,7 +35,9 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.fromHttpToGmtDate
 import io.ktor.http.isSuccess
+import io.ktor.util.date.GMTDate
 import io.ktor.utils.io.readUTF8Line
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -44,7 +46,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlin.concurrent.Volatile
 import kotlin.io.encoding.Base64
+import kotlin.math.abs
 
 // Added for Joseo.
 
@@ -72,6 +76,9 @@ interface Mailbox {
 
     /** What is there now and every time it changes. Fails when the connection does. */
     fun watch(slot: MailSlot): Flow<ByteArray?>
+
+    /** How far ahead of this device's clock the mailbox's is, in ms. Two devices compare times on the latter. */
+    val clockAhead: Long get() = 0
 }
 
 /**
@@ -84,6 +91,8 @@ class PairedMailbox(
     private val key: ByteArray,
     private val phoneId: String,
 ) : Mailbox {
+    override val clockAhead: Long get() = ahead
+
     private val base = "${url.substringBefore('?').trimEnd('/')}/m/$id"
 
     /** Only Firebase's emulator needs one, to know which database is meant. */
@@ -166,6 +175,11 @@ class PairedMailbox(
     ) = "$base/${slot.path}.json" + listOf(option, query).filter { it.isNotEmpty() }.joinToString("&").let { if (it.isEmpty()) "" else "?$it" }
 
     private fun HttpResponse.checked(): HttpResponse {
+        headers[HttpHeaders.Date]?.let { runCatching { it.fromHttpToGmtDate().timestamp }.getOrNull() }?.let { date ->
+            // It comes in whole seconds and some time later, so a small difference is no difference.
+            val apart = date + 500 - GMTDate().timestamp
+            ahead = if (abs(apart) > 2_000) apart else 0
+        }
         if (!status.isSuccess()) throw PairedSyncException(PairedSyncException.Kind.UNREACHABLE, "mailbox: HTTP ${status.value}")
         return this
     }
@@ -173,6 +187,9 @@ class PairedMailbox(
     private companion object {
         /** Firebase takes strings of up to 10 MB. */
         const val MAX_CHARS = 9_000_000
+
+        @Volatile
+        var ahead = 0L
 
         val http by lazy {
             HttpClient(syncHttpEngine()) {

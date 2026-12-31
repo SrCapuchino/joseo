@@ -23,7 +23,9 @@ import com.maxrave.common.AppIdentity
 import com.maxrave.common.Config
 import com.maxrave.data.listentogether.ListenTogetherPlaybackBridge
 import com.maxrave.data.listentogether.ListenTogetherPrefs
+import com.maxrave.data.devices.DevicesRepositoryImpl
 import com.maxrave.data.listentogether.ListenTogetherRepositoryImpl
+import com.maxrave.domain.repository.DevicesRepository
 import com.maxrave.domain.repository.ListenTogetherRepository
 import com.maxrave.domain.manager.DataStoreManager
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +33,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import org.koin.dsl.onClose
 import org.simpmusic.listentogether.ListenTogetherClient
 import org.simpmusic.listentogether.ListenTogetherSession
 
@@ -74,4 +77,7 @@ val listenTogetherModule =
                 scope = get<CoroutineScope>(named(Config.SERVICE_SCOPE)),
             ).also { it.start() }
         }
+
+        // Added for Joseo: listening on whichever paired device one wants. The screen starts it.
+        single<DevicesRepository> { DevicesRepositoryImpl(get(), get(), get()) } onClose { (it as? DevicesRepositoryImpl)?.close() }
     }

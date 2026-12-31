@@ -131,6 +131,19 @@ class PairedSyncServer(
         Logger.i(TAG, "stopped")
     }
 
+    // Modified for Joseo: apart from the call, so a pairing through the mailbox says the same.
+    suspend fun hello(): DesktopHello = withContext(Dispatchers.IO) { DesktopHello(handler.desktopId(), device.name, device.os) }
+
+    suspend fun grant(phone: PhoneHello): PairGrant =
+        PairGrant(
+            keyHex = handler.onPair(phone).toKeyHex(),
+            desktopId = handler.desktopId(),
+            name = device.name,
+            os = device.os,
+            port = PairedSyncWire.PORT,
+            addresses = withContext(Dispatchers.IO) { reachableAddresses() }.map { it.ip },
+        )
+
     private suspend fun pairing(
         call: ApplicationCall,
         kind: String,
@@ -143,19 +156,9 @@ class PairedSyncServer(
             val phone = PairedSyncWire.json.decodeFromString(PhoneHello.serializer(), plain.decodeToString())
             val reply =
                 if (kind == PairedSyncWire.PAIR_HELLO) {
-                    PairedSyncWire.json.encodeToString(DesktopHello.serializer(), DesktopHello(handler.desktopId(), device.name, device.os))
+                    PairedSyncWire.json.encodeToString(DesktopHello.serializer(), hello())
                 } else {
-                    val phoneKey = handler.onPair(phone)
-                    val grant =
-                        PairGrant(
-                            desktopId = handler.desktopId(),
-                            name = device.name,
-                            os = device.os,
-                            keyHex = phoneKey.toKeyHex(),
-                            port = PairedSyncWire.PORT,
-                            addresses = withContext(Dispatchers.IO) { reachableAddresses() }.map { it.ip },
-                        )
-                    PairedSyncWire.json.encodeToString(PairGrant.serializer(), grant)
+                    PairedSyncWire.json.encodeToString(PairGrant.serializer(), grant(phone))
                 }
             respondSealed(call, key, kind, "", reply.encodeToByteArray())
         } catch (e: Exception) {

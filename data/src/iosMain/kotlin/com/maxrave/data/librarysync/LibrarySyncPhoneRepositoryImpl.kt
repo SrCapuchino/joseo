@@ -57,6 +57,7 @@ import org.simpmusic.loginsync.LocatedDesktop
 import org.simpmusic.loginsync.PairedSyncClient
 import org.simpmusic.loginsync.PairedSyncException
 import org.simpmusic.loginsync.PairedTarget
+import org.simpmusic.loginsync.PairingMailbox
 import org.simpmusic.loginsync.PhoneHello
 import org.simpmusic.loginsync.SyncPairInvite
 import org.simpmusic.loginsync.keyFromHex
@@ -136,8 +137,14 @@ internal class LibrarySyncPhoneRepositoryImpl(
             return reaching.withLock {
                 val (host, desktop) =
                     transport {
-                        retryThroughLocalNetworkAlert({ it is PairedSyncException && it.kind == PairedSyncException.Kind.UNREACHABLE }) {
-                            client.pairHello(invite, phoneHello())
+                        // Modified for Joseo: a computer that cannot be reached is asked through the mailbox. No host then.
+                        try {
+                            retryThroughLocalNetworkAlert({ it is PairedSyncException && it.kind == PairedSyncException.Kind.UNREACHABLE }) {
+                                client.pairHello(invite, phoneHello())
+                            }
+                        } catch (e: PairedSyncException) {
+                            if (e.kind != PairedSyncException.Kind.UNREACHABLE || SyncCloud.URL.isEmpty()) throw e
+                            "" to PairingMailbox(SyncCloud.URL, invite).hello(phoneHello())
                         }
                     }
                 pendingInvite = invite
@@ -152,7 +159,8 @@ internal class LibrarySyncPhoneRepositoryImpl(
     override suspend fun pair(): SyncPeer {
         val invite = pendingInvite ?: throw LibrarySyncException(LibrarySyncProblem.FAILED, "no computer reached")
         val host = checkNotNull(pendingHost)
-        val grant = transport { client.pair(invite, host, phoneHello()) }
+        val grant = transport { if (host.isEmpty()) PairingMailbox(SyncCloud.URL, invite).pair(phoneHello()) else client.pair(invite, host, phoneHello()) }
+        val firstHost = host.ifEmpty { invite.hosts.first() }
         rounds.withLock {
             prefs.update {
                 it.copy(
@@ -163,8 +171,8 @@ internal class LibrarySyncPhoneRepositoryImpl(
                             os = grant.os,
                             keyHex = grant.keyHex,
                             port = grant.port,
-                            preferredHost = host,
-                            hosts = (listOf(host) + grant.addresses).distinct(),
+                            preferredHost = firstHost,
+                            hosts = (listOf(firstHost) + grant.addresses).distinct(),
                         ),
                     lastServerSeq = 0,
                     pendingSettings = null,

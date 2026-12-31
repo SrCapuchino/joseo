@@ -33,6 +33,8 @@ kotlin {
                 implementation(projects.ktorExt)
                 // Logger.
                 implementation(projects.common)
+                // Added for Joseo: SHA-256 for the pairing mailbox's address.
+                implementation(libs.okio)
             }
         }
 

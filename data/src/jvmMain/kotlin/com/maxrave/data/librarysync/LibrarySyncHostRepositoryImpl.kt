@@ -58,6 +58,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.simpmusic.loginsync.MailSlot
 import org.simpmusic.loginsync.PairedSyncServer
+import org.simpmusic.loginsync.PairingMailbox
 import org.simpmusic.loginsync.PairedSyncWire
 import org.simpmusic.loginsync.PhoneHello
 import org.simpmusic.loginsync.SyncPairInvite
@@ -200,6 +201,7 @@ internal class LibrarySyncHostRepositoryImpl(
                 return@withLock
             }
             _pairing.value = waiting()
+            servePairingByMail(checkNotNull(pairingKey))
             pairingTimeout?.cancel()
             pairingTimeout =
                 scope.launch {
@@ -218,10 +220,35 @@ internal class LibrarySyncHostRepositoryImpl(
     override suspend fun stopPairing() {
         lifecycle.withLock {
             pairingKey = null
+            pairingByMail?.cancel()
             pairingTimeout?.cancel()
             _pairing.value = LibrarySyncPairingState.Idle
             closeServerIfIdle()
         }
+    }
+
+    // Added for Joseo: the same code also works for a phone that cannot reach this computer.
+    private var pairingByMail: Job? = null
+
+    private fun servePairingByMail(key: ByteArray) {
+        pairingByMail?.cancel()
+        if (SyncCloud.URL.isEmpty()) return
+        pairingByMail =
+            scope.launch {
+                try {
+                    PairingMailbox(SyncCloud.URL, key).serve(
+                        hello = { server.hello() },
+                        grant = { phone ->
+                            // Paired over the network meanwhile, or the code is no longer shown.
+                            check(pairingKey === key) { "this code is over" }
+                            server.grant(phone)
+                        },
+                    )
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Logger.w(TAG, "pairing through the mailbox stopped: ${e.message}")
+                }
+            }
     }
 
     private fun waiting(): LibrarySyncPairingState.Waiting {
