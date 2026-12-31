@@ -7,6 +7,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Fechas en 
 La app pasa a llamarse **Joseo**. Antes se llamaba Musiquita, y parte de [SimpMusic](https://github.com/maxrave-dev/SimpMusic) 2.9.0 (GPLv3).
 
 ### Añadido
+- **Escuchar en el aparato que quieras**: lo que suena en el móvil sigue en el PC, o al revés, por el segundo exacto y con su cola. En *Salida* salen tus aparatos con «Escuchar aquí» y «Poner ahí», y anterior, pausa y siguiente para manejarlos a distancia. Funciona fuera de casa.
+- **Seguir donde lo dejaste**: Inicio enseña lo que suena, o lo último que sonó, en tu otro aparato. Se puede traer aunque el móvil ya esté cerrado.
+- **Emparejar sin estar en la misma red**: el mismo código QR funciona por internet si el móvil no llega al PC.
 - **Canciones que no sonaban nunca**: si YouTube no ofrece una canción aquí, Joseo busca la misma grabación en otra subida (mismo título, misma duración, nada de versiones) y pone esa, sin cambiar el nombre ni la portada. Pasaba con *Alice's Theme*, de Danny Elfman.
 - **Menos espera y menos fallos al poner una canción**: YouTube rechaza al azar uno de cada cuatro enlaces de la vía que mejor funciona. Ahora se vuelve a pedir en el momento, y esa vía va la primera cuando es la única que va.
 - **Móvil: canciones que se quedaban rotas en la caché**. Si una quedaba a medio guardar y luego YouTube la daba en otro archivo, se juntaban trozos de los dos y no volvía a sonar. Ahora la copia rota se tira y se empieza de nuevo.

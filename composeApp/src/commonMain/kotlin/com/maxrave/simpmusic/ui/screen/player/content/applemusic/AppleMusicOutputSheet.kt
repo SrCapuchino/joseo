@@ -81,6 +81,7 @@ import com.maxrave.domain.data.player.OutputRef
 import com.maxrave.domain.data.player.GenericCastState
 import com.maxrave.domain.mediaservice.handler.MediaPlayerHandler
 import com.maxrave.simpmusic.Platform
+import com.maxrave.simpmusic.aparatos.DevicesInOutputSheet
 import com.maxrave.simpmusic.expect.ui.DeviceVolumeController
 import com.maxrave.simpmusic.expect.ui.rememberCastReceivers
 import com.maxrave.simpmusic.expect.ui.rememberDeviceVolumeController
@@ -244,6 +245,8 @@ internal fun AppleMusicOutputSheet(
                             onClick = openPicker,
                         )
                     }
+                    // Added for Joseo: the listener's own phone and computer, which take the music over.
+                    DevicesInOutputSheet(colors = colors, onMoved = closeSheet)
                     if (cast.receivers.isNotEmpty() || lanDevices.isNotEmpty() || localNetworkDenied) {
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp),

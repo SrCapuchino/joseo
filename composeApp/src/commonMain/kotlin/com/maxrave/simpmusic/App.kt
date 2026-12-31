@@ -21,6 +21,7 @@ package com.maxrave.simpmusic
 
 import com.maxrave.simpmusic.escritorio.DesktopPlayer
 import com.maxrave.simpmusic.escritorio.DesktopPlayerBarSpace
+import com.maxrave.simpmusic.aparatos.DevicesOnScreen
 import com.maxrave.simpmusic.escritorio.LocalSongColumns
 import com.maxrave.simpmusic.escritorio.SignInNeededHost
 import com.maxrave.simpmusic.playlistimport.PlaylistImporter
@@ -1037,6 +1038,8 @@ fun App(
                     },
                     onSignIn = { navController.navigate(LoginDestination) { launchSingleTop = true } },
                 )
+                // Added for Joseo: the listener's other devices are listened to while the app is on screen.
+                DevicesOnScreen()
                 // Added for Joseo: a song turned down for lack of a login says so.
                 SignInNeededHost {
                     isShowNowPlaylistScreen = false

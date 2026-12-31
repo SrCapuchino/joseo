@@ -266,4 +266,21 @@
     <string name="home_scroll_more">More</string>
     <string name="home_search">What do you want to listen to?</string>
     <string name="sync_waiting_for_computer">Your changes are saved. They will reach %1$s when Joseo is open there</string>
+    <string name="devices_title">Your devices</string>
+    <string name="devices_playing">Playing: %1$s</string>
+    <string name="devices_paused">Paused: %1$s</string>
+    <string name="devices_open">Ready to play</string>
+    <string name="devices_closed">Open Joseo there to use it</string>
+    <string name="devices_looking">Looking for it…</string>
+    <string name="devices_here">Listen here</string>
+    <string name="devices_there">Play there</string>
+    <string name="devices_pair_hint">Pair your phone and your computer in Settings › Library sync and take the music from one to the other</string>
+    <string name="devices_no_answer">%1$s does not answer. Open Joseo on it</string>
+    <string name="devices_in_room">In a room the music is everyone’s. Leave it first</string>
+    <string name="devices_nothing">There is nothing to play</string>
+    <string name="devices_failed">It could not be moved. Try again</string>
+    <string name="devices_now_there">Now playing on %1$s</string>
+    <string name="devices_offer_playing">Playing on %1$s</string>
+    <string name="devices_offer_paused">Last heard on %1$s</string>
+    <string name="devices_dismiss">Hide</string>
 </resources>

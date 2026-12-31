@@ -266,4 +266,21 @@
     <string name="home_scroll_more">Más</string>
     <string name="home_search">¿Qué quieres escuchar?</string>
     <string name="sync_waiting_for_computer">Tus cambios están guardados. Llegarán a %1$s cuando abras Joseo en él</string>
+    <string name="devices_title">Tus aparatos</string>
+    <string name="devices_playing">Sonando: %1$s</string>
+    <string name="devices_paused">En pausa: %1$s</string>
+    <string name="devices_open">Listo para sonar</string>
+    <string name="devices_closed">Abre Joseo en él para usarlo</string>
+    <string name="devices_looking">Buscándolo…</string>
+    <string name="devices_here">Escuchar aquí</string>
+    <string name="devices_there">Poner ahí</string>
+    <string name="devices_pair_hint">Empareja tu móvil y tu PC en Ajustes › Sincronización de biblioteca y pasa la música de uno a otro</string>
+    <string name="devices_no_answer">%1$s no responde. Abre Joseo en él</string>
+    <string name="devices_in_room">En una sala la música es de todos. Sal de ella primero</string>
+    <string name="devices_nothing">No hay nada que poner</string>
+    <string name="devices_failed">No se ha podido pasar. Prueba otra vez</string>
+    <string name="devices_now_there">Ahora suena en %1$s</string>
+    <string name="devices_offer_playing">Sonando en %1$s</string>
+    <string name="devices_offer_paused">Lo último que sonó en %1$s</string>
+    <string name="devices_dismiss">Ocultar</string>
 </resources>

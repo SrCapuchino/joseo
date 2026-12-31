@@ -97,6 +97,7 @@ import com.maxrave.simpmusic.ui.component.CreateActions
 import com.maxrave.simpmusic.ui.component.EndOfModalBottomSheet
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
+import com.maxrave.simpmusic.aparatos.DeviceOffer
 import com.maxrave.simpmusic.ui.component.SheetHandle
 import com.maxrave.simpmusic.ui.component.SheetSurface
 import com.maxrave.simpmusic.ui.component.joseo.SHELF_EDGE
@@ -257,6 +258,7 @@ fun MusiquitaHomeScreen(
             contentPadding = PaddingValues(top = with(LocalDensity.current) { headerHeight.toDp() } + 8.dp),
         ) {
             item(key = "room") { SalaBanner(navController) }
+            item(key = "devices") { DeviceOffer() }
             item(key = "desktop") { DesktopWelcome(navController) }
             if (state.loaded && state.isEmpty) {
                 item(key = "empty") { EmptyHome(onSearch = { navController.navigate(SearchDestination) }) }

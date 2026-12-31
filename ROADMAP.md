@@ -40,7 +40,10 @@ Offline, ecualizador, letras sincronizadas, cuenta de YouTube Music, Android Aut
 ## Sincronización
 - ✅ Portadas de las playlists, y cambios en segundos en vez de minutos.
 - ✅ Fuera de casa y con un aparato apagado, con un buzón cifrado en Firebase.
-- Emparejar sin estar en la misma red.
+- ✅ Pasar la música del móvil al PC y al revés, y manejar uno desde el otro.
+- ✅ Emparejar sin estar en la misma red.
+- Pasarla también entre dos móviles, y sincronizar el iPhone fuera de casa (hoy la biblioteca solo en la red de casa).
+- Al abrir el PC, comprobar si la cola guardada sigue en su segundo o empieza de cero (el reproductor de SimpMusic pide el salto antes de que la canción se abra).
 
 ## Modo DJ
 - Bloques de favoritas, descubrimientos y «hace tiempo que no la escuchas», sobre la radio y el crossfade que ya existen.
